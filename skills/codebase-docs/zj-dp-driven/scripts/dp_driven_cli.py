@@ -265,11 +265,15 @@ def cmd_claim(args):
 def cmd_release(args):
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
+        # #347 ② · 显式判别码，不改布尔语义：reason ∈ {released, no_claim, not_owner}。
+        # not_owner 仍走 release() 的 E_CLAIM_NOT_OWNER 抛出（退出码行为不变），故下方
+        # release() 成功返回时 reason 只会是 released / no_claim。
+        reason = m.claim_release_reason(args.kind, args.ref_id, agent=args.agent, force=args.force)
         released = m.release(args.kind, args.ref_id, agent=args.agent, force=args.force)
         m.save()
         dp_driven_metrics.append_event(args.db, "release", kind=args.kind, ref_id=args.ref_id,
-                                       agent=args.agent, payload={"released": released})
-    _emit({"ok": True, "released": released})
+                                       agent=args.agent, payload={"released": released, "reason": reason})
+    _emit({"ok": True, "released": released, "reason": reason})
 
 
 def cmd_renew(args):

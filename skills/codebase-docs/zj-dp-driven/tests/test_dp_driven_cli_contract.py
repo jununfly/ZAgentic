@@ -90,6 +90,8 @@ READ_OR_NO_LOCK = {
     "find_memberships", "node_view", "plan_is_blocked", "plan_shown_blocked",
     "task_view", "pool", "is_complete", "claim_owner", "list_claims", "in_flight_plans",
     "closeout_export_summary", "closeout_verify_governed", "closeout_audit_corpus",
+    # #347 ② · 纯只读判别 release 结局，不改状态、不抛 not-owner（release 侧才抛）。
+    "claim_release_reason",
 }
 
 # optimizer source is scanned statically (no import-side effects on the carrier).

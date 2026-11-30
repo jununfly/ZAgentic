@@ -904,3 +904,35 @@ class DpDriven:
         sig["consistent"] = not (sig["missing_on_disk"] or sig["undeclared_md"]
                                  or sig.get("corpus_absent", False))
         return sig
+
+    # Appended at EOF (per the file convention) so no existing `basename.py:line` anchor shifts.
+    # #347 ② · release 判别码 —— observability，非缺陷：`release() -> bool` 的幂等语义保留
+    # (True=释放了一条在租 claim / False=无状态可释放)，wrong-owner 仍抛 E_CLAIM_NOT_OWNER。
+    # 三者本就可在调用方区分（True / False / raise），本方法只把「判别」显式化为业务码，免去
+    # 调用方靠 True/False 约定反推。返回值取模块级常量 RELEASE_OUTCOME_*（见文件末尾，对齐
+    # CLAIM_PLAN/S_DONE 的模块级约定），置于 EOF 以守住 `dp_driven_model.py:34-61` 与
+    # `:507/:526/:533/:544/:785/:806` 全部 file:line 锚点零漂移。
+    def claim_release_reason(self, kind: str, ref_id: int, agent: str | None = None,
+                             force: bool = False) -> str:
+        """纯只读判别 `release(kind, ref_id, agent, force)` 将落到哪个结局，返回一个
+        RELEASE_OUTCOME_* 业务码，绝不改状态、绝不抛 not-owner。
+
+        分支谓词与 `release()` (dp_driven_model.py:507) 逐字镜像：`release()` 仍保留其
+        bool 返回与 E_CLAIM_NOT_OWNER 抛出语义（见 #327 对账），本方法只是把同一判据
+        的第二种消费形态（不 try/except 即可判别）暴露出来。二者一致性由
+        `test_dp_driven_claim.py::ReleaseOutcomeDiscrimination` 的漂移锁（对全矩阵断言
+        reason ↔ release 行为一致）守死，非靠注释。不校验 kind——与 release() 一样对未知
+        kind 视作无 claim → NO_CLAIM。"""
+        existing = self._find_claim(kind, ref_id)
+        if existing is None:
+            return RELEASE_OUTCOME_NO_CLAIM
+        if force or agent is None or existing["agent"] == agent:
+            return RELEASE_OUTCOME_RELEASED
+        return RELEASE_OUTCOME_NOT_OWNER
+
+
+# #347 ② · release 结局判别码（字符串业务码收成模块级常量，禁字面量散落；测试断言同样
+# 引用本组常量）。置于 EOF 是为避免推移上方任一 `basename.py:line` 锚点。
+RELEASE_OUTCOME_RELEASED = "released"     # 有一条在租 claim 被释放
+RELEASE_OUTCOME_NO_CLAIM = "no_claim"     # 无状态可释放（幂等 no-op，release 返回 False）
+RELEASE_OUTCOME_NOT_OWNER = "not_owner"   # 被拒：他人持有（release 侧抛 E_CLAIM_NOT_OWNER）
