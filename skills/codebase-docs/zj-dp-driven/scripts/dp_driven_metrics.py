@@ -151,6 +151,11 @@ def _require_export(ex, ordinal: int) -> None:
         raise DpDrivenError("E_ROLLUP_INPUT", f"export #{ordinal} orchestration_rounds.breakdown 缺失")
     if not isinstance(ex.get("events", {}).get("by_type"), dict):
         raise DpDrivenError("E_ROLLUP_INPUT", f"export #{ordinal} events.by_type 缺失")
+    rf = m["reflow_correctness"]
+    if not isinstance(rf.get("violations_count"), int) or isinstance(rf["violations_count"], bool):
+        raise DpDrivenError("E_ROLLUP_INPUT",
+                            f"export #{ordinal} reflow_correctness.violations_count 缺失或非整数"
+                            "（缺失不得静默当零——否则坏输入假绿 C 档）")
 
 
 def build_rollup(exports: list, tiers: dict | None = None) -> dict:
@@ -236,8 +241,10 @@ def build_rollup(exports: list, tiers: dict | None = None) -> dict:
                                         and (orch + settle) >= tiers["B"]["min_denominator"]),
         },
         "C": {
-            "reflow_correctness": (reflow_runs >= tiers["C"]["min_distinct"]
-                                   and violations == 0) if checked else False,
+            "reflow_correctness": (
+                reflow_runs >= tiers["C"]["min_distinct"]
+                and (not tiers["C"].get("require_zero_violations", True) or violations == 0)
+            ) if checked else False,
         },
     }
     return {

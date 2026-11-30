@@ -327,5 +327,30 @@ def _seeded_db():
     return db, m
 
 
+
+
+class RollupInputHardening(unittest.TestCase):
+    """§9.1 ④ 封闭 schema 补强：violations_count 缺失不得静默当零（否则坏输入假绿 C 档），
+    require_zero_violations 必须真生效（C 档条件由 tiers 表驱动，非硬编码）。"""
+
+    def test_missing_violations_count_is_rejected_not_treated_as_zero(self):
+        ex = _export(checked=10)
+        ex["metrics"]["reflow_correctness"].pop("violations_count")
+        with self.assertRaises(met.DpDrivenError) as cm:
+            _rollup(ex)
+        self.assertEqual(cm.exception.code, "E_ROLLUP_INPUT")
+
+    def test_c_tier_flag_is_read_not_hardcoded(self):
+        clean = _export(checked=10)
+        self.assertTrue(_rollup(clean)["readiness"]["C"]["reflow_correctness"])
+        relaxed = dict(met.CALIBRATION_TIERS)
+        relaxed["C"] = {"members": ("reflow_correctness",), "min_distinct": 1,
+                        "require_zero_violations": False}
+        dirty = _export(checked=10, violations=2)
+        self.assertFalse(_rollup(dirty)["readiness"]["C"]["reflow_correctness"])          # 默认表：违规即不达
+        self.assertTrue(                                                                  # flag=False：零违规要求解除
+            met.build_rollup([dirty], tiers=relaxed)["readiness"]["C"]["reflow_correctness"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

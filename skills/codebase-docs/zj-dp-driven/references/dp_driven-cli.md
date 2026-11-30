@@ -42,12 +42,12 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `suggest DB [--threshold F] [--max-size N]` | §3.6 F3 / §4.2 (read-only) | `dp_driven_optimize.py:suggest` |
 | `orchestrate DB --agent A [--execute] [--name T] [--threshold F] [--max-size N] [--now EPOCH] [--lease-seconds N \| --no-lease]` | §4.2 routing；`--execute` 造的 plan-claim 带**真实租约**（§4.4，Phase-4d）；`settle` 步委派 `settlement_run` 并同样落 §9-5 `settlement` 事件（W5） | `dp_driven_optimize.py:suggest/execute` |
 | `viz DB [--out PATH] [--format mermaid\|html] [--assets cdn\|inline] [--js-path P] [--now EPOCH]` | §6 R1–R6 + R7 (read-only)；`--now` 对**两种格式**同样生效（过期 ⇒ `plan_paused`，Phase-4d） | `dp_driven_viz.py:render` · `dp_driven_viz_html.py:render_html` |
-| `metrics record DB --type {token,…} [--value N] [--agent A] [--kind K] [--ref-id I]` | §9-1 外部事实 / 修补 | `dp_driven_metrics.py:266` `append_event` |
-| `metrics annotate DB plan <id> --verdict {kept\|split\|regrouped} [--agent A]` | §9-3 Human 判定 | `dp_driven_metrics.py:379` `verdicts` |
-| `metrics report DB [--out PATH] [--no-audit]` | §9 汇总（read-only） | `dp_driven_metrics.py:389` `report` · `:479` `render_report_md` |
-| `metrics reflow-check DB` | §9-4 双记账审计（不一致 → exit 2） | `dp_driven_metrics.py:320` `reflow_check` |
-| `metrics export DB --anonymous --out PATH` | §9-6 脱敏聚合导出（唯一出口；无网络，人肉带出） | `dp_driven_metrics.py:537` `build_anonymous_export` |
-| `metrics rollup EXPORT [EXPORT…] [--out PATH]` | §9.1 ④ owner 侧汇集：pooled 计数 + 三档 readiness，**从不写阈值**；坏输入 → `E_ROLLUP_INPUT` | `dp_driven_metrics.py:156` `build_rollup` |
+| `metrics record DB --type {token,…} [--value N] [--agent A] [--kind K] [--ref-id I]` | §9-1 外部事实 / 修补 | `dp_driven_metrics.py:273` `append_event` |
+| `metrics annotate DB plan <id> --verdict {kept\|split\|regrouped} [--agent A]` | §9-3 Human 判定 | `dp_driven_metrics.py:386` `verdicts` |
+| `metrics report DB [--out PATH] [--no-audit]` | §9 汇总（read-only） | `dp_driven_metrics.py:396` `report` · `:486` `render_report_md` |
+| `metrics reflow-check DB` | §9-4 双记账审计（不一致 → exit 2） | `dp_driven_metrics.py:327` `reflow_check` |
+| `metrics export DB --anonymous --out PATH` | §9-6 脱敏聚合导出（唯一出口；无网络，人肉带出） | `dp_driven_metrics.py:544` `build_anonymous_export` |
+| `metrics rollup EXPORT [EXPORT…] [--out PATH]` | §9.1 ④ owner 侧汇集：pooled 计数 + 三档 readiness，**从不写阈值**；坏输入 → `E_ROLLUP_INPUT` | `dp_driven_metrics.py:161` `build_rollup` |
 | `closeout summary DB --out PATH` | §5.2 步 1 | `:568` `closeout_export_summary` |
 | `closeout check DB [--marker PATH]` | §5.2 步 2 门 | `:649` `closeout_verify_governed` |
 | `closeout delete DB [--marker PATH] --force` | §5.2 步 3 | `:669` `closeout_delete_carrier` |
