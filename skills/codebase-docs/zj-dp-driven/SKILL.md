@@ -18,7 +18,7 @@ source: zagentic
 > (authority-id `design.dp-driven-skill`; not shipped with the install). This `SKILL.md`
 > and `references/` are the runtime-self-contained view; the design page is reviewer context only.
 
-## Status: Phase 1 + 2 + 3a + 3b + 3c + 4a + 4b + 4c + 4d-fix + W5 (carrier→model→CLI/claim/settlement/closeout→optimizer→derivation→viz→claim TTL→R7 HTML viewer→§9 metrics→lease-clock wiring→single settlement implementation)
+## Status
 
 Implemented: **carrier schema** (`scripts/dp_driven_carrier.py`), **five-entity model +
 derived-state core** (`scripts/dp_driven_model.py`), **orchestration CLI** (`scripts/dp_driven_cli.py`),
@@ -30,7 +30,7 @@ derived-state core** (`scripts/dp_driven_model.py`), **orchestration CLI** (`scr
 (`claim/renew`, derived `expired`) — with the lease clock injected on **every** CLI path that
 consults it (`claim/renew/claims list`, both `status` writers, `orchestrate --execute`, `viz`),
 **§9 metrics collection** (`scripts/dp_driven_metrics.py`:
-sidecar event log + `report` / `reflow-check` double-entry audit). 240 tests in `tests/` lock
+sidecar event log + `report` / `reflow-check` double-entry audit). The suite in `tests/` locks
 every invariant.
 
 Deferred to later phases (design `[未决]` / progressive-rollout §8): **calibration only** — the §9
@@ -63,9 +63,6 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
     from every plan it belongs to, so it is never re-processed. Disposition may materialize downstream
     tickets (form-① `ticket.derived_from_finding`), new findings (form-② `finding.derived_from_finding`),
     or new tasks (form-③ `task.derived_from_finding`) — all single-parent provenance columns (§7 Q1).
-6. **Two-layer quotient (§3.6 F2).** Outer task/plan `blocked` is the projection of inner
-   cross-region `blocks` edges — the inner layer is the sole truth; nothing stores outer `blocked`.
-
 6. **Two-layer quotient (§3.6 F2).** Outer task/plan `blocked` is the projection of inner
    cross-region `blocks` edges — the inner layer is the sole truth; nothing stores outer `blocked`.
 7. **Two-layer claim + lease (§4.4).** plan-claim guards re-optimization (`set_plan_status`); ticket-claim
