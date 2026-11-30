@@ -65,7 +65,7 @@ model-elements: [entity.design]
 | --- | --- | --- | --- |
 | **task** | **层一状态节点**（粗粒度） | `name`（据 scoped context 总结的简单清晰 self-explain 一句话）、`created_at`、`completed_at`、**scoped context**（md）、**scoped memory**（md） | 自增 `0,1,2…`；`status` **不存储、查询派生** |
 | **task-plan** | task 的求解计算单元 = **层二状态图的子问题区域** | 编排一组 findings + tickets（运行时可增删改）、到终态时的简洁总结 | 与 task **1:1**（索引即 task 编号）；`status` **存储**（唯一状态源，见 §3.1） |
-| **finding** | **层二 memoized 子问题状态节点** | 原子化、彼此不耦合的观察/发现（结论 / 灵感 / 新问题 / 新细节 / 遗漏细节皆可是）；**不预设已成结论或已可执行**（详见 §3.5）；新发现即追加；关联 scoped md 存放其内容与处置记录（[定稿·已实现] `md_path` `dp_driven_carrier.py:78`；处置标态+摘除 `dp_driven_model.py:211`；派生子 finding 的溯源列 `derived_from_finding` `dp_driven_carrier.py:78`，见 §7 Q1 扩展） | 自增 `0,1,2…`；可归属 **0..n 个 task-plan**；可无归属（orphan，待未来 task） |
+| **finding** | **层二 memoized 子问题状态节点** | 原子化、彼此不耦合的观察/发现（结论 / 灵感 / 新问题 / 新细节 / 遗漏细节皆可是）；**不预设已成结论或已可执行**（详见 §3.5）；新发现即追加；关联 scoped md 存放其内容与处置记录（[定稿·已实现] `md_path` `dp_driven_carrier.py:78`；处置标态+摘除 `dp_driven_model.py:211`；派生子 finding 的溯源列 `derived_from_finding` `dp_driven_carrier.py:78`，见 §7 Q1 扩展）。携判别列 **`kind ∈ {observation, guardrail}`**（默认 `observation`）——两型生命周期相反，详见 §3.5「发现分两型」[定稿]（护栏型尚未落码，锚点随实现 PR 补） | 自增 `0,1,2…`；可归属 **0..n 个 task-plan**；可无归属（orphan，待未来 task） |
 | **ticket** | **层二原子动作状态节点** | 绑定 github/gitlab issue 或本地 md；`json-string` 内 kv 记录；ticket↔ticket 有**父子关系 + 依赖关系**；`derived_from_finding`（见 §7 Q1）；关联 scoped md 存放其详情与执行记录（[定稿·已实现] `md_path`/`kv` 列 `dp_driven_carrier.py:92`；执行记录回灌随 Phase 2） | 自增 `0,1,2…`；同一时间**只归属一个 task-plan**（单归属） |
 | **存储（carrier）** | DP 表的物理之家 | sqlite（仅过程信息）+ 同目录一组 md（长期语料） | 落点**由 Human 指定目录** |
 
@@ -152,6 +152,17 @@ model-elements: [entity.design]
 > 它由编排 plan 时直接生成、从 parent-ticket 拆解而来、还是由 finding 处置后转化而来，完成一次即通过 `blocks`
 > 出边对所有下游（散布在不同 plan 区域）同时生效，无需重复执行。两种路径合起来才完整表达了 DP 的
 > "overlapping subproblem → memo table"语义：**finding 靠多归属共享、ticket 靠全局唯一 + 边辐射共享**。
+
+> **[定稿｜发现分两型：观察型 observation vs 护栏型 guardrail]** 上方 memo 路径（处置一次→跨归属摘除→只读复用、不重跑）定义的是**观察型**发现。另有一类发现并非"待解子问题的观察"，而是**贯穿全 run 的护栏 / 边界约束**（某函数为何留 Python、某阈值不得 promote、某排除项的判据）：按 DP 语义它属*塑造状态转移的常驻事实*、不是被 memo 的已解子问题，故与观察型**共用 finding 节点、分一条相反的生命周期**——
+> - **判别列**：finding 携 `kind ∈ {observation, guardrail}`，默认 `observation`（既有 finding 与调用零改）。取名 `guardrail` 而非 `constraint`，为避开 ZJ-CONTEXT 既有 `kind: constraint`（context-entry 非功能约束）与 `RC`（关系约束）的三重撞名，与历史 `constraint → RC` 的消歧处置同口径。
+> - **生命周期相反**：护栏型**不入 available pool、不被 settlement 吸收**（它不是待收纳的未解工作项，见 §2 pool 派生 / §4.5）；`is_complete()`（§5.1）只看 plan，本就不受其未处置影响。
+> - **处置 = 显式退役、非自动摘除**：护栏型停 `未完成` = active；`dispose_finding` 对护栏型**默认拒绝**（错误码 `E_GUARDRAIL_NOT_DISPOSABLE`），须显式 `force` 才"标态+摘除" = 退役。复用 §5.2 closeout 的 explicit-force 范式，且仍 lock-free（§3.5 处置不设 claim）。
+> - **不得作 `blocks` 前驱**：护栏型永不 `已完成`，作依赖会造成下游永久阻塞 → `add_blocks` / `validate` 拒之，错误码 `E_GUARDRAIL_NOT_PREREQ`（§3.2 blocked 派生对护栏型的限定）。
+> - **可视化**：§6 护栏型在**原位加角标**（异色 / `G`），不落入 R4 orphan 子图；不改 F1「共享发现各区各画一次」视图口径。
+> - **durable 归宿**：护栏内容天然持久，`closeout_export_summary`（§5.2）**单列一节**列出护栏型及其 scoped md、标注"须提升为 durable 决策记录（ADR / 架构页）"——衔接 §5.3「只有 md durable」，构成"carrier 内常驻、收口时毕业"的闭环（与 #326 P1 corpus 交接协同）。
+> - **向后兼容**：carrier `finding` 表增列 `kind`，`ensure_schema` 幂等 `ALTER … ADD COLUMN kind DEFAULT 'observation'` 护住旧库；旧行读出即 `observation`。
+>
+> 本节仅定稿设计；`[定稿·已实现]` 标与 `dp_driven_*.py:NN` 锚点**随实现 PR 一并挂上**，本 PR 不动代码、不产行号漂移。
 
 ### 3.6 两层状态图的关系（嵌套 / 连接拓扑）
 > **[定稿]** 存在两层：层一 `tasks-state-graph`（task↔task），层二 `ticket/finding-state-graph`（ticket/finding↔ticket/finding）。
