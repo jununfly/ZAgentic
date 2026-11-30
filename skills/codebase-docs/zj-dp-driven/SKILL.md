@@ -63,6 +63,12 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
     from every plan it belongs to, so it is never re-processed. Disposition may materialize downstream
     tickets (form-① `ticket.derived_from_finding`), new findings (form-② `finding.derived_from_finding`),
     or new tasks (form-③ `task.derived_from_finding`) — all single-parent provenance columns (§7 Q1).
+    **Two kinds (§3.5 双型):** the memo rule above is the lifecycle of an *observation* finding
+    (`kind=observation`, default). A *guardrail* finding (`kind=guardrail`) is a standing boundary
+    fact with the opposite lifecycle — never in `pool` (so settlement never absorbs it), retired only
+    by an explicit `dispose_finding(..., force=True)` (`E_GUARDRAIL_NOT_DISPOSABLE` otherwise), never
+    a `blocks` prereq (`validate` → `E_GUARDRAIL_NOT_PREREQ`), badged in §6, and promoted to a durable
+    decision record at closeout (§5.3).
 6. **Two-layer quotient (§3.6 F2).** Outer task/plan `blocked` is the projection of inner
    cross-region `blocks` edges — the inner layer is the sole truth; nothing stores outer `blocked`.
 7. **Two-layer claim + lease (§4.4).** plan-claim guards re-optimization (`set_plan_status`); ticket-claim
@@ -166,7 +172,8 @@ a load→mutate→save cycle. See `tests/test_dp_driven_model.py` for each invar
 - **§5.3**: the `.sqlite` carrier is process fuel — no long-lived doc may reference it; it is
   deleted at closeout, together with its process-zone siblings (`.lock`, `.events.jsonl`, and the
   regenerable `.mmd` / `.html` views). Only the same-directory `.md` corpus is durable (handled by
-  zj-docs-ontology).
+  zj-docs-ontology). §3.5 guardrail findings are standing durable content, so `closeout summary`
+  lists them as **promote-to-decision-record** candidates rather than letting them vanish with the carrier.
 - **§5.4**: the carrier directory is Human-specified; the skill writes only inside it, at current
   user privilege — no network, no credentials, never outside the directory.
 - **Runtime closure**: this skill reads no file outside its own directory; `scripts/` touches only

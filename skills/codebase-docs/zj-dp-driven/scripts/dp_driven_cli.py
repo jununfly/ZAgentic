@@ -94,15 +94,15 @@ def cmd_finding_add(args):
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
         fid = m.add_finding(md_path=args.md_path, external_hold=args.external_hold,
-                            derived_from_finding=args.derived_from_finding)
+                            derived_from_finding=args.derived_from_finding, kind=args.kind)
         m.save()
-    _emit({"finding_id": fid})
+    _emit({"finding_id": fid, "kind": args.kind})
 
 
 def cmd_finding_dispose(args):
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
-        m.dispose_finding(args.finding_id, to=args.to)   # §4.4 lock-free
+        m.dispose_finding(args.finding_id, to=args.to, force=args.force)   # §4.4 lock-free
         m.save()
     _emit({"ok": True, "finding_id": args.finding_id, "status": args.to})
 
@@ -451,9 +451,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("finding")
     fsub = sp.add_subparsers(dest="sub", required=True)
     a = fsub.add_parser("add"); add_db(a); a.add_argument("--md-path"); a.add_argument("--external-hold")
-    a.add_argument("--derived-from-finding", type=int); a.set_defaults(fn=cmd_finding_add)
+    a.add_argument("--derived-from-finding", type=int)
+    a.add_argument("--kind", choices=DpDriven.FINDING_KINDS, default=DpDriven.FINDING_OBSERVATION,
+                   help="§3.5 双型: observation(默认,memo) | guardrail(护栏,常驻)")
+    a.set_defaults(fn=cmd_finding_add)
     d = fsub.add_parser("dispose"); add_db(d); d.add_argument("finding_id", type=int)
-    d.add_argument("--to", required=True); d.set_defaults(fn=cmd_finding_dispose)
+    d.add_argument("--to", required=True)
+    d.add_argument("--force", action="store_true",
+                   help="§3.5 护栏型退役显式门（无 force 则 E_GUARDRAIL_NOT_DISPOSABLE）")
+    d.set_defaults(fn=cmd_finding_dispose)
     ms = fsub.add_parser("membership")
     msub = ms.add_subparsers(dest="msub", required=True)
     ma = msub.add_parser("add"); add_db(ma); ma.add_argument("finding_id", type=int)

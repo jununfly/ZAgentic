@@ -36,12 +36,14 @@ _CLASSDEFS = (
     "  classDef abandoned fill:#f6f8fa,stroke:#656d76,stroke-dasharray:3 3,color:#57606a",
     "  classDef blocked fill:#fff8c5,stroke:#9a6704,color:#0f172a",
     "  classDef overlap fill:#ffebe9,stroke:#cf222e,color:#cf222e",
+    "  classDef guardrail fill:#eef4ff,stroke:#8250df,stroke-dasharray:4 2,color:#8250df",
     "  classDef plan_inflight stroke:#1a7f37,stroke-width:2px",
     "  classDef plan_paused stroke:#8250df,stroke-width:2px,stroke-dasharray:5 5",
     "  classDef plan_settlement stroke:#656d76,stroke-dasharray:2 2",
 )
 
 _ORPHAN_SUBGRAPH = "ORPHANS"
+_CONSTRAINTS_SUBGRAPH = "CONSTRAINTS"   # §3.5 双型：未挂 plan 的护栏型单列，不混入 R4 orphan
 
 
 def _clean(text: str) -> str:
@@ -80,6 +82,11 @@ def _display_status(model: DpDriven, kind: str, nid: int) -> str:
 
 def _status_class(status: str) -> str:
     return {S_DONE: "done", S_ABANDONED: "abandoned", S_BLOCKED: "blocked"}.get(status, "open")
+
+
+def _finding_guardrail(model: DpDriven, nid: int) -> bool:
+    """§3.5 双型：该 finding 是否为常驻护栏（node_view 已带出 kind，护栏在原位加角标）。"""
+    return model.data["findings"].get(str(nid), {}).get("kind") == DpDriven.FINDING_GUARDRAIL
 
 
 def _plan_claim_class(model: DpDriven, tid: int, epoch: int | None = None) -> str | None:
@@ -129,9 +136,12 @@ def render(model: DpDriven, *, epoch: int | None = None) -> str:
             disp = _display_status(model, kind, nid)
             cls = _status_class(disp)
             overlap = kind == KIND_FINDING and nid in multi
+            guard = kind == KIND_FINDING and _finding_guardrail(model, nid)
             if overlap:
                 cls = "overlap"   # §6 R6 异色 + 角标优先于状态色
-            suffix = " ⟲" if overlap else ""
+            elif guard and disp == S_OPEN:
+                cls = "guardrail"  # §3.5 护栏常驻（未退役）异色
+            suffix = (" ⟲" if overlap else "") + (" ⟐" if guard else "")
             label = f'{_short_id(kind, nid)} {disp}{suffix}'
             mid = _node_mid(kind, nid, tid)
             lines.append(f'    {mid}["{label}"]:::{cls}')
@@ -145,9 +155,13 @@ def render(model: DpDriven, *, epoch: int | None = None) -> str:
     for t in tasks:
         in_any_plan |= model._plan_inner_nodes(t["id"])
     orphans = []
+    standalone_guardrails = []
     for f in findings:
         if (KIND_FINDING, f["id"]) not in in_any_plan:
-            orphans.append((KIND_FINDING, f["id"], f))
+            if f.get("kind") == DpDriven.FINDING_GUARDRAIL:
+                standalone_guardrails.append((KIND_FINDING, f["id"], f))  # §3.5 护栏≠待收纳项
+            else:
+                orphans.append((KIND_FINDING, f["id"], f))
     for k in tickets:
         if k.get("task_id") is None and (KIND_TICKET, k["id"]) not in in_any_plan:
             orphans.append((KIND_TICKET, k["id"], k))
@@ -159,6 +173,16 @@ def render(model: DpDriven, *, epoch: int | None = None) -> str:
             label = f'{_short_id(kind, nid)} {disp}'
             mid = _node_mid(kind, nid, None)
             lines.append(f'    {mid}["{label}"]:::{_status_class(disp)}')
+        lines.append("  end")
+
+    # §3.5 双型：未挂任何 plan 的护栏型单列 CONSTRAINTS 子图（可见，但不占 R4「待收纳」语义）
+    if standalone_guardrails:
+        lines.append(f'  subgraph {_CONSTRAINTS_SUBGRAPH}["Guardrails / 护栏型发现 (unattached)"]')
+        lines.append("    direction TB")
+        for (kind, nid, node) in sorted(standalone_guardrails, key=lambda o: (o[0], o[1])):
+            disp = _display_status(model, kind, nid)
+            cls = "guardrail" if disp == S_OPEN else _status_class(disp)
+            lines.append(f'    {_node_mid(kind, nid, None)}["{_short_id(kind, nid)} {disp} ⟐"]:::{cls}')
         lines.append("  end")
 
     # ── edges (each drawn once, canonical endpoints) ──
@@ -272,6 +296,7 @@ def _node_card(model: DpDriven, kind: str, nid: int, plan: int | None,
         card["memberships"] = model.find_memberships(nid)
         card["overlap"] = nid in multi
         card["derived_from_finding"] = nv.get("derived_from_finding")
+        card["finding_kind"] = nv.get("kind", DpDriven.FINDING_OBSERVATION)
     else:  # ticket
         card["md_path"] = nv.get("md_path")
         card["ref"] = nv.get("ref")

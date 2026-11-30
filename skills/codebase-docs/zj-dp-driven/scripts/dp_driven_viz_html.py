@@ -143,6 +143,7 @@ _JS = """
     row(dl, "memory_md", n.memory_md);
     row(dl, "memberships", n.memberships);
     if (n.overlap) row(dl, "overlap", "shared finding (\\u27f2 drawn per plan, \\u00a76 R6)");
+    if (n.finding_kind === "guardrail") row(dl, "finding_kind", "guardrail \\u27d0 (\\u62a4\\u680f/\\u5e38\\u9a7b, \\u00a73.5 \\u53cc\\u578b)");
     row(dl, "derived_from_finding", n.derived_from_finding);
     row(dl, "parent_id", n.parent_id);
     row(dl, "ref", n.ref);

@@ -54,6 +54,7 @@ Five entities (design §2). `status` always uses the stored three-state word tab
 | `status` | TEXT | stored three-state |
 | `md_path` | TEXT\|NULL | scoped md holding its content + disposition record |
 | `external_hold` | TEXT\|NULL | §3.2.1 off-graph blocker note (orthogonal, never status) |
+| `kind` | TEXT | §3.5 双型: `observation` (default, memoized subproblem) \| `guardrail` (standing boundary fact — opposite lifecycle; not in pool, disposed only with force, never a blocks prereq) |
 | `created_at` / `completed_at` | TEXT | |
 
 Multi-membership (a finding on many plans) is NOT a column — see `finding_membership`.
@@ -133,9 +134,9 @@ from a single edge table.
 | `add_task(name, context_md?, memory_md?)` | task + 1:1 plan (§3.1) |
 | `set_plan_status(task_id, status, summary?)` | the single lifecycle write; rejects `被阻塞` (§3.2) |
 | `plan_summary(task_id, text)` | §2 终态总结 |
-| `add_finding(md_path?, external_hold?)` | open finding |
+| `add_finding(md_path?, external_hold?, kind?=observation)` | open finding; §3.5 双型 kind |
 | `add_finding_membership(f, task_id)` / `remove_finding_membership` / `find_memberships` | §3.4 多归属 |
-| `dispose_finding(f, to∈{已完成,已放弃})` | §3.5: mark + **clear all memberships** |
+| `dispose_finding(f, to∈{已完成,已放弃}, force?)` | §3.5: mark + **clear all memberships**; guardrail needs `force` |
 | `add_ticket(...)` / `assign_ticket(t, task_id?)` / `set_ticket_status` | §2/§3.4; `assign(...,None)` = release (§4.1) |
 | `add_blocks(from_kind, from_id, to_kind, to_id)` / `remove_edge` | §3.2 the only blocker |
 | `set_external_hold(kind, id, reason?)` | §3.2.1 orthogonal hold |
@@ -158,7 +159,7 @@ Phase-2 adds (claims / settlement / closeout):
 
 ## Phase-2 / Phase-3 carrier additions
 
-### `claim` — two-layer claim (§4.4), `dp_driven_carrier.py:113`
+### `claim` — two-layer claim (§4.4), `dp_driven_carrier.py:115`
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -195,7 +196,7 @@ live claim holder keeps ownership by calling `renew` (heartbeat).
 
 ### derivation columns — §3.5 form-②③ / §7 Q1 扩展 (Phase-3b)
 
-`finding` 表与 `task` 表各加 `derived_from_finding INTEGER`（`dp_driven_carrier.py:78` / `:63`），
+`finding` 表与 `task` 表各加 `derived_from_finding INTEGER`（`dp_driven_carrier.py:79` / `:63`），
 镜像 §7 Q1(a) ticket 的单父物化列：一个 finding 处置时可派生**新 finding**（形态②，写
 `add_finding(derived_from_finding=…)`）或开辟**新 task**（形态③，写 `add_task(..., derived_from_finding=…)`）。
 单父、1→n 天然满足；`validate` 检查源 finding 存在（否则 `E_REF_MISSING`）。optimizer `_relations`
