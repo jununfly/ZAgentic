@@ -176,5 +176,53 @@ class ClaimTtlCli(CliHarness):
         self.assertFalse([r for r in rows if r["kind"] == "plan"][0]["expired"])
 
 
+class SoloMode(CliHarness):
+    """A #327 P2: `--solo` is parameter sugar for single-operator runs — it translates to
+    existing defaults (pin lease / agent=None) and guards contradictory combos as usage errors.
+    No carrier state, no new DpDriven method (so #330's enum lock is untouched)."""
+
+    def seeded(self):
+        self.run_cli("init", self.db, "--destination", "solo")
+        self.run_cli("task", "add", self.db, "--name", "T")
+        for _ in range(3):
+            self.run_cli("ticket", "add", self.db, "--task", "0")
+
+    def test_solo_ticket_status_bypasses_live_claim_gate(self):
+        self.seeded()
+        self.run_cli("claim", self.db, "ticket", "0", "--agent", "alice", "--now", "1000")
+        # contrast: an unexpired claim by another holder IS gated (exit 2)
+        self.run_cli("ticket", "status", self.db, "0", "--set", "已完成",
+                     "--agent", "bob", "--now", "1050", expect_code=2)
+        # --solo forces agent=None (Human direct) → bypasses the gate (exit 0)
+        p = self.run_cli("ticket", "status", self.db, "0", "--set", "已完成", "--solo", "--now", "1050")
+        self.assertEqual(json.loads(p.stdout)["status"], "已完成")
+
+    def test_solo_claim_pins_lease_no_expiry(self):
+        self.seeded()
+        self.run_cli("claim", self.db, "ticket", "1", "--agent", "carol", "--solo", "--now", "1000")
+        rows = json.loads(self.run_cli("claims", "list", self.db, "--now", "9999999999").stdout)
+        row = [r for r in rows if r["kind"] == "ticket" and r["ref_id"] == 1][0]
+        self.assertFalse(row["expired"])            # pinned: never expires → no renew needed
+
+    def test_solo_plus_agent_is_usage_error(self):
+        self.seeded()
+        p = self.run_cli("ticket", "status", self.db, "0", "--set", "未完成",
+                         "--solo", "--agent", "bob", expect_code=1)
+        self.assertIn("SOLO", p.stderr)
+
+    def test_solo_plus_explicit_lease_is_usage_error(self):
+        self.seeded()
+        p = self.run_cli("claim", self.db, "ticket", "2", "--agent", "d",
+                         "--solo", "--lease-seconds", "60", expect_code=1)
+        self.assertIn("SOLO", p.stderr)
+
+    def test_solo_renew_is_advised_noop(self):
+        self.seeded()
+        self.run_cli("claim", self.db, "ticket", "0", "--agent", "alice", "--solo", "--now", "1000")
+        p = self.run_cli("renew", self.db, "ticket", "0", "--agent", "alice", "--solo", "--now", "1500")
+        self.assertEqual(p.returncode, 0)
+        self.assertIn("NOTE", p.stderr)             # tells the operator renew is unnecessary
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

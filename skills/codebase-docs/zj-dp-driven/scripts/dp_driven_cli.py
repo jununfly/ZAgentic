@@ -48,6 +48,25 @@ def _emit(obj) -> None:
     sys.stdout.write("\n")
 
 
+def _apply_solo(args, *, pin_lease: bool = False, force_direct: bool = False) -> None:
+    """A (#327 P2): `--solo` is PARAMETER SUGAR for a single-operator run — it only translates
+    to existing defaults before any model call: pin the lease (== `--no-lease`, so no `renew`
+    is ever needed) and/or write Human-direct (`agent=None`, bypassing the §4.4 claim gate).
+    It adds NO carrier state, NO new DpDriven method, and does NOT touch §4.4's two-layer
+    independence — so the #330 enum contract lock stays valid unchanged. Contradictory combos
+    are rejected as usage errors (exit 1)."""
+    if not getattr(args, "solo", False):
+        return
+    if force_direct:
+        if getattr(args, "agent", None) is not None:
+            raise SystemExit("E_USAGE_SOLO_AGENT: --solo 表示 Human direct 免门，不可同时指定 --agent")
+        args.agent = None
+    if pin_lease:
+        if getattr(args, "lease_seconds", DEFAULT_CLAIM_LEASE_SECONDS) != DEFAULT_CLAIM_LEASE_SECONDS:
+            raise SystemExit("E_USAGE_SOLO_LEASE: --solo 已钉死租约，勿再指定非默认 --lease-seconds")
+        args.no_lease = True
+
+
 # ── subcommand handlers ─────────────────────────────────
 
 def cmd_init(args):
@@ -66,6 +85,7 @@ def cmd_task_add(args):
 
 
 def cmd_task_status(args):
+    _apply_solo(args, force_direct=True)       # A: --solo → agent=None 免门
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
         m.set_plan_status(args.task_id, args.set, summary=args.summary, agent=args.agent, epoch=_epoch(args))
@@ -155,6 +175,7 @@ def cmd_ticket_assign(args):
 
 
 def cmd_ticket_status(args):
+    _apply_solo(args, force_direct=True)       # A: --solo → agent=None 免门
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
         m.set_ticket_status(args.ticket_id, args.set, agent=args.agent, epoch=_epoch(args))
@@ -227,6 +248,7 @@ def _epoch(args):
 
 
 def cmd_claim(args):
+    _apply_solo(args, pin_lease=True)          # A: --solo → 钉死租约（免 renew），--agent 仍必填
     lease = None if args.no_lease else args.lease_seconds
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
@@ -251,6 +273,8 @@ def cmd_release(args):
 
 
 def cmd_renew(args):
+    if getattr(args, "solo", False):
+        sys.stderr.write("NOTE: --solo 已钉死租约，renew 为 no-op，可省\n")
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
         renewed = m.renew(args.kind, args.ref_id, agent=args.agent, epoch=_epoch(args))
@@ -482,6 +506,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = tsub.add_parser("status"); add_db(s); s.add_argument("task_id", type=int)
     s.add_argument("--set", required=True); s.add_argument("--summary"); s.add_argument("--agent")
     s.add_argument("--now", type=int, help="epoch seconds (default: wall clock)")   # §4.4 lease clock
+    s.add_argument("--solo", action="store_true",
+                   help="A #327: 单执行者——等价 agent=None 免 claim 门（与 --agent 矛盾则 exit 1）")
     s.set_defaults(fn=cmd_task_status)
     sm = tsub.add_parser("summary"); add_db(sm); sm.add_argument("task_id", type=int)
     sm.add_argument("--text", required=True); sm.set_defaults(fn=cmd_task_summary)
@@ -521,6 +547,8 @@ def build_parser() -> argparse.ArgumentParser:
     st = ksub.add_parser("status"); add_db(st); st.add_argument("ticket_id", type=int)
     st.add_argument("--set", required=True); st.add_argument("--agent")
     st.add_argument("--now", type=int, help="epoch seconds (default: wall clock)")   # §4.4 lease clock
+    st.add_argument("--solo", action="store_true",
+                    help="A #327: 单执行者——等价 agent=None 免 claim 门（与 --agent 矛盾则 exit 1）")
     st.set_defaults(fn=cmd_ticket_status)
 
     sp = sub.add_parser("blocks"); bsub = sp.add_subparsers(dest="sub", required=True)
@@ -544,10 +572,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--lease-seconds", type=int, default=DEFAULT_CLAIM_LEASE_SECONDS)
     sp.add_argument("--no-lease", action="store_true")
     sp.add_argument("--now", type=int, help="epoch seconds (default: wall clock)")
+    sp.add_argument("--solo", action="store_true",
+                    help="A #327: 单执行者——钉死租约（免 renew），--agent 仍必填；与显式 --lease-seconds 矛盾则 exit 1")
     sp.set_defaults(fn=cmd_claim)
     sp = sub.add_parser("renew"); add_db(sp); sp.add_argument("kind", choices=(CLAIM_PLAN, CLAIM_TICKET))
     sp.add_argument("ref_id", type=int); sp.add_argument("--agent", required=True)
     sp.add_argument("--now", type=int, help="epoch seconds (default: wall clock)")
+    sp.add_argument("--solo", action="store_true",
+                    help="A #327: solo 下 renew 为 no-op（仅提示，可省）")
     sp.set_defaults(fn=cmd_renew)
     sp = sub.add_parser("release"); add_db(sp); sp.add_argument("kind", choices=(CLAIM_PLAN, CLAIM_TICKET))
     sp.add_argument("ref_id", type=int); sp.add_argument("--agent"); sp.add_argument("--force", action="store_true")

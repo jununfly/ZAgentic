@@ -167,6 +167,25 @@ $DP closeout delete  "$DB" --force                                              
 See [closeout contract](references/dp_driven-closeout.md) for the marker schema and ordering gates.
 Full command + exit-code table in [CLI reference](references/dp_driven-cli.md).
 
+### Single-operator run (独席 · `--solo`)
+
+§4.4's claim/lease is concurrency control for **multi-agent** preemption; in a single-agent +
+Human-direct session it is pure ceremony. `--solo` is **parameter sugar only** — it translates to
+existing defaults before any model call (no carrier state, no change to §4.4's two-layer
+independence):
+
+```bash
+$DP claim   "$DB" plan 0 --agent alice --solo     # pin the lease (§8 --no-lease) → never needs renew
+$DP ticket  status "$DB" 0 --set 已完成 --solo     # Human-direct write (agent=None) → bypasses the claim gate
+```
+- `--solo` on `claim`: pins the lease (so no `renew` ever needed); `--agent` still required (keeps ownership provenance).
+- `--solo` on `task/ticket status`: forces `agent=None`, i.e. the existing §3.5 Human-direct bypass — no claim per ticket.
+- **Guards**: `--solo` + `--agent`, or `--solo` + a non-default `--lease-seconds`, are contradictory → usage error (exit 1).
+- Leanest of all: just don't claim tickets and write status without `--agent`. `--solo` only bundles that intent into one switch.
+
+> Distinct from **单写者 / single-writer lock** (`dp_driven_lock.acquire`, the §4.4 atomicity guarantee) —
+> this is a *usage mode*, not that lock. See `tests/test_dp_driven_cli.py::SoloMode` for the executable spec.
+
 ### Library API (optional deep use)
 
 The CLI wraps the same `DpDriven` methods (`add_task` / `add_ticket` / `dispose_finding` /
