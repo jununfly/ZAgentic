@@ -801,6 +801,18 @@ absence or corruption must never change the graph. It dies with the carrier at c
 numbers have been exported into the durable corpus.
 _Avoid_: audit table as truth source, second state store, achieved baseline
 
+**Calibration rollup / 校准汇集 (§9.1)**:
+The owner-side act of pooling the anonymous **Event log** exports a skill ships, so field evidence can
+turn a seeded target into a ratified threshold. It aggregates **counts, never rates** — averaging
+per-run percentages treats a 2-plan run as equal to a 200-plan one — and its sample size is
+**distinct export fingerprints**, deliberately under-counting identical run shapes rather than
+double-weighting them. Evidence is tiered by what a number can mean: establish a band where no prior
+was allowed, confirm or revise a seeded target, or merely confirm an invariant whose violation is a
+bug report rather than a threshold change. Only a Human ratifies a value; the skill never transmits an
+export, so shipping one is an out-of-band human act.
+_Avoid_: calibration set (that is the blind-Judge sense), ledger (the sealed-evidence sense), rollup as
+a network sync, mean of per-run percentages, auto-reflowing thresholds
+
 ### Issue / Triage
 
 **Issue tracker**:
