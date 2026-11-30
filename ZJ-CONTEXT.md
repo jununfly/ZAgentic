@@ -692,7 +692,22 @@ An atomic, non-coupled observation (a conclusion, an idea, a new problem, a new 
 previously-missed detail) — raw material, not necessarily already-actionable. May belong to
 0..n task-plans (multi-owner = the overlapping-subproblem landing point). `已完成` means
 **dispositioned once**, not "turned into a ticket".
-_Avoid_: issue, insight, conclusion-only; ticket (a finding is not an action)
+Carries a discriminator `kind ∈ {observation, guardrail}` (default observation): an observation
+follows the §3.5 memo path (dispositioned once, removed, never re-run); a guardrail is a
+standing boundary fact with the opposite lifecycle — see **Guardrail finding**.
+_Avoid_: issue, insight, conclusion-only; ticket (a finding is not an action); reusing
+`constraint` for the kind token (collides with context-entry `kind: constraint` / `RC` below)
+
+**Guardrail finding / 护栏型发现 (§3.5)**:
+A `kind = guardrail` finding: a standing boundary / non-downgradable fact (why something stays
+put, a threshold that must not be promoted, an exclusion's criterion). Modeled as a finding
+node but with the inverse lifecycle — it is a state-transition rule, not a memoized subproblem:
+never enters the available pool, never absorbed by settlement, never a `blocks` prereq, and
+disposed only by an explicit forced retirement (see **Disposition**). Its scoped md must graduate
+to a durable decision record at closeout.
+_Avoid_: constraint (use `guardrail`; `kind: constraint` already means a context-entry
+non-functional constraint, and `RC` the relation constraint — three distinct objects); durable
+status write (a guardrail stays `未完成`=active, not a stored "done")
 
 **Ticket / 工单**:
 An atomic action node bound to a github/gitlab issue or a local md. Single-owner (one task-plan
@@ -722,8 +737,11 @@ _Avoid_: stored blocked flag, `status=被阻塞` write
 **Disposition / 处置 (§3.5)**:
 Marking a finding terminal AND removing it from every plan that holds it, so it is never
 re-processed; its downstream (tickets / new findings / new task / scoped detail) is dispatched
-per its form. The memo step that makes "解一次、处处命中" hold.
-_Avoid_: closing, deleting, converting-to-ticket (those are only some forms)
+per its form. The memo step that makes "解一次、处处命中" hold. This path is the lifecycle of an
+**observation** finding; a **guardrail** finding is retired only by an explicit forced disposition
+(`E_GUARDRAIL_NOT_DISPOSABLE` unless forced), never auto-removed — it stays standing across the run.
+_Avoid_: closing, deleting, converting-to-ticket (those are only some forms); applying the
+disposition-once rule to a guardrail
 
 **DP carrier / 动态规划载体**:
 The SQLite file holding only process state (tasks / plans / tickets / findings / edges /
