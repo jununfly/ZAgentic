@@ -99,7 +99,7 @@ model-elements: [entity.design]
 >    **不新增任何存储字段**。外部状态变化 = 该节点状态变化，单一源不变。
 > 2. **`external_hold` 字段（次选）**：仅当"节点化"成本过高（例：临时性极强、不值得占一个 memo 位）时，
 >    给 ticket / finding 加一条**独立正交**字段 `external_hold: reason | null`——
->    **绝不并入 `blocked` 语义**。展示态由 `shown_blocked = derived_blocked ∨ external_hold ≠ null` 合成；
+>    **绝不并入 `blocked` 语义**。展示态由 `shown_blocked = derived_blocked ∨ (external_hold ≠ null ∧ status = 未完成)` 合成（**[定稿·已实现·修订]**：终态项的残留 hold 是历史事实、非 live wait，故不投影为 blocked；raw `external_hold` 字段仍正交保留，仅投影口径按 status 收窄。两层同规则——终态 plan 与已完成成员上的残留 hold 同样不计入 `plan_shown_blocked`）；
 >    存储与语义上两套来源**始终可区分**（`derived_blocked` 是图上事实，`external_hold` 是世界事实的旁路注记）。
 >    外层 `shown_blocked` 由**两条正交路径**合成：
 >    - `derived_blocked`（plan/task 级）：沿 §3.6 F2 商图规则从内层 `blocks` 边投影；
@@ -110,7 +110,7 @@ model-elements: [entity.design]
 > 破坏 §3.1 的单一状态源——正是本设计根除的目标。
 
 ### 3.3 task 派生投影（示例规则）
-> **[定稿·已实现]** task.status 由 1:1 的 task-plan 投影（"派生"性质 `[定稿]`，规则已落 `dp_driven_model.py:381` `task_view`，锁测试 `test_dp_driven_model.py:46`）：
+> **[定稿·已实现]** task.status 由 1:1 的 task-plan 投影（"派生"性质 `[定稿]`，规则已落 `dp_driven_model.py:389` `task_view`，锁测试 `test_dp_driven_model.py:46`）：
 > `已完成 ⇔ plan.status = 已完成`；`已放弃 ⇔ plan.status = 已放弃`；`被阻塞 ⇔ plan 派生 blocked`；
 > 否则 `未完成`。
 
@@ -231,7 +231,7 @@ model-elements: [entity.design]
 ```
 
 > **Phase-3a 实装**：`dp_driven_optimize.suggest`（种子-扩展贪心，内聚 = 连通性）；模型只读输入 helper
-> `dp_driven_model.py:862` `in_flight_plans`；CLI `suggest` / `orchestrate --execute`。逐条锚点见 §10。
+> `dp_driven_model.py:870` `in_flight_plans`；CLI `suggest` / `orchestrate --execute`。逐条锚点见 §10。
 
 > **[定稿] optimizer 的路由决定权**：新 items 入 pool 后，由 optimizer 在每次触发时决定其去向——
 > 热插到匹配的 in-flight plan（若高关联且无阻塞），或留在 pool 等待后续轮次的新 plan 编排。
@@ -276,7 +276,7 @@ model-elements: [entity.design]
 > **claim 语义**：结算轮不再被 re-optimize，因此 **plan-level claim 退化**——任何 agent 可直接领取其中的 tickets
 > （只需 ticket-level claim），无需独占整个结算 plan 的编排权。
 >
-> **[定稿·已实现] 实现唯一性**：结算轮只有 `dp_driven_model.py:536` `settlement_run` 一处实现。`settlement run`
+> **[定稿·已实现] 实现唯一性**：结算轮只有 `dp_driven_model.py:544` `settlement_run` 一处实现。`settlement run`
 > 命令与 optimizer 的 `settle` 步是它的两个入口（W5 收口，此前后者自带一份手写 claim/放置逻辑）；
 > `Step.items` 因此**只是预览**，权威是调用时的 live pool。二者可等价的前提——`suggest` 每轮至多产出
 > `new_plan` 与 `settle` 之一、且 hotplug 步先被应用——由 `test_dp_driven_wiring.py:288` 锁死。
@@ -409,7 +409,7 @@ model-elements: [entity.design]
 ## 9. 实跑观察指标（metrics 种子）
 
 > **[定稿·已实现（采集方法）]** 以下为设计期锁定的**dp-driven 自身实跑观察指标方向**；**测量方法已随
-> Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:200` `report`），
+> Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:202` `report`），
 > **阈值仍 `[未决]`**（下表 Target 列为初估值，报告里一律标 `calibrated: false`，实现期后以实跑数据校准）。
 > 目的：帮 Human 判"dp-driven 是否已在实跑中稳态可用"。**不作为 pair 删除的判据**——pair 的处置走页首
 > 「贯穿构建期的纪律」，与本节解耦。
@@ -469,30 +469,30 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 | 设计锚 | 实现落点 | 锁测试 |
 | --- | --- | --- |
 | §2 五实体 + 索引/归属 | `dp_driven_model.py:121,186,246` `add_task/add_finding/add_ticket` | `test_dp_driven_carrier.py:54` |
-| §2 pool（派生视图，不存储） | `dp_driven_model.py:400` `pool` | `test_dp_driven_model.py:248` |
-| §3.1 状态单一源（task 不落库） | `dp_driven_model.py:121,144,381` | `test_dp_driven_model.py:46,61` |
+| §2 pool（派生视图，不存储） | `dp_driven_model.py:408` `pool` | `test_dp_driven_model.py:248` |
+| §3.1 状态单一源（task 不落库） | `dp_driven_model.py:121,144,389` | `test_dp_driven_model.py:46,61` |
 | §3.2 blocked 恒派生 / 缺席非 false | `dp_driven_model.py:291,325,337` | `test_dp_driven_model.py:72,91,100`；`test_dp_driven_carrier.py:86`（sqlite 不落 blocked 列） |
-| §3.2.1 external_hold 正交 | `dp_driven_model.py:310,372` | `test_dp_driven_model.py:122,132` |
-| §3.3 task 投影 | `dp_driven_model.py:381` `task_view` | `test_dp_driven_model.py:46,152` |
+| §3.2.1 external_hold 正交 | `dp_driven_model.py:310,374` | `test_dp_driven_model.py:122,132` |
+| §3.3 task 投影 | `dp_driven_model.py:389` `task_view` | `test_dp_driven_model.py:46,152` |
 | §3.4 ticket 单归属 / finding 多归属 | `dp_driven_model.py:267,208` | `test_dp_driven_model.py:186,202` |
 | §3.5 finding 处置 = 标态 + 全归属摘除 | `dp_driven_model.py:225` `dispose_finding` | `test_dp_driven_model.py:217,229` |
-| §3.6 F1 全局内层图 / F2 外层商图 | `dp_driven_carrier.py:107` · `dp_driven_model.py:353` `plan_is_blocked` | `test_dp_driven_model.py:152,163,174` |
-| §5.1 完成判据 | `dp_driven_model.py:415` `is_complete` | `test_dp_driven_model.py:279,288` |
+| §3.6 F1 全局内层图 / F2 外层商图 | `dp_driven_carrier.py:107` · `dp_driven_model.py:355` `plan_is_blocked` | `test_dp_driven_model.py:152,163,174` |
+| §5.1 完成判据 | `dp_driven_model.py:423` `is_complete` | `test_dp_driven_model.py:279,288` |
 | §5.3 sqlite 仅过程态、不被长期文档反向引用 | `dp_driven_carrier.py` 模块文档 + SKILL.md §Placement & closure discipline | — 属纪律性约束，非可失败测试（治理侧由 `check-docs-dangling-refs` + ontology `UNMAPPED_PAGE` 捕获） |
 | §7 Q1(a) `derived_from_finding` 物化列 | `dp_driven_carrier.py:94` | `test_dp_driven_carrier.py:66` |
 | §4.0 init（destination → carrier） | `dp_driven_cli.py:cmd_init` · `dp_driven_model.py:94` | `test_dp_driven_cli.py:39` |
-| §4.4 两层 claim（claim 表 + API） | `dp_driven_carrier.py:115` · `dp_driven_model.py:423,499,525` `claim/release/list_claims` | `test_dp_driven_claim.py:23`；`test_dp_driven_carrier.py:111` |
-| §4.4 claim 门（status 改写受控）+ lock-free（dispose / 热插 / blocks 不受门） | `dp_driven_model.py:777` `_require_claim_free_or_mine` · **Phase-4d**：门收到的是调用方时钟 `dp_driven_cli.py:cmd_task_status/cmd_ticket_status`（经 `_epoch`） | `test_dp_driven_claim.py:92,116,137`；`test_dp_driven_wiring.py:58`（StatusGate：过期放行 + 未过期仍挡，成对防伪） |
+| §4.4 两层 claim（claim 表 + API） | `dp_driven_carrier.py:115` · `dp_driven_model.py:431,507,533` `claim/release/list_claims` | `test_dp_driven_claim.py:23`；`test_dp_driven_carrier.py:111` |
+| §4.4 claim 门（status 改写受控）+ lock-free（dispose / 热插 / blocks 不受门） | `dp_driven_model.py:785` `_require_claim_free_or_mine` · **Phase-4d**：门收到的是调用方时钟 `dp_driven_cli.py:cmd_task_status/cmd_ticket_status`（经 `_epoch`） | `test_dp_driven_claim.py:92,116,137`；`test_dp_driven_wiring.py:58`（StatusGate：过期放行 + 未过期仍挡，成对防伪） |
 | §4.4 carrier 单写者原子性 | `dp_driven_lock.py:acquire` | `test_dp_driven_lock.py:45`（跨进程互斥） |
-| §4.4 claim TTL（heartbeat/lease，expired 派生不存储） | `dp_driven_carrier.py:115` `last_seen_at/lease_seconds` 列 · `dp_driven_model.py:423,469,518,525,777` `claim/renew/claim_owner/list_claims/_require_claim_free_or_mine`（epoch 注入）· `_is_expired` 派生 · **Phase-4d**：CLI 把时钟接到 `claim/renew/claims list/task status/ticket status/orchestrate/viz` | `test_dp_driven_ttl.py`；`test_dp_driven_cli.py`（`ClaimTtlCli`，`--now` 端到端）；`test_dp_driven_wiring.py:58,108` |
-| §4.5 结算轮（收纳 pool + blocks 拓扑序 + plan-claim 退化） | `dp_driven_model.py:536,798` `settlement_run` + `_topo_order_pool` | `test_dp_driven_settlement.py:24,77`；`test_dp_driven_claim.py:174` |
-| §5.2 两段式收摊（快照→治理门→删） | `dp_driven_model.py:560,641,661` `closeout_export_summary / _verify_governed / _delete_carrier` · **Phase-4d**：step-2 marker 随 carrier 一并清除（`dp_driven_cli.py:cmd_closeout_delete`，顺序门通过后才可达） | `test_dp_driven_closeout.py:23,78,129`；`test_dp_driven_cli.py:114`；`test_dp_driven_wiring.py:217`（CloseoutMarker：自定义 marker 路径 + 门失败时三者全存活） |
-| §3.6 F3 / §4.2 编排 optimizer（种子-扩展贪心，4 因子内聚分） | `dp_driven_optimize.py:202,276` `suggest/execute` · `:113` `score_subset` · 只读输入 `dp_driven_model.py:862` `in_flight_plans` · **Phase-4d**：`execute:276` 造的 plan-claim 带真实租约（`epoch/lease_seconds` 透传） · **W5 收口**：`settle` 步**委派** `dp_driven_model.py:536` `settlement_run`——claim 行、拓扑序、live pool 权威只有一处实现（optimize 内已无 `data["claims"]` 写入、`_fallback_now` 已删） | `test_dp_driven_optimize.py:31,71,121`；`test_dp_driven_orchestrate.py:36,51,90`；`test_dp_driven_wiring.py:108`（OrchestrateLease：可续租 + `--no-lease`）；`test_dp_driven_wiring.py:288`（SettleDelegation：等价不变式 + 两入口状态逐字段相同 + live-pool 权威 + 空池不造空 plan + 源码级无第二实现） |
+| §4.4 claim TTL（heartbeat/lease，expired 派生不存储） | `dp_driven_carrier.py:115` `last_seen_at/lease_seconds` 列 · `dp_driven_model.py:431,477,526,533,785` `claim/renew/claim_owner/list_claims/_require_claim_free_or_mine`（epoch 注入）· `_is_expired` 派生 · **Phase-4d**：CLI 把时钟接到 `claim/renew/claims list/task status/ticket status/orchestrate/viz` | `test_dp_driven_ttl.py`；`test_dp_driven_cli.py`（`ClaimTtlCli`，`--now` 端到端）；`test_dp_driven_wiring.py:58,108` |
+| §4.5 结算轮（收纳 pool + blocks 拓扑序 + plan-claim 退化） | `dp_driven_model.py:544,806` `settlement_run` + `_topo_order_pool` | `test_dp_driven_settlement.py:24,77`；`test_dp_driven_claim.py:174` |
+| §5.2 两段式收摊（快照→治理门→删） | `dp_driven_model.py:568,649,669` `closeout_export_summary / _verify_governed / _delete_carrier` · **Phase-4d**：step-2 marker 随 carrier 一并清除（`dp_driven_cli.py:cmd_closeout_delete`，顺序门通过后才可达） | `test_dp_driven_closeout.py:23,78,129`；`test_dp_driven_cli.py:114`；`test_dp_driven_wiring.py:217`（CloseoutMarker：自定义 marker 路径 + 门失败时三者全存活） |
+| §3.6 F3 / §4.2 编排 optimizer（种子-扩展贪心，4 因子内聚分） | `dp_driven_optimize.py:202,276` `suggest/execute` · `:113` `score_subset` · 只读输入 `dp_driven_model.py:870` `in_flight_plans` · **Phase-4d**：`execute:276` 造的 plan-claim 带真实租约（`epoch/lease_seconds` 透传） · **W5 收口**：`settle` 步**委派** `dp_driven_model.py:544` `settlement_run`——claim 行、拓扑序、live pool 权威只有一处实现（optimize 内已无 `data["claims"]` 写入、`_fallback_now` 已删） | `test_dp_driven_optimize.py:31,71,121`；`test_dp_driven_orchestrate.py:36,51,90`；`test_dp_driven_wiring.py:108`（OrchestrateLease：可续租 + `--no-lease`）；`test_dp_driven_wiring.py:288`（SettleDelegation：等价不变式 + 两入口状态逐字段相同 + live-pool 权威 + 空池不造空 plan + 源码级无第二实现） |
 | §3.5 形态②③ / §7 Q1 溯源列（finding→finding / finding→task） | `dp_driven_carrier.py:79,64` `derived_from_finding` 列 · `dp_driven_model.py:186,121` `add_finding/add_task(derived_from=)` · `_relations` `dp_driven_optimize.py:64` | `test_dp_driven_derivation.py`；`test_dp_driven_model.py`（validate E_REF_MISSING 复用） |
 | §6 可视化 R1-R6（Mermaid 后端，只读+确定） | `dp_driven_viz.py:116,243` `render/render_to_file` · 消费 model 只读 API（`pool/node_view/task_view/claim_owner/_plan_inner_nodes/in_flight_plans`） · **Phase-4d**：二者收 `epoch`，`viz --now` 对 `.mmd` 同样生效（R5 过期边框不再只在 HTML 里正确） | `test_dp_driven_viz.py:32,69,125,170,211`；`test_dp_driven_viz_cli.py:14`；`test_dp_driven_wiring.py:176`（VizClock） |
 | §6 R7 交互式 HTML 卡片（Phase-4b，内嵌同一 Mermaid 文本 + 节点 IR 快照，零回写） | `dp_driven_viz.py:345,378` `build_node_ir/default_html_path` · `dp_driven_viz_html.py:230,313` `render_html/render_html_to_file`（含 issue #320 v11 data-id 回填 + §6 R7 pan/zoom chrome：缩放 `−/100%/+` 与手型平移，运行时 `translate/scale` 施加 `#canvas`、不烘焙进 HTML） · CLI `viz --format html`（`dp_driven_cli.py:cmd_viz`，`--assets cdn\|inline --js-path --now`） · **Phase-4d**：内嵌图体改用同一 `epoch`（`render(model, epoch=now)`），消除「边框 inflight / 卡片 expired」的文件内自相矛盾 | `test_dp_driven_viz_html.py:57,114,230`（id 对齐 `:58` · 过期透明 `:89` · 只读 `:121` · 转义 `:159` · v11 回填结构锁 `:199,206` · pan/zoom chrome 锁 `:214,223` · CLI `:245,256,261,266`）；`test_dp_driven_wiring.py:176` |
 
-| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:48,79,105,200,279` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:133` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
+| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:48,79,105,202,281` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:133` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
 
 **仍未升级（校准类，待 Project B 实跑 / `[未决]`）**：§9 **阈值校准本身**——token / 轮次依 §9 明令不设先验（`threshold: null`），
 命中率 / 正确率 / 结算率保留 §9 初估目标并标 `calibrated: false`；optimizer 权重与 claim 租约默认值同理。

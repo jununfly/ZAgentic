@@ -318,5 +318,66 @@ class Validation(DpTestCase):
         self.assertTrue(any("E_EDGE_ENDPOINT_MISSING" in e for e in model.validate()))
 
 
+class TerminalShownBlocked(DpTestCase):
+    """#327 P3 (§3.2.1 refined): a terminal node's residual external_hold is a historical
+    fact, not a live wait — so shown_blocked must project False once the item is done, while
+    the raw external_hold field itself stays orthogonal (never dropped)."""
+
+    def test_terminal_item_with_residual_hold_not_shown_blocked(self):
+        model = self.model
+        t = model.add_ticket()
+        model.set_external_hold(m.KIND_TICKET, t, "等供应商回复")
+        self.assertTrue(model.node_view(m.KIND_TICKET, t)["shown_blocked"])   # open: still projected
+        model.set_ticket_status(t, S_DONE)
+        v = model.node_view(m.KIND_TICKET, t)
+        self.assertFalse(v["shown_blocked"])                # terminal: hold is inert
+        self.assertEqual(v["status"], S_DONE)
+        self.assertIsNotNone(v["external_hold"])            # orthogonality: hold NOT cleared
+
+    def test_abandoned_item_with_residual_hold_not_shown_blocked(self):
+        model = self.model
+        f = model.add_finding(external_hold="等审批")
+        model.dispose_finding(f, to=S_ABANDONED)
+        self.assertFalse(model.node_view(m.KIND_FINDING, f)["shown_blocked"])
+
+    def test_open_plan_done_member_hold_not_shown_blocked(self):
+        # Q2: a hold on an already-DONE member inside an OPEN plan must not project the plan blocked
+        model = self.model
+        tid = model.add_task("计划")
+        tk = model.add_ticket(task_id=tid, external_hold="曾等运维")
+        model.set_ticket_status(tk, S_DONE)
+        self.assertEqual(model.task_view(tid)["plan_status"], S_OPEN)        # plan still open
+        self.assertFalse(model.plan_shown_blocked(tid))
+        self.assertFalse(model.task_view(tid)["shown_blocked"])
+
+    def test_terminal_plan_residual_member_hold_not_shown_blocked(self):
+        model = self.model
+        tid = model.add_task("计划")
+        model.add_ticket(task_id=tid, external_hold="历史 hold")
+        model.set_plan_status(tid, S_DONE)
+        self.assertFalse(model.plan_shown_blocked(tid))
+        self.assertFalse(model.task_view(tid)["shown_blocked"])
+
+    def test_open_member_hold_still_shown_blocked(self):
+        # regression: the qualifier must not over-suppress an OPEN plan with an OPEN held member
+        model = self.model
+        tid = model.add_task("计划")
+        model.add_ticket(task_id=tid, external_hold="仍待回复")
+        self.assertTrue(model.plan_shown_blocked(tid))
+
+    def test_reflow_lockstep_terminal_hold(self):
+        # double-entry guard: node_view and reflow_check must AGREE on the refined rule.
+        # If either drifts (e.g. reflow forgets the status gate), reflow would report a
+        # spurious shown_blocked violation on a terminal held node — this fails it.
+        import dp_driven_metrics as met
+        db = self.model.db_path
+        t = self.model.add_ticket()
+        self.model.set_external_hold(m.KIND_TICKET, t, "残留")
+        self.model.set_ticket_status(t, S_DONE)
+        self.model.save()
+        out = met.reflow_check(m.DpDriven.open(db))
+        self.assertEqual(out["violations"], [], out)        # terminal+hold → both agree False
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

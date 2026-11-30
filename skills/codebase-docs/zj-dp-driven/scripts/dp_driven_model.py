@@ -14,8 +14,8 @@ invariants the design calls the "一致性根":
         blocked comes only from `blocks` edges (parent-child never blocks).
 
 Per §3.2 / §3.2.1, a node's blocked fields are **absent** (not `False`) when nothing
-blocks it, and `external_hold` is an ORTHOGONAL bypass — shown_blocked = derived ∨ hold,
-never folded into the stored status.
+blocks it, and `external_hold` is an ORTHOGONAL bypass — shown_blocked = (derived ∨ hold)
+only while the node is 未完成; a terminal node is never projected as blocked (§3.2.1 refined).
 
 Scope: Phase 1 has NO locking (design §8 渐进策略 = single user + single agent first);
 finding *disposition* here records the §3.5 step-3 摘除+标态, while downstream分派
@@ -336,7 +336,9 @@ class DpDriven:
 
     def node_view(self, kind: str, node_id: int) -> dict:
         """Item view + derived blocked. §3.2: when nothing blocks, `blocked`/`blocked_reason`
-        are ABSENT — not False. `shown_blocked` folds the orthogonal external_hold (§3.2.1)."""
+        are ABSENT — not False. `shown_blocked` folds the orthogonal external_hold, but only
+        while the item is 未完成 (§3.2.1 refined): a residual hold on a terminal item is a
+        historical fact, not a live wait, so a done node is never projected as shown_blocked."""
         node = dict(self._resolve(kind, node_id))
         hold = node.get("external_hold")
         if node["status"] == S_OPEN:
@@ -347,7 +349,7 @@ class DpDriven:
                 node["blocked_reason"] = reasons
         else:
             node["derived_blocked"] = False  # a terminal item is never "blocked"
-        node["shown_blocked"] = node["derived_blocked"] or (hold is not None)
+        node["shown_blocked"] = node["derived_blocked"] or (hold is not None and node["status"] == S_OPEN)
         return node
 
     def plan_is_blocked(self, task_id: int) -> bool:
@@ -370,11 +372,17 @@ class DpDriven:
         return False
 
     def plan_shown_blocked(self, task_id: int) -> bool:
-        """§3.2.1: derived 商图 blocked OR any in-plan item carries external_hold (two orthogonal paths)."""
+        """§3.2.1 (refined): derived 商图 blocked OR any in-plan *unfinished* item carries
+        external_hold. A terminal plan is never shown blocked (mirrors plan_is_blocked's
+        short-circuit), and a residual hold on a DONE member is inert — same status gate as
+        node_view, so the projection stays consistent across both layers."""
+        if self.data["plans"][str(task_id)]["status"] in TERMINAL_STATUSES:
+            return False
         if self.plan_is_blocked(task_id):
             return True
         for kind, nid in self._plan_inner_nodes(task_id):
-            if self._resolve(kind, nid).get("external_hold") is not None:
+            node = self._resolve(kind, nid)
+            if node.get("external_hold") is not None and node["status"] == S_OPEN:
                 return True
         return False
 

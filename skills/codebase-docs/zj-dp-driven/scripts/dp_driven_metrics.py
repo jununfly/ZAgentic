@@ -156,7 +156,9 @@ def reflow_check(model: DpDriven) -> dict:
         ]
         hold = (model.data["tickets"] if kind == KIND_TICKET else model.data["findings"]
                 )[str(nid)].get("external_hold")
-        expect_shown = bool(expect_reasons) or (hold is not None)
+        # §3.2.1 refined: shown_blocked only counts a hold while the item is 未完成 (lockstep
+        # with node_view — the double-entry's whole point is to catch these two drifting).
+        expect_shown = (st == S_OPEN) and (bool(expect_reasons) or (hold is not None))
         # ── the system under audit ──
         got = model.node_view(kind, nid)
         got_reasons = got.get("blocked_reason") or []

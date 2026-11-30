@@ -56,7 +56,8 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
    not `False` — a stored `false` would be a driftable copy. Writing `被阻塞` into any status
    raises `E_INVALID_STATUS`.
 3. **Off-graph blockers stay orthogonal (§3.2.1).** Use a node or an `external_hold` field;
-   `shown_blocked = derived_blocked ∨ external_hold ≠ null`. Never fold an external wait into `status`.
+   `shown_blocked = derived_blocked ∨ (external_hold ≠ null ∧ status = 未完成)`. Never fold an
+   external wait into `status`; a residual hold on a terminal node is historical, never projected as blocked.
 4. **Ownership (§3.4).** ticket is single-owner (`task_id` column; `NULL` = in pool); finding is
    multi-owner (`finding_membership` table). A "shared ticket" is really a shared **finding**.
 5. **Finding memo (§3.5).** `已完成` = 已处置: `dispose_finding` marks the node AND removes it
