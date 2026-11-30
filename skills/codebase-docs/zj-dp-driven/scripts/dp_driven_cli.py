@@ -286,12 +286,28 @@ def cmd_closeout_summary(args):
 def cmd_closeout_check(args):
     m = _open_model(args.db)
     payload = m.closeout_verify_governed(marker_path=args.marker)
-    _emit({"ok": True, "marker": payload})
+    audit = m.closeout_audit_corpus(payload)
+    if not audit["consistent"] and not audit.get("corpus_absent"):
+        sys.stderr.write(
+            f"WARN: governed corpus 与目录 .md 不一致: "
+            f"missing={audit['missing_on_disk']} undeclared={audit['undeclared_md']}"
+            f"（advisory，非阻断）\n")
+    _emit({"ok": True, "marker": payload, "corpus_check": audit})
 
 
 def cmd_closeout_delete(args):
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
+        # Advisory corpus cross-check BEFORE the marker is consumed by the delete step.
+        # verify_governed here is the same gate closeout_delete_carrier runs first anyway,
+        # so reordering surfaces no new failure; the audit itself never blocks (non-gating).
+        payload = m.closeout_verify_governed(marker_path=args.marker)
+        audit = m.closeout_audit_corpus(payload)
+        if not audit["consistent"] and not audit.get("corpus_absent"):
+            sys.stderr.write(
+                f"WARN: governed corpus 与目录 .md 不一致: "
+                f"missing={audit['missing_on_disk']} undeclared={audit['undeclared_md']}"
+                f"（advisory，不阻断删除）\n")
         deleted = m.closeout_delete_carrier(force=args.force, marker_path=args.marker)
         # The §9 sidecar log is process-zone fuel too: it dies with the carrier, only after
         # the sequence gate passed (numbers already exported into the md corpus in step 1).

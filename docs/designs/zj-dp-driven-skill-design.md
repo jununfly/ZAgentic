@@ -311,6 +311,13 @@ model-elements: [entity.design]
 > 3. **删除 sqlite**：治理完成后，过程态 sqlite 直接删除（它是"燃料"，不是"档案"）。
 > 理由：若先删再治理，治理阶段就丢失了过程图这份证据源；若不导出快照，治理者只看各独立 md 可能遗漏跨 md 的
 > 隐含关联结构（因为 sqlite 的 blocks 边 / plan membership 不会自然出现在单篇 md 里）。
+>
+> **[定稿·已实现 · 修订]** **corpus 交叉校验（advisory，非 gating）**：marker 自声明 `corpus`，本 skill 把它与
+> carrier 目录实际 `.md` 集合按 basename 比对，报 `missing_on_disk` / `undeclared_md` / `corpus_absent` 信号
+> （`closeout_audit_corpus`，经 `closeout check`/`delete` 以 `corpus_check` 字段 + stderr `WARN` 呈现）。**它永不
+> raise、永不阻断删除、不新增错误码**——门仍是 `is_complete + marker 存在 + governed_at`。这与 §5.3 权威边界一致：
+> marker 由 zj-docs-ontology own、dp-driven 只读自家目录做本地一致性提示；「未被目标 docs map 覆盖」的
+> `UNGOVERNED_CORPUS` 因需读 `docs/` 而**归 ontology**，不在本 skill（避免破坏 runtime closure）。
 
 ### 5.3 权威边界（继承的硬纪律，不复述旧 pair）
 > **[定稿]**
