@@ -33,9 +33,13 @@ consults it (`claim/renew/claims list`, both `status` writers, `orchestrate --ex
 sidecar event log + `report` / `reflow-check` double-entry audit). The suite in `tests/` locks
 every invariant.
 
-Deferred to later phases (design `[未决]` / progressive-rollout §8): **calibration only** — the §9
-thresholds need Project B's first real-run data (token / round counts explicitly have no prior),
-which also feeds re-calibration of the optimizer's default weights and the claim lease default.
+Deferred (design `[未决]`): **calibration only** — the §9 thresholds / optimizer weights / claim-lease
+default have no prior (token & round counts explicitly start blank; `calibrated: false`). The reflow
+*mechanism* now exists: `metrics export --anonymous` emits a leak-safe aggregate (+ `calibration_targets`
+naming what still needs a datum). Turning the numbers into a baseline is a **claimable TODO**, not an
+open-ended wait on an unnamed project: *owner = `[未决→Human: who aggregates §9 exports]`*; *trigger =
+`[未决→Human: N anonymous exports across ≥1 real destination, then set thresholds]`* — both placeholders
+await a Human decision (the skill ships the data, never transmits — §5.4).
 
 ## The model in one breath (§1–§2)
 

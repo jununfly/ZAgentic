@@ -36,6 +36,7 @@ Metric 一览（键名与设计页 §9 表逐项对齐）
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -59,7 +60,8 @@ _SEED_TARGETS = {
     "settlement_trigger_rate": {"threshold": 10.0, "direction": "lte"},
 }
 
-_NOT_CALIBRATED = "测量方法已实现；阈值待 Project B 首份实跑数据校准（§9 exit condition 后半）"
+_NOT_CALIBRATED = ("测量方法已实现；阈值待真实 destination 实跑数据校准——采集通道见 "
+                   "`metrics export --anonymous`（§9 回流；owner/trigger 待 Human 定）")
 
 
 def _iso_now() -> str:
@@ -336,6 +338,65 @@ def write_report_md(model: DpDriven, out_path: str, *, events: list[dict] | None
     return out_path
 
 
+def build_anonymous_export(report: dict) -> dict:
+    """§9 calibration reflow: a PURE, leak-safe aggregate over `report()` output.
+
+    Strips `graph.destination` + `events.path` (free-text / fs path → identity leakage),
+    reduces id-lists and violation contents to counts (cohesion plans, reflow violations),
+    and keeps every metric value / verdict distribution / round count — i.e. exactly the
+    signal the skill owner needs to calibrate §9 thresholds + the optimizer weights + the
+    claim-lease default. Deterministic: no clock, sorted keys; the added `fingerprint` is a
+    sha256 over the canonicalized aggregate (minus the fingerprint itself) so an owner can
+    DE-DUP identical exports without any identifying seed.
+
+    EXPORT ONLY — §5.4 forbids network. The consumer ships this artifact out-of-band;
+    nothing here transmits or persists beyond what the CLI `--out` writes.
+    """
+    m = report["metrics"]
+    tpe = m["token_per_effort"]
+    orch = m["orchestration_rounds"]
+    coh = m["cohesion_hit_rate"]
+    refl = m["reflow_correctness"]
+    settle = m["settlement_trigger_rate"]
+    aud = refl.get("audit") or {}
+    anon = {
+        "schema_version": "1",
+        "tool": "zj-dp-driven",
+        "metrics": {
+            "token_per_effort": {k: tpe[k] for k in
+                                 ("value", "unit", "recorded", "effort", "per_effort",
+                                  "threshold", "direction", "calibrated")},
+            "orchestration_rounds": {k: orch[k] for k in
+                                     ("value", "unit", "breakdown", "threshold",
+                                      "direction", "calibrated")},
+            "cohesion_hit_rate": {
+                "value": coh["value"], "unit": coh["unit"], "calibrated": coh["calibrated"],
+                "denominator": coh["denominator"],
+                "optimizer_plans_total": len(coh["optimizer_plans"]),
+                "unannotated_plans_total": len(coh["unannotated_plans"]),
+            },
+            "reflow_correctness": {
+                "value": refl["value"], "unit": "%", "calibrated": refl["calibrated"],
+                "checked": aud.get("checked"), "correct": aud.get("correct"),
+                "violations_count": len(aud.get("violations", [])),
+            },
+            "settlement_trigger_rate": {k: settle[k] for k in
+                                        ("value", "unit", "threshold", "direction", "calibrated")},
+        },
+        "events": {"total": report["events"]["total"], "by_type": report["events"]["by_type"]},
+        "graph": {k: report["graph"][k] for k in
+                  ("tasks", "tickets", "findings", "edges", "guardrail_findings", "is_complete")},
+        "calibration_targets": [
+            {"key": key, "observed": m[key]["value"], "threshold": m[key]["threshold"],
+             "needs": "first anonymous run datum (§9 exit-condition second half)"}
+            for key in sorted(m) if not m[key]["calibrated"]
+        ],
+    }
+    canon = json.dumps(anon, ensure_ascii=False, sort_keys=True)
+    anon["fingerprint"] = hashlib.sha256(canon.encode("utf-8")).hexdigest()
+    return anon
+
+
 __all__ = ["EVENT_TYPES", "VERDICTS", "append_event", "read_events", "count_by_type",
            "default_events_path", "optimizer_applied_plans", "verdicts", "reflow_check",
-           "report", "render_report_md", "write_report_md"]
+           "report", "render_report_md", "write_report_md", "build_anonymous_export"]
