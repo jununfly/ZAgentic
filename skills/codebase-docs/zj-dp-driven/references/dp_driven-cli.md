@@ -19,26 +19,26 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `task add DB --name TEXT [--context-md P] [--memory-md P] [--derived-from-finding F]` | §4.0 step 2 / §3.5 form-③ | `:121` `add_task` |
 | `task status DB <id> --set {未完成\|已完成\|已放弃} [--agent A] [--summary S] [--now EPOCH]` | §3.1 / §4.4 gate（`--now` 决定过期租约是否仍挡写） | `:144` `set_plan_status` |
 | `task summary DB <id> --text TEXT` | §2 终态总结 | `:170` `plan_summary` |
-| `task view DB <id>` | §3.3 派生投影 | `:362` `task_view` |
-| `finding add DB [--md-path P] [--external-hold R] [--derived-from-finding F]` | §2 / §3.5 form-② | `:179` `add_finding` |
-| `finding dispose DB <id> --to {已完成\|已放弃}` | §3.5 处置 | `:211` `dispose_finding` |
-| `finding membership add DB <fid> --task <tid>` | §3.4 多归属 | `:194` `add_finding_membership` |
-| `finding membership remove DB <fid> --task <tid>` | §3.4 | `:202` `remove_finding_membership` |
-| `ticket add DB [--task T] [--ref R] [--kv JSON] [--md-path P] [--derived-from-finding F] [--parent T] [--external-hold R]` | §2 / §3.4 / §7 Q1 | `:227` `add_ticket` |
-| `ticket assign DB <id> --task <tid\|NULL>` | §4.3 热插 (§4.4 lock-free) | `:248` `assign_ticket` |
-| `ticket status DB <id> --set {…} [--agent A] [--now EPOCH]` | §4.4 ticket-claim gate（过期 ⇒ 视为无人持有） | `:256` `set_ticket_status` |
-| `blocks add DB --from KIND:ID --to KIND:ID` | §3.2 blocks edge | `:272` `add_blocks` |
-| `edge remove DB <edge-id>` | §3.2 | `:286` `remove_edge` |
-| `hold DB KIND:ID [--reason TEXT]` | §3.2.1 | `:291` `set_external_hold` |
-| `status DB KIND:ID` | §3.2 派生读取 | `:318` `node_view` |
-| `pool DB` | §2 available pool | `:381` `pool` |
-| `validate DB` | §3 invariants | `:657` `validate` |
-| `complete-check DB` | §5.1 完成判据 | `:395` `is_complete` |
-| `claim DB {plan\|ticket} <id> --agent A [--lease-seconds S \| --no-lease] [--now EPOCH]` | §4.4 + §4.4 TTL | `:403` `claim` |
-| `renew DB {plan\|ticket} <id> --agent A [--now EPOCH]` | §4.4 heartbeat 续租 | `:449` `renew` |
-| `release DB {plan\|ticket} <id> [--agent A \| --force]` | §4.4 / §4.1 抢占 | `:479` `release` |
-| `claims list DB [--now EPOCH]` | §4.4 观测（含派生 `expired`） | `:505` `list_claims` |
-| `settlement run DB [--name TEXT]` | §4.5（结算轮的**唯一**实现入口） | `:516` `settlement_run` |
+| `task view DB <id>` | §3.3 派生投影 | `:389` `task_view` |
+| `finding add DB [--md-path P] [--external-hold R] [--derived-from-finding F]` | §2 / §3.5 form-② | `:186` `add_finding` |
+| `finding dispose DB <id> --to {已完成\|已放弃}` | §3.5 处置 | `:225` `dispose_finding` |
+| `finding membership add DB <fid> --task <tid>` | §3.4 多归属 | `:208` `add_finding_membership` |
+| `finding membership remove DB <fid> --task <tid>` | §3.4 | `:216` `remove_finding_membership` |
+| `ticket add DB [--task T] [--ref R] [--kv JSON] [--md-path P] [--derived-from-finding F] [--parent T] [--external-hold R]` | §2 / §3.4 / §7 Q1 | `:246` `add_ticket` |
+| `ticket assign DB <id> --task <tid\|NULL>` | §4.3 热插 (§4.4 lock-free) | `:267` `assign_ticket` |
+| `ticket status DB <id> --set {…} [--agent A] [--now EPOCH]` | §4.4 ticket-claim gate（过期 ⇒ 视为无人持有） | `:275` `set_ticket_status` |
+| `blocks add DB --from KIND:ID --to KIND:ID` | §3.2 blocks edge | `:291` `add_blocks` |
+| `edge remove DB <edge-id>` | §3.2 | `:305` `remove_edge` |
+| `hold DB KIND:ID [--reason TEXT]` | §3.2.1 | `:310` `set_external_hold` |
+| `status DB KIND:ID` | §3.2 派生读取 | `:337` `node_view` |
+| `pool DB` | §2 available pool | `:408` `pool` |
+| `validate DB` | §3 invariants | `:695` `validate` |
+| `complete-check DB` | §5.1 完成判据 | `:423` `is_complete` |
+| `claim DB {plan\|ticket} <id> --agent A [--lease-seconds S \| --no-lease] [--now EPOCH]` | §4.4 + §4.4 TTL | `:431` `claim` |
+| `renew DB {plan\|ticket} <id> --agent A [--now EPOCH]` | §4.4 heartbeat 续租 | `:477` `renew` |
+| `release DB {plan\|ticket} <id> [--agent A \| --force]` | §4.4 / §4.1 抢占 | `:507` `release` |
+| `claims list DB [--now EPOCH]` | §4.4 观测（含派生 `expired`） | `:533` `list_claims` |
+| `settlement run DB [--name TEXT]` | §4.5（结算轮的**唯一**实现入口） | `:544` `settlement_run` |
 | `suggest DB [--threshold F] [--max-size N]` | §3.6 F3 / §4.2 (read-only) | `dp_driven_optimize.py:suggest` |
 | `orchestrate DB --agent A [--execute] [--name T] [--threshold F] [--max-size N] [--now EPOCH] [--lease-seconds N \| --no-lease]` | §4.2 routing；`--execute` 造的 plan-claim 带**真实租约**（§4.4，Phase-4d）；`settle` 步委派 `settlement_run` 并同样落 §9-5 `settlement` 事件（W5） | `dp_driven_optimize.py:suggest/execute` |
 | `viz DB [--out PATH] [--format mermaid\|html] [--assets cdn\|inline] [--js-path P] [--now EPOCH]` | §6 R1–R6 + R7 (read-only)；`--now` 对**两种格式**同样生效（过期 ⇒ `plan_paused`，Phase-4d） | `dp_driven_viz.py:render` · `dp_driven_viz_html.py:render_html` |
@@ -48,9 +48,9 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `metrics reflow-check DB` | §9-4 双记账审计（不一致 → exit 2） | `dp_driven_metrics.py:320` `reflow_check` |
 | `metrics export DB --anonymous --out PATH` | §9-6 脱敏聚合导出（唯一出口；无网络，人肉带出） | `dp_driven_metrics.py:537` `build_anonymous_export` |
 | `metrics rollup EXPORT [EXPORT…] [--out PATH]` | §9.1 ④ owner 侧汇集：pooled 计数 + 三档 readiness，**从不写阈值**；坏输入 → `E_ROLLUP_INPUT` | `dp_driven_metrics.py:156` `build_rollup` |
-| `closeout summary DB --out PATH` | §5.2 步 1 | `:540` `closeout_export_summary` |
-| `closeout check DB [--marker PATH]` | §5.2 步 2 门 | `:611` `closeout_verify_governed` |
-| `closeout delete DB [--marker PATH] --force` | §5.2 步 3 | `:631` `closeout_delete_carrier` |
+| `closeout summary DB --out PATH` | §5.2 步 1 | `:568` `closeout_export_summary` |
+| `closeout check DB [--marker PATH]` | §5.2 步 2 门 | `:649` `closeout_verify_governed` |
+| `closeout delete DB [--marker PATH] --force` | §5.2 步 3 | `:669` `closeout_delete_carrier` |
 
 ## Exit codes
 
