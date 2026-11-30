@@ -70,6 +70,22 @@ in code instead of a prose hope (§5.2's order must be enforceable, not advisory
 > dp-driven never writes durable docs; ontology owns them. It also keeps runtime closure (AGENTS.md):
 > the skill reads only a file in its own Human-specified carrier directory, not `docs/`.
 
+## Corpus cross-check (advisory, non-gating)
+
+`closeout_audit_corpus(marker_payload)` cross-checks the marker's self-declared `corpus` against
+the `.md` files **actually present in the carrier directory** and returns a signal dict:
+`{consistent, missing_on_disk, undeclared_md, corpus_absent?}`. Comparison is **basename**-based so
+relative/absolute path forms match. It is surfaced by `closeout check` (field `corpus_check`) and as
+a stderr `WARN:` by both `check` and `delete`.
+
+- **It NEVER raises and NEVER blocks.** A mismatch does NOT add an error code and does NOT change
+  exit codes — `closeout delete --force` still deletes (locked by
+  `test_dp_driven_closeout.py::GovernedCorpusAudit`, incl. the non-raising cases). The gate stays
+  exactly `is_complete + marker presence + governed_at`; this is purely an extra signal.
+- **Boundary preserved**: dp-driven reads only its own carrier dir (§5.4), so this is a *local*
+  consistency check — NOT the ontology-owned `UNGOVERNED_CORPUS` signal (which needs the target
+  docs map and therefore lives in zj-docs-ontology, not here).
+
 ## What `closeout_delete` removes
 
 Only the process artifacts, in the same directory as the carrier:

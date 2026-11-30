@@ -171,5 +171,56 @@ class CloseoutDelete(unittest.TestCase):
         self.assertEqual(Path(self.md).read_text(encoding="utf-8"), "# durable\n")
 
 
+class GovernedCorpusAudit(unittest.TestCase):
+    """#326 P2: the marker's self-declared `corpus` is cross-checked against the .md files
+    actually in the carrier dir — but as an ADVISORY signal that never raises and never
+    blocks closeout (the marker itself is owned by zj-docs-ontology)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.db = str(self.root / "dp_driven.sqlite")
+        self.m = DpDriven.init(self.db, destination="d")
+
+    def test_consistent(self):
+        (self.root / "a.md").write_text("# a\n")
+        sig = self.m.closeout_audit_corpus({"corpus": ["a.md"]})
+        self.assertTrue(sig["consistent"])
+        self.assertEqual(sig["missing_on_disk"], [])
+        self.assertEqual(sig["undeclared_md"], [])
+
+    def test_missing_on_disk(self):
+        (self.root / "a.md").write_text("# a\n")
+        sig = self.m.closeout_audit_corpus({"corpus": ["a.md", "ghost.md"]})
+        self.assertFalse(sig["consistent"])
+        self.assertEqual(sig["missing_on_disk"], ["ghost.md"])
+
+    def test_undeclared_md(self):
+        (self.root / "a.md").write_text("# a\n")
+        (self.root / "orphan.md").write_text("# orphan\n")   # governed md not listed → the P1 handoff gap
+        sig = self.m.closeout_audit_corpus({"corpus": ["a.md"]})
+        self.assertEqual(sig["undeclared_md"], ["orphan.md"])
+        self.assertFalse(sig["consistent"])
+
+    def test_basename_robust_to_path_form(self):
+        (self.root / "a.md").write_text("# a\n")
+        # an absolute path entry must still compare equal to the on-disk basename (Q1)
+        sig = self.m.closeout_audit_corpus({"corpus": [str(self.root / "a.md")]})
+        self.assertTrue(sig["consistent"], sig)
+
+    def test_corpus_absent_is_signaled_not_fatal(self):
+        sig = self.m.closeout_audit_corpus({"governed_at": "t"})
+        self.assertTrue(sig.get("corpus_absent"))
+        self.assertFalse(sig["consistent"])
+
+    def test_never_raises_on_garbage(self):
+        for bad in (None, {}, {"corpus": None}, {"corpus": "not-a-list"}):
+            try:
+                self.m.closeout_audit_corpus(bad)
+            except Exception as e:   # noqa: BLE001 - must never raise (non-gating)
+                self.fail(f"audit raised on {bad!r}: {e}")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -89,7 +89,7 @@ READ_OR_NO_LOCK = {
     "open", "load", "save", "validate",
     "find_memberships", "node_view", "plan_is_blocked", "plan_shown_blocked",
     "task_view", "pool", "is_complete", "claim_owner", "list_claims", "in_flight_plans",
-    "closeout_export_summary", "closeout_verify_governed",
+    "closeout_export_summary", "closeout_verify_governed", "closeout_audit_corpus",
 }
 
 # optimizer source is scanned statically (no import-side effects on the carrier).

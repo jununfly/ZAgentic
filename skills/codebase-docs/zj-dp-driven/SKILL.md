@@ -89,7 +89,9 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
    points into it, so `Step.items` is a preview and the live pool decides (§4.5 实现唯一性).
 9. **Two-stage closeout (§5.2).** Export snapshot → require `.governed.json` marker → delete sqlite
    + WAL/SHM/lock sidecars only, never the `.md` corpus. Order is code-enforced (`E_NOT_COMPLETE`,
-   `E_CLOSEOUT_NOT_GOVERNED`, `E_CLOSEOUT_CONFIRM_REQUIRED`).
+   `E_CLOSEOUT_NOT_GOVERNED`, `E_CLOSEOUT_CONFIRM_REQUIRED`). The marker's `corpus` is cross-checked
+   against the carrier-dir `.md` set as an **advisory, non-gating signal** (`closeout_audit_corpus`) —
+   it never raises nor blocks delete, and is distinct from the ontology-owned `UNGOVERNED_CORPUS`.
  10. **Suggestion / view ≠ state (§3.6 F3 / §4.2 / §6).** The optimizer's `suggest()` and the §6
      renderer are pure reads over the graph — greedy cohesion seed-and-grow (never exhaustive) and
      deterministic Mermaid text; both **never mutate or persist** the model. A plan-subset or a view is

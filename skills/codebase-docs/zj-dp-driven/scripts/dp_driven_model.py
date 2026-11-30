@@ -882,3 +882,25 @@ class DpDriven:
     def _is_settlement_plan(self, task_id: int) -> bool:
         c = self._find_claim(CLAIM_PLAN, task_id)
         return bool(c and c["agent"] == SETTLEMENT_AGENT)
+
+    # Appended at EOF (per the file convention) so no existing `basename.py:line` anchor shifts.
+    def closeout_audit_corpus(self, marker_payload: dict | None) -> dict:
+        """§5.2 (ADVISORY, non-gating): cross-check the marker's self-declared `corpus` against
+        the .md files actually present in the carrier directory. NEVER raises / never blocks
+        closeout — dp-driven reads only its own carrier dir (§5.4), so this is a LOCAL consistency
+        signal, distinct from the ontology-owned UNGOVERNED_CORPUS (which needs the target docs map).
+        Basename-normalized so relative/absolute path forms compare equally (Q1)."""
+        carrier_dir = os.path.dirname(os.path.abspath(self.db_path))
+        on_disk = ({f for f in os.listdir(carrier_dir) if f.endswith(".md")}
+                   if os.path.isdir(carrier_dir) else set())
+        declared = marker_payload.get("corpus") if isinstance(marker_payload, dict) else None
+        sig = {"consistent": True, "missing_on_disk": [], "undeclared_md": []}
+        if declared is None:
+            sig["corpus_absent"] = True
+        else:
+            d = {os.path.basename(p) for p in declared}
+            sig["missing_on_disk"] = sorted(b for b in d if b not in on_disk)
+            sig["undeclared_md"] = sorted(m for m in on_disk if m not in d)
+        sig["consistent"] = not (sig["missing_on_disk"] or sig["undeclared_md"]
+                                 or sig.get("corpus_absent", False))
+        return sig
