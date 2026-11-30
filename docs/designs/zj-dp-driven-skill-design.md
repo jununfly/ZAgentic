@@ -267,6 +267,12 @@ model-elements: [entity.design]
 > sqlite 的串行化写入天然确保"同一 finding 不会被两个 agent 同时处置成功"（第二个写入读到已摘除状态即 no-op）。
 > 无需额外分布式锁或乐观并发控制。若未来引入并行写（如 WAL 并行写多连接），需重审此假设。
 
+> **[定稿 · 独席用法不新增语义]** 单执行者 + Human 直发时，claim/lease 的门与 renew 是纯 ceremony（并发控制层，
+> 与图语义正交）。`--solo`（#327 P2）只是**参数糖**：在调 model 前翻译成既有默认（claim→`--no-lease` 钉死租约、
+> status→`agent=None` 走 §3.5 Human direct），矛盾组合（solo+`--agent` / solo+非默认 `--lease-seconds`）按 usage
+> 拒。**它不引入 carrier profile、不折叠 ticket 门到 plan 门**——故 §4.4「两层 claim 独立」[定稿] 原样保持。若日后
+> 出现 flag 表达不了的跨命令一致默认，再议升为 profile（届时才触及本节）。
+
 ### 4.5 结算轮
 
 > **[定稿]** 当 optimizer 判定 pool 中**再也凑不出满足内聚阈值的子集**（剩余 items 互相低关联、散乱），
@@ -502,7 +508,7 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 | §6 可视化 R1-R6（Mermaid 后端，只读+确定） | `dp_driven_viz.py:116,243` `render/render_to_file` · 消费 model 只读 API（`pool/node_view/task_view/claim_owner/_plan_inner_nodes/in_flight_plans`） · **Phase-4d**：二者收 `epoch`，`viz --now` 对 `.mmd` 同样生效（R5 过期边框不再只在 HTML 里正确） | `test_dp_driven_viz.py:32,69,125,170,211`；`test_dp_driven_viz_cli.py:14`；`test_dp_driven_wiring.py:176`（VizClock） |
 | §6 R7 交互式 HTML 卡片（Phase-4b，内嵌同一 Mermaid 文本 + 节点 IR 快照，零回写） | `dp_driven_viz.py:345,378` `build_node_ir/default_html_path` · `dp_driven_viz_html.py:230,313` `render_html/render_html_to_file`（含 issue #320 v11 data-id 回填 + §6 R7 pan/zoom chrome：缩放 `−/100%/+` 与手型平移，运行时 `translate/scale` 施加 `#canvas`、不烘焙进 HTML） · CLI `viz --format html`（`dp_driven_cli.py:cmd_viz`，`--assets cdn\|inline --js-path --now`） · **Phase-4d**：内嵌图体改用同一 `epoch`（`render(model, epoch=now)`），消除「边框 inflight / 卡片 expired」的文件内自相矛盾 | `test_dp_driven_viz_html.py:57,114,230`（id 对齐 `:58` · 过期透明 `:89` · 只读 `:121` · 转义 `:159` · v11 回填结构锁 `:199,206` · pan/zoom chrome 锁 `:214,223` · CLI `:245,256,261,266`）；`test_dp_driven_wiring.py:176` |
 
-| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:49,81,107,204,283` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:133` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
+| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:49,81,107,204,283` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:135` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
 
 **仍未升级（校准类，待 Project B 实跑 / `[未决]`）**：§9 **阈值校准本身**——token / 轮次依 §9 明令不设先验（`threshold: null`），
 命中率 / 正确率 / 结算率保留 §9 初估目标并标 `calibrated: false`；optimizer 权重与 claim 租约默认值同理。
