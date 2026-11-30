@@ -1210,6 +1210,44 @@ def scan_unmapped_pages(
     return diagnostics
 
 
+def scan_ungoverned_corpus(
+    root: Path,
+    links: list[dict[str, str]],
+    process_names: list[str],
+) -> list[dict[str, str]]:
+    """Post-closeout governed-directory coverage (issue #336).
+
+    UNMAPPED_PAGE deliberately exempts process material, but a zj-dp-driven run
+    signs off its carrier directory with a `.governed.json` marker and hands that
+    corpus off as durable — leaving the dir in a gap neither skill owns. This
+    closes only that gap: for each process dir carrying a `.governed.json`
+    marker, every markdown under it that resolves from no map link fires. The
+    marker is the precondition, so ordinary (unmarked) process pages stay
+    silent. Map-link resolution is the sole truth of "governed"; the marker's own
+    `corpus` field is not read for the verdict. Signal-only, never a gate by
+    itself — the remedy is to register, reclassify, or retire, never to delete.
+    """
+    diagnostics: list[dict[str, str]] = []
+    docs = root / "docs"
+    targets = {link["target"] for link in links if link.get("exists") == "true"}
+    for name in process_names:
+        category = docs / name
+        if not category.is_dir():
+            continue
+        for marker in sorted(category.rglob(".governed.json")):
+            for path in sorted(marker.parent.rglob("*.md")):
+                page = relative(root, path)
+                if page in targets:
+                    continue
+                diagnostics.append({
+                    "code": "UNGOVERNED_CORPUS",
+                    "path": page,
+                    "message": f"markdown under the closeout'd process dir docs/{name}/ is not resolvable from the map; register it, reclassify it, or retire it — never delete on this signal",
+                    "signal": True,
+                })
+    return diagnostics
+
+
 def inventory(root: Path, long_lived_names: list[str], process_names: list[str]) -> dict[str, object]:
     """Inventory the docs tree against preset-derived category names.
 
@@ -1459,6 +1497,12 @@ def report(
         proposal["diagnostics"].extend(  # type: ignore[index]
             scan_unmapped_pages(root, links, long_lived_names)
         )
+        # Issue #336: post-closeout governed-directory coverage — the process-material
+        # exemption that UNMAPPED_PAGE deliberately leaves open, closed for dirs a
+        # zj-dp-driven run has signed off. Signal-only, like UNMAPPED_PAGE.
+        proposal["diagnostics"].extend(  # type: ignore[index]
+            scan_ungoverned_corpus(root, links, process_names)
+        )
         # Issue #275 Fix 5: one-home-per-fact mechanical signal — signal-only
         # (L7), never an ERROR, never a gate by itself.
         scan_block, scan_diagnostics = duplicate_fact_scan(
@@ -1541,6 +1585,7 @@ SIGNAL_CODES = frozenset({
     "FACT_NO_SINGLE_HOME",
     "PARALLEL_ONTOLOGY_SUSPECTED",
     "UNMAPPED_PAGE",
+    "UNGOVERNED_CORPUS",
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
     "SLOP_STATUS_ANNOTATION",

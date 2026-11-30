@@ -23,8 +23,9 @@ throughout.
    `docs/README.md`, then one compatible candidate; classify long-lived docs,
    process material, external references, fixture documentation, and evidence
    surfaces (an unfamiliar target-repo category is target-defined, not an error).
-   Diagnose broken links, `UNMAPPED_PAGE` coverage gaps, duplicate-fact and
-   parallel-ontology signals, and closed-vocabulary compliance. A conflict or
+   Diagnose broken links, `UNMAPPED_PAGE` coverage gaps, `UNGOVERNED_CORPUS` gaps in
+   closeout'd process dirs, duplicate-fact and parallel-ontology signals, and
+   closed-vocabulary compliance. A conflict or
    greenfield repo stays a proposal until the Human confirms the map and category set.
 2. **L2 · Propose governance.** List each map addition, `git mv`, link repair,
    authority synthesis, and deletion candidate with its reason; name each
