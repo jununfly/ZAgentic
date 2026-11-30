@@ -93,6 +93,19 @@ never map-bound; target-defined categories are the Human's classification
 call, not an error. This is the pre-flight the validate run performs before
 any proposal may anchor on the map as a reliable baseline.
 
+**The closeout hand-off gap.** Process material is exempt from map-binding above —
+correctly, because most of it is transient. But a `zj-dp-driven` run signs its carrier
+directory off with a `.governed.json` marker and hands that corpus over as durable,
+leaving it in a gap neither skill owns: dp-driven says "ontology governs it", while the
+exemption above means no check binds it. `UNGOVERNED_CORPUS` closes only that governed
+subset: for each process directory carrying a `.governed.json` marker, every **markdown**
+page under it that no existing map link resolves to fires one signal, so a committed
+closeout page cannot stay silently unmapped on a green run. The marker is the precondition
+(unmarked process pages stay silent) and map-link resolution is the sole truth of governed —
+the marker's own `corpus` field is never read for the verdict, only the map. Like
+`UNMAPPED_PAGE` it is signal-only: register the page, reclassify it, or retire it — never
+delete on this signal alone.
+
 ## Page and authority contract
 
 `doc-kind` is one of `method`, `prd`, `architecture-map`,
