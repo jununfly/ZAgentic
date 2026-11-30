@@ -15,7 +15,7 @@ model-elements: [entity.design]
 > （stdlib Mermaid 文本后端，只读+确定，`dp_driven_viz.py`）；§4.4 **claim TTL / heartbeat 租约** 随
 > Phase-4a PR 落地（`last_seen_at/lease_seconds` 列，`expired` 读时派生、绝不存储，§8 "heartbeat? 固定 TTL?" → heartbeat 租约）；§6 **R7 交互式 HTML 卡片** 随 Phase-4b PR #313 落地（`dp_driven_viz_html.py` 单文件 viewer，内嵌同一 `render()` Mermaid 文本 + node IR 快照，点击→右区卡片，只读零回写）；§9 **metric 采集** 随 Phase-4c PR #314 落地（`dp_driven_metrics.py`：sidecar 事件日志 + 5 指标算式 + 双记账审计；**阈值仍 `[未决]`**）；**Phase-4d-fix** 修掉 code review 磁盘实测出的四条 wiring 缺口（过期租约不作用于 CLI 写路径、编排造的 claim 无租约、`viz --now` 对 `.mmd` 无效、step-2 marker 逃过收摊清理），落点见 §10 标 Phase-4d 的行；**W5 收口** 随本 PR 落地（`settle` 步委派 `settlement_run`，§4.5 的实现唯一性见 §4.5/§10）。
 > 已实现的 `[目标]` 项升级为 `[定稿·已实现]` 并挂 `file:line` 锚点（汇总见 §10）。未落地的 `[目标]` / `[未决]`
-> （§9 阈值与 optimizer 权重 / claim 租约默认值的实跑校准）维持原标记，待后续 Phase 回灌。**贯穿构建期的纪律**：dp-driven 按本页定位与功能模型**独立实现**，
+> （§9 阈值与 optimizer 权重的实跑校准）维持原标记，待后续 Phase 回灌；**claim 租约默认值不在其中**——已按工程参数定性收口（§8 `[定稿]`）。**贯穿构建期的纪律**：dp-driven 按本页定位与功能模型**独立实现**，
 > 不引用 `zj-wayfinder` / `zj-roadmap-driven` 的实现细节；旧 pair 只作 Human 卡壳时翻检的**参考资料**，
 > 无继承意图、无兼容 shim、无 legacy 保留义务——Human 判 pair 参考价值耗尽时直接删除。`zj-composer`
 > 与 dp-driven 的关系属独立讨论，本轮不预设。
@@ -405,12 +405,18 @@ model-elements: [entity.design]
 >   `orchestrate --execute` 造的 claim 都没吃到它——过期租约在真实写路径上不生效、编排造的 plan
 >   干脆永久悬挂（正是本节"已死 vs 在思考"要解决的问题）。现 `task status`/`ticket status`/
 >   `orchestrate`/`viz` 统一走 `_epoch`，`test_dp_driven_wiring.py:58,108` 成对锁死（过期放行 + 未过期仍挡）。
->   默认租约 300s 仍是起手值，且**已移出 §9 校准范围**——它没有可校准的 datum，理由与替代处置见 §9.1 末。
-> - **claim 租约默认值的退出判据**（§4.4，本轮新挂）：现实现里 `renew` 从不落事件、export 不含时长，
->   故 300s 的"准不准"在 §9 口径内**不可观测**（详见 §9.1）。**[未决→Human]** 是要 (a) 补 `renew` 事件
->   并把时长分位纳入脱敏产物（代价：同时破 export 的「无时钟/确定性」与「不可跨 run 关联」两条既有锁），
->   还是 (b) 认它属工程经验值、永不进 §9 校准面，另设独立判据（如实跑中"过期接管"发生率的口头复盘）。
->   本轮不自作主张，仅把它从 §9 的并列推迟项里摘出来，避免三个证据状态混成一档。
+>   默认租约 300s 仍是起手值，且**已移出 §9 校准范围**——它没有可校准的 datum，处置见 §8（已按工程参数定性收口）。
+> - **claim 租约默认值：工程参数定性，`[定稿]`（§4.4，Human 决策收口原 `[未决→Human]` 项）**：
+>   现实现里 `renew` 从不落事件、export 不含时长，300s 的"准不准"在 §9 口径内**不可观测**（§9.1 范围修正）。
+>   曾摆出的 (a) 补 `renew` 事件 + 时长分位进脱敏产物被**否决**：同时破 export 的「无时钟/确定性」与
+>   「不可跨 run 关联」两条既有锁，而跨消费者池化租约百分位会掩盖各 destination 工作节奏的异质性——
+>   一个"看起来校准过"的假绿，恰是 §9.1 pooled-rate 判据要防的形状。**定性：300s 是工程经验值，
+>   永不进 §9 校准面（by design，非偶然缺 datum）**；失效模式本地可观测——太短 ⇒ 过期接管 /
+>   release-reclaim churn（`events.by_type` 本就含 `claim/release/reassign` 计数，随 export 流动），
+>   太长 ⇒ 挂起（Phase-4d 已修崩溃悬挂）。调法 = per-destination `--lease-seconds`；**仓库默认只在
+>   intake export 的 claim/release/reassign 计数呈现系统性 churn 模式时才复议**，复议记录走
+>   `dp_driven-calibration.md` 的 decision_log（复用既有产物，不新造）。代价（已认）：300s 没有
+>   数字化的达标退出判据——没有 evidence 却造一条数字判据，正是本仓库反对的形状。
 > - **sqlite 损坏 / 进程崩溃的恢复路径**：WAL 是否足够？是否需要 backup-before-mutate？实现期验证。
 > - **首次上线的渐进策略**：先自用（单人单 agent）→ 再推广（多 agent 并发场景）；渐进期间哪些功能可裁剪。
 > - ~~**可视化实现契约**：渲染后端、状态标注粒度、orphan findings 的排版细节~~ →
@@ -540,8 +546,8 @@ skill **据以行动的事实**，按 AGENTS.md 的 cross-boundary 纪律必须�
 并列成同一档，但三者证据状态不同——**权重**经 B 档内聚命中率间接检验（成立）；**租约默认值 300s**
 **无任何可校准 datum**：`renew` 从不落事件（`EVENT_TYPES` 只含 `claim`/`release`），export 也不含时长
 （只 `events.by_type` 计数，且「无时钟」是 export 既有的被锁属性）。给它造证据就得补 `renew` 事件并把
-时长分位塞进脱敏产物，那会同时破两条既有锁。故本轮把它**移出 §9 校准范围**，改挂 §8 的独立未决项，
-不在 §9 里留一个永远翻不了绿的占位。
+时长分位塞进脱敏产物，那会同时破两条既有锁。故本轮把它**移出 §9 校准范围**，改挂 §8 独立评审；
+**Human 已裁决**：按工程参数定性收口（§8 `[定稿]`），不在 §9 里留一个永远翻不了绿的占位。
 
 **实现落点（Phase-4e，`[定稿·已实现]`）**：`build_rollup(exports)` 纯函数 + `ratified_drift`
 比较器（`dp_driven_metrics.py:156` / `:108`）+ 档位与构建期拷贝常量（`dp_driven_metrics.py:75-83`，
@@ -621,7 +627,7 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
   v1 批准表为空 ⇒ `report()` 全 `calibrated: false`，与 Phase-4c 行为一致。
 
 `optimizer` 权重经 B 档间接校准（§8）；**`claim` 租约默认值已移出 §9 校准范围**（§9.1 范围修正），
-其退出判据改挂 §8 独立未决项，不再挂在本节。
+并已按工程参数定性收口（§8 `[定稿]`），不再挂在本节。
 
 ## Source map
 
@@ -734,4 +740,4 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 
 **刻意留待实跑**（见 §10"仍未升级"）：§9 阈值与 optimizer 权重的**实跑校准**——**机制已定稿（§9.1）**，
 待的是 A/B/C 档各自的现场 export 计数达标；数据只能来自真实 destination 的推进，不属本 skill 的代码范围。
-claim 租约默认值不在此列（已移出 §9 校准范围，见 §8 独立未决项）。各 Phase 均不假装做了后续项。
+claim 租约默认值不在此列（已按工程参数定性收口，见 §8 `[定稿]`）。各 Phase 均不假装做了后续项。

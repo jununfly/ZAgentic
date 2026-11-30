@@ -43,8 +43,10 @@ conditions, pooled statistics, decision log) **and** the `CALIBRATION_KEY` /
 PR, locked together by `ratified_drift`. Until then every metric stays `calibrated: false`
 and the tier conditions are unmet (sample = distinct fingerprints; a missing token datum is
 an allowed state, never a zero). `calibrated: true` means "a Human ratified this", never
-"the field data met the tier". The claim-lease default (300s) is **outside** §9 calibration
-scope — it has no observable datum (design §9.1 范围修正 / §8 independent item).
+"the field data met the tier". The claim-lease default (300s) is **outside** §9 calibration by
+design — an engineering parameter, not a ratifiable target: tune per-destination via
+`--lease-seconds`; the repo default is revisited only if intake exports show a systematic
+claim/release/reassign churn pattern (decision log in `dp_driven-calibration.md`; design §8).
 
 ## The model in one breath (§1–§2)
 
