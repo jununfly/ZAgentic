@@ -27,7 +27,7 @@ for p in (str(SKILL_DIR), str(SKILL_DIR / "scripts")):
         sys.path.insert(0, p)
 CLI = SKILL_DIR / "scripts" / "dp_driven_cli.py"
 
-from dp_driven_model import DpDriven, DpDrivenError
+from dp_driven_model import DpDriven, DpDrivenError, S_OPEN
 import dp_driven_metrics as met
 
 
@@ -197,7 +197,7 @@ class ReflowAudit(unittest.TestCase):
                 else:
                     v["blocked"] = True
                 v["derived_blocked"] = "blocked" in v
-                v["shown_blocked"] = v["derived_blocked"] or v.get("external_hold") is not None
+                v["shown_blocked"] = v["derived_blocked"] or (v.get("external_hold") is not None and v["status"] == S_OPEN)
                 return v
         m2 = LyingModel.open(db) if hasattr(LyingModel, "open") else m
         m2.__class__ = LyingModel

@@ -43,8 +43,8 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `orchestrate DB --agent A [--execute] [--name T] [--threshold F] [--max-size N] [--now EPOCH] [--lease-seconds N \| --no-lease]` | §4.2 routing；`--execute` 造的 plan-claim 带**真实租约**（§4.4，Phase-4d）；`settle` 步委派 `settlement_run` 并同样落 §9-5 `settlement` 事件（W5） | `dp_driven_optimize.py:suggest/execute` |
 | `viz DB [--out PATH] [--format mermaid\|html] [--assets cdn\|inline] [--js-path P] [--now EPOCH]` | §6 R1–R6 + R7 (read-only)；`--now` 对**两种格式**同样生效（过期 ⇒ `plan_paused`，Phase-4d） | `dp_driven_viz.py:render` · `dp_driven_viz_html.py:render_html` |
 | `metrics record DB --type {token,…} [--value N] [--agent A] [--kind K] [--ref-id I]` | §9-1 外部事实 / 修补 | `dp_driven_metrics.py:79` `append_event` |
-| `metrics annotate DB plan <id> --verdict {kept\|split\|regrouped} [--agent A]` | §9-3 Human 判定 | `dp_driven_metrics.py:190` `verdicts` |
-| `metrics report DB [--out PATH] [--no-audit]` | §9 汇总（read-only） | `dp_driven_metrics.py:200` `report` · `:271` `render_report_md` |
+| `metrics annotate DB plan <id> --verdict {kept\|split\|regrouped} [--agent A]` | §9-3 Human 判定 | `dp_driven_metrics.py:192` `verdicts` |
+| `metrics report DB [--out PATH] [--no-audit]` | §9 汇总（read-only） | `dp_driven_metrics.py:202` `report` · `:271` `render_report_md` |
 | `metrics reflow-check DB` | §9-4 双记账审计（不一致 → exit 2） | `dp_driven_metrics.py:133` `reflow_check` |
 | `closeout summary DB --out PATH` | §5.2 步 1 | `:540` `closeout_export_summary` |
 | `closeout check DB [--marker PATH]` | §5.2 步 2 门 | `:611` `closeout_verify_governed` |

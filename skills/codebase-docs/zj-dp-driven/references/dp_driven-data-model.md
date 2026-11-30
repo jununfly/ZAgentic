@@ -114,8 +114,9 @@ from a single edge table.
   edge points at it from a node whose stored status ≠ `已完成`. When unblocked, `blocked`
   and `blocked_reason` are **absent** (not `False`) — §3.2 forbids a `false` copy that could
   drift. `parent_id` edges never participate.
-- **`shown_blocked`** (§3.2.1): `derived_blocked OR external_hold is not None`. Two orthogonal
-  paths; the stored status stays `未完成` either way.
+- **`shown_blocked`** (§3.2.1, refined): `derived_blocked OR (external_hold is not None AND status == 未完成)`.
+  Two orthogonal paths; the stored status stays `未完成` either way. A terminal node (or terminal
+  plan, or a DONE member's hold) is never projected as shown blocked — the residual hold is historical.
 - **plan `blocked`** (§3.6 F2 商图): a non-terminal plan is blocked iff a `blocks` edge runs
   from an unfinished node **in another plan** into an open node **in this plan**. Inner
   cross-region edges are the sole truth; the outer layer stores no `blocked`.
