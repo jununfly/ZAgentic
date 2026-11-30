@@ -18,7 +18,9 @@
     "FACT_NO_SINGLE_HOME": "map-covered pages share one heading and none declares authority: primary; a consumer that enforces one-home-per-fact may gate (issue #275 Fix 5). Coarse filter: verify the duplication is a real fact conflict before acting",
     "PARALLEL_ONTOLOGY_SUSPECTED": "an active page outside the map coverage overlaps covered headings; a parallel docs system may be forming (issue #275 Fix 5). Coarse filter: the remedy is to map, derive, or retire the page, not to delete it on this signal alone",
     "UNMAPPED_PAGE": "a long-lived markdown page under docs/<category>/ resolves from no map link; the page is invisible to every map-anchored check (baseline pre-flight, 2026-11-20). Coarse filter: the remedy is to register, reclassify, or retire the page, never to delete it on this signal alone",
-    "ORPHAN_PAGE": "a map entry declaring a non-primary role receives no inbound relation edge (issue #275 Fix 7). Fail-open by design: undeclared-role entries are the architecture layer's PAGE_ROLE_UNDECLARED concern; a consumer that requires full graph navigation may gate"
+    "ORPHAN_PAGE": "a map entry declaring a non-primary role receives no inbound relation edge (issue #275 Fix 7). Fail-open by design: undeclared-role entries are the architecture layer's PAGE_ROLE_UNDECLARED concern; a consumer that requires full graph navigation may gate",
+    "SLOP_HISTORY_LEAK": "a map-covered page narrates its own history (issue #325). Coarse filter: verify it is a real history leak, not a current-state sentence, before acting",
+    "SLOP_STATUS_ANNOTATION": "a durable page carries an implementation-status annotation (issue #325); exempt on plan/design. Coarse filter: verify the annotation before acting"
   },
   "never_gate_signals": {
     "PRESET_DIVERGENCE": "permitted target-repo divergence; escalating would punish legitimate customisation",

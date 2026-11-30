@@ -150,6 +150,37 @@ map 文本按「行首 `- `」切 entry 块，对每块用 `LINK_RE` 找 markdow
 `PRESET_VOCABULARY_VIOLATION`（**ERROR**，声明与现实不符）。而「目标仓合法省略某些 preset 长生命
 周期分类」是 `PRESET_DIVERGENCE`（signal，`scan_preset_divergence()`，绝不自动修）。
 
+### 2.6 文档腐化 signal（`scan_doc_slop()`，issue #325）
+
+`doc-slop-checklist.md` 定义九类「读者一眼可辨」的文档腐化。其中**两类可机械粗筛**的现由
+`--validate` 以 signal 暴露（`scan_doc_slop()`，`docs_governance.py:906`），让规则从纯人工审计
+变显式、可追溯；其余七类仍是人工审计清单（见末尾）。
+
+- **两个 signal 码**：`SLOP_HISTORY_LEAK`（页面叙述自身演变史）/ `SLOP_STATUS_ANNOTATION`（正文夹带
+  实现状态注记），语义单一源是 `governance-contract.md` 的「Page content contract」§155–165 与
+  checklist 的 `history-leak` / `status-annotation`。诊断项含 `path` / `line` / `matched`（命中片段）
+  + `signal: true`，与 `FACT_NO_SINGLE_HOME`（`docs_governance.py:1068`）同构，仅追加 `line`/`matched`。
+- **粗筛语义（对齐 L7 signal 不变式）**：命中只表示「值得看」，不是「必须改」；默认 **signal、不改
+  exit code**（不进 `ERROR_CODES`、不以 `MAP_`/`RETIRE_` 起头，故 `has_error()` 不受影响），是否升级为
+  门禁由消费方按 `gate-rules.json` 的 `escalatable_signals` 决定——与 §9 的消费侧分层、issue #264
+  的可升级 signal 机制一致。pattern 刻意收窄（多词/句锚定），避免在「当前态陈述」上误报（参 §12
+  「粗筛 signal 必须对模板/正常内容免疫」取舍）。
+- **读取严格有界 + 按 doc-kind 豁免**：与 `duplicate_fact_scan()` 同范式——只扫 map 覆盖的 `.md` 页，
+  过程材料 / 证据面永不开（§2.4 的 read-bound 不变式）。豁免按 doc-kind 而非目录：
+  `status-annotation` 放行 `plan` / `design`（陈述状态正是其职责，见 checklist §status-annotation Scope）；
+  `history-leak` 放行 `adr`——ADR 是契约指定的历史归处，在其中写「曾重命名为…」是正确用法而非腐化
+  （本仓自校验一度命中所有 ADR 页，据此补齐，与 §2.4 的 ADR 标题豁免同源）。
+- **四集合同步锁（实现契约，防漂移）**：新码必须**同时**进 `docs_governance.py` 的 `SIGNAL_CODES`、
+  `gate-rules.json` 的 `escalatable_signals`、`test_exit_code_seam.py` 的 `EXPECTED_SIGNALS`、
+  `test_ruling1_preset.py` 的 `test_signal_codes_are_explicit` 冻结集——四者由断言互相钉死
+  （  `test_gate.py:65` 断 `SIGNAL_CODES == escalatable ∪ never-gate`；`test_exit_code_seam.py:118` 断
+  `EXPECTED_SIGNALS == SIGNAL_CODES`；ruling1 断另一冻结集相等），漏一处即红。
+- **其余七类 defer**：`duplicate-rule`（已由 §2.4 `FACT_NO_SINGLE_HOME` 承接）与 `hand-copied-restatement`
+  / `reasoning-aside` / `rationale-repeat` / `paragraph-wall` / `emphasis-inflation` / `spec-speak` 多为
+  结构/语义判据，regex 粗筛误报率高，会惩罚正常内容（违 §11/§12 可移植与「不裁决」边界）。本轮**不成码、
+  仍留在 checklist 作人工审计清单**，留待后续 issue；不自造「有码但永不 emit」的码，否则正是 #325 验收
+  要消除的「规则写了但不执行」残余。
+
 ## 3. L2 · 治理（绑定 / 生命周期 / 改名 / 执行账本，Human 门控）
 
 `report()` 的 `mutations` 永远为空——本层**只提议不写目标仓**；每个写动作都由 Human 显式确认。
@@ -211,6 +242,14 @@ established HEAD                  → 检查 working tree 里消失的 tracked �
   platform-layer C disclosure）——绿色不证明完整 pass 跑过，留给 CI/步进门禁升级。
 - `architecture_witness()` 兼容回退：只记一个文件的 sha256，**从不 import/调用架构 skill、
   从不开/解析该 artifact**。
+- **rule manifest / edit receipt（`[目标·#325：仅流程约定]`）**：#325 要补的是「动作级可审计轨迹」——
+  Workflow 在动笔前先列 **rule manifest**（本次适用哪些规则、各自源文件、属 gate 还是 audit、准备
+  怎么处置），动笔后写 **edit receipt**（命中位置 → 改成什么 → 保留了什么 → 该信息的 home 在哪）。
+  receipt 与既有 decomposition receipt（§5 / `governance-contract.md:231`）同构，落点复用 `emit_checklist()`
+  的 `<out-base>/<topic>/` case-dir，随 `proposal.json`/`checklist.json` 同处可被 review。**本轮定位为
+  低侵入流程约定**：只写进 `SKILL.md` Workflow 与 checklist 必读提升，**不改 `--validate` 语义、不进
+  `check_gate.py` 门、不新增机械校验器**——即 manifest/receipt 是提案组成部分而非又一事实源，避免
+  在「第二个声明源」上重蹈 §4 的刻意分离（机械锁留待后续按需再议）。
 
 ### 3.5 对象声明 vs pass 主题（issue #275 Fix 1a）
 
@@ -332,13 +371,15 @@ endpoint 存在、rule trace 解析、receipt 合法（`:126`–`:216`），等�
 
 | 层 | ERROR（exit 1） | signal（exit 0） |
 |---|---|---|
-| **L1 健康检查** | `MAP_POINTER_BROKEN` · `MAP_AMBIGUOUS` · `MAP_LINK_BROKEN` · `PRESET_VOCABULARY_VIOLATION` | `UNMAPPED_PAGE` · `FACT_NO_SINGLE_HOME` · `PARALLEL_ONTOLOGY_SUSPECTED` · `PRESET_DIVERGENCE` · `PRESET_UNAVAILABLE` |
+| **L1 健康检查** | `MAP_POINTER_BROKEN` · `MAP_AMBIGUOUS` · `MAP_LINK_BROKEN` · `PRESET_VOCABULARY_VIOLATION` | `UNMAPPED_PAGE` · `FACT_NO_SINGLE_HOME` · `PARALLEL_ONTOLOGY_SUSPECTED` · `PRESET_DIVERGENCE` · `PRESET_UNAVAILABLE` · `SLOP_HISTORY_LEAK` · `SLOP_STATUS_ANNOTATION` |
 | **L2 治理** | `MAP_AUTHORITY_CONFLICT` · `RETIRE_DECLARATION_INCOMPLETE` · `RETIRE_TARGET_MISSING` · `RETIRE_DRAIN_INCOMPLETE` · `UNDECLARED_RETIREMENT` · `UNCONFIRMED_MUTATION` · `EXEC_STEP5_ARTIFACT_MISSING` · `EXEC_CHECKLIST_STEP_UNBACKED` | `BASELINE_NOT_APPLICABLE` · `RENAME_AWAITING_CONFIRMATION` · `CONFIRMATION_BASELINE_LOST` · `EXEC_STEP5_FINGERPRINT_MISMATCH` · `EXEC_CHECKLIST_NOT_DECLARED` |
 | **L3 知识图谱** | `MAP_RELATION_TYPE_INVALID` · `MAP_RELATION_DANGLING` | `ORPHAN_PAGE` |
 | **L4 Ontology 设计** | `ONTOLOGY_MODEL_UNREADABLE` · `ONTOLOGY_MODEL_SCHEMA_UNSUPPORTED` · `ONTOLOGY_REQUIRED_FIELD_MISSING` · `ONTOLOGY_ID_DUPLICATE` · `ONTOLOGY_ATTRIBUTE_ORPHAN` · `ONTOLOGY_RELATION_ENDPOINT_MISSING` · `ONTOLOGY_RULE_TRACE_MISSING` · `ONTOLOGY_PAGE_RECEIPT_BROKEN` | `CONTENT_UNCOVERED` · `ANCHOR_RECEIPT_DRIFT` |
 
 > `MAP_`/`RETIRE_` 前缀自动判 ERROR，故 L1/L2/L3 的 MAP_/RETIRE_ 码不依赖显式 `ERROR_CODES` 集合。
 > `PRESET_VOCABULARY_VIOLATION` 是显式 ERROR；`PRESET_DIVERGENCE`/`PRESET_UNAVAILABLE` 是 signal。
+> `SLOP_HISTORY_LEAK`/`SLOP_STATUS_ANNOTATION` 是 `scan_doc_slop()` 发的粗筛 signal（§2.6），默认不改
+> exit；其余七类 slop 未成码，仍只在 `doc-slop-checklist.md` 作人工审计清单。
 
 ## 11. 可移植性边界
 

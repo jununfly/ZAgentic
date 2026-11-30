@@ -229,9 +229,15 @@ class SlopChecklistTest(unittest.TestCase):
                 self.assertIn("**Detect:**", body)
                 self.assertIn("**Fix:**", body)
 
-    def test_it_stays_an_audit_list_not_a_gate(self) -> None:
-        """The Plan classified this B1 with the audit-list default; it must not
-        smuggle in a diagnostic code."""
+    def test_history_and_status_are_now_mechanical_signals(self) -> None:
+        """Issue #325: history-leak and status-annotation left the audit-only
+        list and are emitted by --validate. The self-description must not still
+        claim they are not run — that is the 'rule written but never executed'
+        residue #325 exists to remove — while the file still smuggles in no
+        MAP_/gate ERROR code of its own."""
+        self.assertNotIn("not run by", self.text)
+        self.assertIn("SLOP_HISTORY_LEAK", self.text)
+        self.assertIn("SLOP_STATUS_ANNOTATION", self.text)
         self.assertNotIn("MAP_", self.text)
 
 
