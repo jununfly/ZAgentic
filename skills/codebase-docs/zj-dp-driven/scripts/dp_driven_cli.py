@@ -448,6 +448,21 @@ def cmd_metrics_reflow(args):
         raise DpDrivenError("E_REFLOW_STALE", f"{len(out['violations'])} 处派生不一致（§3.2）")
 
 
+def cmd_metrics_export(args):
+    # §9-6 calibration reflow: leak-safe aggregate. Read-only (no lock, like cmd_metrics_report).
+    # §5.4 no-network — we only emit to stdout / --out; shipping to the skill owner is out-of-band.
+    m = _open_model(args.db)
+    rep = dp_driven_metrics.report(m, dp_driven_metrics.read_events(args.db))
+    anon = dp_driven_metrics.build_anonymous_export(rep)
+    text = json.dumps(anon, ensure_ascii=False, sort_keys=True)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+        _emit({"ok": True, "written": args.out, "anonymous": True})
+    else:
+        sys.stdout.write(text + "\n")
+
+
 # ── parser wiring ────────────────────────────────────────
 
 def build_parser() -> argparse.ArgumentParser:
@@ -581,6 +596,11 @@ def build_parser() -> argparse.ArgumentParser:
     a.set_defaults(fn=cmd_metrics_report)
     a = msub.add_parser("reflow-check"); add_db(a)  # §9-4 双记账审计；不一致 exit 2
     a.set_defaults(fn=cmd_metrics_reflow)
+    a = msub.add_parser("export"); add_db(a)       # §9-6 脱敏聚合导出（无网络，人肉带出）
+    a.add_argument("--anonymous", required=True, action="store_true",
+                   help="唯一支持的导出形态：剥 destination/路径、id 列表降为计数（杜绝泄漏口子）")
+    a.add_argument("--out", help="写文件；省略则 stdout JSON")
+    a.set_defaults(fn=cmd_metrics_export)
 
     sp = sub.add_parser("closeout"); cosub = sp.add_subparsers(dest="sub", required=True)
     cs = cosub.add_parser("summary"); add_db(cs); cs.add_argument("--out", required=True)

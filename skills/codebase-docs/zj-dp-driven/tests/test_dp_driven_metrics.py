@@ -432,5 +432,90 @@ class EventCoverageB6(unittest.TestCase):
         self.assertEqual(json.dumps([[st.action for st in dp_driven_optimize.suggest(m)]]), s0)
 
 
+def _pii_laden_report():
+    return {
+        "metrics": {
+            "token_per_effort": {"value": 1200.5, "unit": "tokens/session", "recorded": 1,
+                                 "effort": 2, "per_effort": 600.25, "threshold": None,
+                                 "direction": None, "calibrated": False},
+            "orchestration_rounds": {"value": 3, "unit": "count",
+                                     "breakdown": {"orchestrate": 2, "settlement": 1},
+                                     "threshold": None, "direction": None, "calibrated": False},
+            "cohesion_hit_rate": {"value": 50.0, "unit": "%", "calibrated": False,
+                                  "denominator": {"annotated": 2, "kept": 1, "split": 1, "regrouped": 0},
+                                  "optimizer_plans": [1, 2, 3], "unannotated_plans": [3],
+                                  "threshold": 80.0, "direction": "gte"},
+            "reflow_correctness": {"value": 100.0, "unit": "%", "calibrated": False,
+                                   "threshold": 100.0, "direction": "eq",
+                                   "audit": {"checked": 5, "correct": True, "rate_pct": 100.0,
+                                             "violations": [{"kind": "ticket", "ref_id": 9,
+                                                            "field": "blocked"}]}},
+            "settlement_trigger_rate": {"value": 33.33, "unit": "%", "threshold": 10.0,
+                                        "direction": "lte", "calibrated": False},
+        },
+        "calibration": {"state": "uncalibrated", "note": "待 Project B"},
+        "events": {"total": 4, "by_type": {"orchestrate": 2, "settlement": 1, "token": 1,
+                                           "verdict": 0}, "path": "/abs/tmp/SECRETREPO/events.jsonl"},
+        "graph": {"destination": "SECRETREPO/私密topic", "tasks": 2, "tickets": 5,
+                  "findings": 3, "edges": 2, "guardrail_findings": 1, "is_complete": True},
+    }
+
+
+class AnonymousExport(unittest.TestCase):
+    """#326 P2: `metrics export --anonymous` — leak-safe aggregate, no network, deterministic."""
+
+    def test_strips_identifiers(self):
+        anon = met.build_anonymous_export(_pii_laden_report())
+        s = json.dumps(anon, ensure_ascii=False, sort_keys=True)
+        self.assertNotIn("SECRETREPO", s)
+        self.assertNotIn("私密topic", s)
+        self.assertNotIn("/abs/tmp", s)
+        self.assertNotIn("destination", anon["graph"])
+        self.assertNotIn("path", anon["events"])
+
+    def test_reduces_id_lists_and_violations_to_counts(self):
+        anon = met.build_anonymous_export(_pii_laden_report())
+        coh = anon["metrics"]["cohesion_hit_rate"]
+        self.assertNotIn("optimizer_plans", coh)
+        self.assertEqual(coh["optimizer_plans_total"], 3)
+        self.assertEqual(coh["unannotated_plans_total"], 1)
+        refl = anon["metrics"]["reflow_correctness"]
+        self.assertNotIn("violations", refl)
+        self.assertEqual(refl["violations_count"], 1)
+
+    def test_keeps_calibration_signal(self):
+        anon = met.build_anonymous_export(_pii_laden_report())
+        self.assertEqual(anon["metrics"]["orchestration_rounds"]["breakdown"],
+                         {"orchestrate": 2, "settlement": 1})
+        self.assertEqual(anon["metrics"]["cohesion_hit_rate"]["denominator"]["kept"], 1)
+        self.assertEqual(anon["events"]["by_type"]["token"], 1)
+        self.assertEqual(anon["graph"]["guardrail_findings"], 1)
+        self.assertTrue(all(t["needs"] for t in anon["calibration_targets"]))
+
+    def test_deterministic_no_clock_stable_fingerprint(self):
+        import hashlib
+        a = met.build_anonymous_export(_pii_laden_report())
+        b = met.build_anonymous_export(_pii_laden_report())
+        self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
+        self.assertNotIn("created_at", json.dumps(a))      # no wall-clock field
+        # fingerprint = sha256 of canonical aggregate minus itself
+        fp = a["fingerprint"]
+        rest = {k: v for k, v in a.items() if k != "fingerprint"}
+        canon = json.dumps(rest, ensure_ascii=False, sort_keys=True)
+        self.assertEqual(fp, hashlib.sha256(canon.encode("utf-8")).hexdigest())
+
+    def test_cli_export_anonymous_requires_flag_and_leaks_nothing(self):
+        db, _m = seeded_db()
+        cli("metrics", "record", db, "--type", "token", "--value", "1200")
+        p = cli("metrics", "export", db)                    # missing --anonymous
+        self.assertEqual(p.returncode, 1, p.stderr)
+        out = str(Path(tempfile.mkdtemp()) / "export.json")
+        q = cli("metrics", "export", db, "--anonymous", "--out", out)
+        self.assertEqual(q.returncode, 0, q.stderr)
+        text = Path(out).read_text(encoding="utf-8")
+        self.assertIn('"schema_version"', text)
+        self.assertNotIn("destination", json.loads(text)["graph"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -135,6 +135,29 @@ against `node_view`'s `blocked` / `shown_blocked`. Any disagreement is a violati
   and the metrics section stays independently regenerable). Written only to the given path.
 * The md always prints the `calibration: uncalibrated` line plus a `Calibrated` column, so a
   reader cannot mistake a seed target for an achieved baseline.
+* `metrics export DB --anonymous [--out <file>]` — leak-safe aggregate (§9 calibration reflow),
+  read-only, deterministic, JSON. See next section.
+
+## Calibration reflow (`metrics export --anonymous`)
+
+`build_anonymous_export(report())` turns the §9 report into an aggregate a consumer can hand to
+the skill owner to calibrate thresholds / optimizer weights / the claim-lease default — **without
+leaking identity**. `--anonymous` is **required**; there is no non-anonymous export path (the leak
+footgun is not offered).
+
+* **Kept** (the signal): every metric `value`/`unit`/`threshold`/`direction`/`calibrated`,
+  `orchestration_rounds.breakdown`, `cohesion_hit_rate.denominator` (verdict distribution),
+  `reflow_correctness.checked/correct`, `events.total/by_type`, `graph` counts, and a
+  `calibration_targets` list naming which metrics still need a real datum.
+* **Stripped** (identity): `graph.destination` (free text) and `events.path` (fs path).
+* **Reduced to counts**: `cohesion_hit_rate.optimizer_plans`/`unannotated_plans` → `*_total`;
+  `reflow_correctness.audit.violations` → `violations_count`.
+* **fingerprint**: sha256 over the canonical aggregate (minus itself) so the owner can **de-dup**
+  identical exports; it embeds no identifying seed.
+* **No network (§5.4)**: this writes only to stdout / `--out`. Shipping the artifact to the owner is
+  an out-of-band, human act — the skill never transmits. Locked by
+  `test_dp_driven_metrics.py::AnonymousExport` (identifier-strip, count-reduction, determinism,
+  `--anonymous` required, stable fingerprint).
 
 ## Lifecycle (§5.2 / §5.4)
 
