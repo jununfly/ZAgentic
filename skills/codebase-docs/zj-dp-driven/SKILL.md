@@ -30,16 +30,21 @@ derived-state core** (`scripts/dp_driven_model.py`), **orchestration CLI** (`scr
 (`claim/renew`, derived `expired`) — with the lease clock injected on **every** CLI path that
 consults it (`claim/renew/claims list`, both `status` writers, `orchestrate --execute`, `viz`),
 **§9 metrics collection** (`scripts/dp_driven_metrics.py`:
-sidecar event log + `report` / `reflow-check` double-entry audit). The suite in `tests/` locks
-every invariant.
+sidecar event log + `report` / `reflow-check` double-entry audit) and the **§9.1 calibration
+rollup channel** (`metrics export --anonymous` → standing intake → `metrics rollup`: pooled
+counts, distinct-fingerprint sample sizes, per-tier readiness — never writes thresholds).
+The suite in `tests/` locks every invariant.
 
-Deferred (design `[未决]`): **calibration only** — the §9 thresholds / optimizer weights / claim-lease
-default have no prior (token & round counts explicitly start blank; `calibrated: false`). The reflow
-*mechanism* now exists: `metrics export --anonymous` emits a leak-safe aggregate (+ `calibration_targets`
-naming what still needs a datum). Turning the numbers into a baseline is a **claimable TODO**, not an
-open-ended wait on an unnamed project: *owner = `[未决→Human: who aggregates §9 exports]`*; *trigger =
-`[未决→Human: N anonymous exports across ≥1 real destination, then set thresholds]`* — both placeholders
-await a Human decision (the skill ships the data, never transmits — §5.4).
+Deferred: **ratified values only** — the calibration *mechanism* is landed end-to-end
+(design §9.1, #341). What stays open is the Human act: ratifying Target values into
+`references/dp_driven-calibration.md` (evidence page, ships with the install: tier
+conditions, pooled statistics, decision log) **and** the `CALIBRATION_KEY` /
+`CALIBRATION_RATIFIED` build-time copy in `dp_driven_metrics.py` — the two move in the same
+PR, locked together by `ratified_drift`. Until then every metric stays `calibrated: false`
+and the tier conditions are unmet (sample = distinct fingerprints; a missing token datum is
+an allowed state, never a zero). `calibrated: true` means "a Human ratified this", never
+"the field data met the tier". The claim-lease default (300s) is **outside** §9 calibration
+scope — it has no observable datum (design §9.1 范围修正 / §8 independent item).
 
 ## The model in one breath (§1–§2)
 
@@ -144,8 +149,10 @@ $DP viz "$DB" --format html --out docs/plans/dp-driven/login/dp_driven.html   # 
 
 $DP metrics record "$DB" --type token --value 1234 --agent alice   # §9-1 external fact input
 $DP metrics annotate "$DB" plan 1 --verdict kept                    # §9-3 Human verdict on an optimizer plan
-$DP metrics report "$DB"                       # §9 read-only: 5 metrics, all flagged calibrated:false
+$DP metrics report "$DB"                       # §9 read-only: 5 metrics, calibrated:false until ratified
 $DP metrics reflow-check "$DB"                 # §9-4 double-entry audit; violations → exit 2
+$DP metrics export "$DB" --anonymous           # §9-6 leak-safe aggregate to ship to the owner
+$DP metrics rollup export1.json export2.json   # §9.1 ④ owner-side: pooled counts + tier readiness
 ```
 
 `orchestrate --execute` / `settlement run` / `task status`(terminal) / `ticket status`(terminal) /

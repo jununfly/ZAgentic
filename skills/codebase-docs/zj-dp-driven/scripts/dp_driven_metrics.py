@@ -3,8 +3,11 @@
 Design baseline: docs/designs/zj-dp-driven-skill-design.md §9（5 metric 种子）/ §8 exit condition。
 
 **本模块只交付「可重复测量方法」**：§9 的 exit condition 是「5 个 metric 均有可重复测量方法 +
-首份实跑数据落地」。首份实跑数据只能来自真实 destination 的推进（Project B），因此本报告里
-所有阈值一律标 `calibrated: false`（token / 轮次 连先验都不设，§9 明令），绝不声称已达基线。
+首份实跑数据落地」。首份实跑数据只能来自真实 destination 的推进（经 §9.1 intake 汇集），因此在
+Human 批准 ratified 值（§9.1 ⑤⑥）之前，本报告里所有阈值一律标 `calibrated: false`
+（token / 轮次 连先验都不设，§9 明令），绝不声称已达基线；`calibrated: true` 的唯一来源是
+`CALIBRATION_RATIFIED` 构建期拷贝（与 `references/dp_driven-calibration.md` 由
+`ratified_drift` 锁死一致）。
 
 架构（Phase-4c 拍板：全 A 方案）
 --------------------------------
@@ -60,8 +63,190 @@ _SEED_TARGETS = {
     "settlement_trigger_rate": {"threshold": 10.0, "direction": "lte"},
 }
 
-_NOT_CALIBRATED = ("测量方法已实现；阈值待真实 destination 实跑数据校准——采集通道见 "
-                   "`metrics export --anonymous`（§9 回流；owner/trigger 待 Human 定）")
+_NOT_CALIBRATED = ("阈值未批准：等待经常驻 intake issue（#340）汇集的现场 export 达 §9.1 档位条件——"
+                   "汇集用 `metrics rollup`，已批准值随 `references/dp_driven-calibration.md` 分发")
+
+# ── §9.1 calibration rollup（机制定稿：docs/designs/zj-dp-driven-skill-design.md §9.1）──────
+# 已批准值 = Human 经 intake 汇集现场 export 后**独任批准**的结果；本模块只持有其**构建期拷贝**
+# （AGENTS.md cross-boundary 纪律：copy at build-time, never reference at runtime），运行时从不
+# 回指 docs/。v1（批准表为空）下 report() 行为与 Phase-4c 完全一致：五项全 uncalibrated。
+# 翻档动作 = Human 改 calibration 页 + 改本文件常量，同一个 PR，由 test_dp_driven_rollup.py 的
+# ratified_drift 比较器锁「页 == 常量」。
+CALIBRATION_TIERS = {
+    "A": {"members": ("token_per_effort", "orchestration_rounds"), "min_distinct": 2},
+    "B": {"members": ("cohesion_hit_rate", "settlement_trigger_rate"),
+          "min_distinct": 3, "min_denominator": 10},
+    "C": {"members": ("reflow_correctness",), "min_distinct": 1,
+          "require_zero_violations": True},
+}
+CALIBRATION_KEY: str | None = None   # Human 批准后置非空，须与 calibration 页逐字一致
+CALIBRATION_RATIFIED: dict = {}      # metric key -> {"threshold": ..., "direction": ...}
+
+# §9.1 ④：rollup 输入是消费方的匿名 export（build_anonymous_export 产物），schema 封闭世界。
+_ROLLUP_EXPORT_SCHEMA = "1"
+
+
+def _ratified_target(key: str) -> tuple:
+    """(threshold, direction, calibrated) — ratified 覆盖 seed，否则沿用 §9 初估。"""
+    r = CALIBRATION_RATIFIED.get(key)
+    if r:
+        return r["threshold"], r["direction"], True
+    seed = _SEED_TARGETS[key]
+    return seed["threshold"], seed["direction"], False
+
+
+def _calibration_note() -> str:
+    if CALIBRATION_KEY and CALIBRATION_RATIFIED:
+        return (f"阈值已批准（key: {CALIBRATION_KEY}）；证据与决策日志见 "
+                "references/dp_driven-calibration.md")
+    return _NOT_CALIBRATED
+
+
+RATIFIED_BLOCK_SCHEMA = "dp-driven-calibration-ratified/v1"
+
+
+def ratified_drift(page: dict, key: str | None = None, ratified: dict | None = None) -> list[str]:
+    """§9.1 lock ①: compare the calibration page's JSON block against the build-time copy.
+
+    `page` is the parsed `dp-driven-calibration-ratified/v1` block from
+    references/dp_driven-calibration.md. Returns drift descriptions; empty = in sync.
+    The block and the module constants move in the same PR — this comparator is what makes
+    that discipline fail loud instead of rotting silently.
+    """
+    key = CALIBRATION_KEY if key is None else key
+    ratified = CALIBRATION_RATIFIED if ratified is None else ratified
+    drift: list[str] = []
+    if page.get("schema") != RATIFIED_BLOCK_SCHEMA:
+        drift.append(f"page schema {page.get('schema')!r} != {RATIFIED_BLOCK_SCHEMA!r}")
+    if page.get("key") != key:
+        drift.append(f"page key {page.get('key')!r} != CALIBRATION_KEY {key!r}")
+    pr = page.get("ratified") or {}
+    for k in sorted(set(pr) | set(ratified)):
+        if pr.get(k) != ratified.get(k):
+            drift.append(f"ratified[{k!r}] page={pr.get(k)!r} != code={ratified.get(k)!r}")
+    return drift
+
+
+def _require_export(ex, ordinal: int) -> None:
+    """Closed-schema validation of one anonymous export; E_ROLLUP_INPUT on any gap."""
+    if not isinstance(ex, dict):
+        raise DpDrivenError("E_ROLLUP_INPUT", f"export #{ordinal} 不是 JSON 对象")
+    if ex.get("schema_version") != _ROLLUP_EXPORT_SCHEMA:
+        raise DpDrivenError(
+            "E_ROLLUP_INPUT",
+            f"export #{ordinal} schema_version={ex.get('schema_version')!r}，"
+            f"本 rollup 只认 {_ROLLUP_EXPORT_SCHEMA!r}（封闭世界，不混版本）")
+    if not isinstance(ex.get("fingerprint"), str) or not ex["fingerprint"]:
+        raise DpDrivenError("E_ROLLUP_INPUT", f"export #{ordinal} 缺 fingerprint")
+    m = ex.get("metrics")
+    need_metrics = ("token_per_effort", "orchestration_rounds", "cohesion_hit_rate",
+                    "reflow_correctness", "settlement_trigger_rate")
+    if not isinstance(m, dict) or any(k not in m for k in need_metrics):
+        raise DpDrivenError("E_ROLLUP_INPUT",
+                            f"export #{ordinal} metrics 缺键（需全五项）")
+    if not isinstance(m["cohesion_hit_rate"].get("denominator"), dict):
+        raise DpDrivenError("E_ROLLUP_INPUT",
+                            f"export #{ordinal} cohesion_hit_rate.denominator 缺失（pooled 分母的来源）")
+    if not isinstance(m["orchestration_rounds"].get("breakdown"), dict):
+        raise DpDrivenError("E_ROLLUP_INPUT", f"export #{ordinal} orchestration_rounds.breakdown 缺失")
+    if not isinstance(ex.get("events", {}).get("by_type"), dict):
+        raise DpDrivenError("E_ROLLUP_INPUT", f"export #{ordinal} events.by_type 缺失")
+
+
+def build_rollup(exports: list, tiers: dict | None = None) -> dict:
+    """§9.1 ④ 汇集：owner 侧纯函数，把若干匿名 export 变成「Human 可批准的阈值证据」。
+
+    只吃**计数**、不吃比率（pooled-rate 判据：跨 run 聚合禁止平均百分比）；样本量按
+    **distinct fingerprint** 计（保守下限），原始接收数并报。**从不写阈值**——输出只有
+    pooled 观测与逐档 readiness，是否采纳/修订是 §9.1 ⑤ 的 Human 决策。只读、无时钟、
+    确定性；缺 datum 的 run 不进该项分子/分母（缺数据 ≠ 0）。
+    """
+    tiers = tiers or CALIBRATION_TIERS
+    by_fp: dict = {}
+    for i, ex in enumerate(exports, start=1):
+        _require_export(ex, i)
+        by_fp.setdefault(ex["fingerprint"], ex)      # dedup: identical content → one datum
+    runs = list(by_fp.values())
+    distinct = len(runs)
+
+    def by_type(ex):
+        return ex["events"]["by_type"]
+
+    # ── pooled（计数相加，禁止对每 run 的比率取均值）──
+    tok = [ex["metrics"]["token_per_effort"] for ex in runs
+           if ex["metrics"]["token_per_effort"].get("value") is not None]
+    tok_sum = round(sum(e["value"] for e in tok), 4)
+    tok_effort = sum(e.get("effort") or 0 for e in tok)
+
+    orch = sum(by_type(ex).get("orchestrate", 0) for ex in runs)
+    settle = sum(by_type(ex).get("settlement", 0) for ex in runs)
+    totals = sorted(e["metrics"]["orchestration_rounds"]["breakdown"]["orchestrate"]
+                    + e["metrics"]["orchestration_rounds"]["breakdown"]["settlement"]
+                    for e in runs)
+
+    den = [ex["metrics"]["cohesion_hit_rate"]["denominator"] for ex in runs
+           if ex["metrics"]["cohesion_hit_rate"]["denominator"].get("annotated")]
+    kept = sum(d.get("kept", 0) for d in den)
+    annotated = sum(d["annotated"] for d in den)
+
+    checked = sum(ex["metrics"]["reflow_correctness"].get("checked") or 0
+                  for ex in runs if ex["metrics"]["reflow_correctness"].get("checked") is not None)
+    reflow_runs = sum(1 for ex in runs
+                      if ex["metrics"]["reflow_correctness"].get("checked") is not None)
+    violations = sum(ex["metrics"]["reflow_correctness"].get("violations_count") or 0 for ex in runs)
+
+    pooled = {
+        "token_per_effort": {
+            "runs_with_datum": len(tok), "value_sum": tok_sum, "effort_sum": tok_effort,
+            "per_effort": round(tok_sum / tok_effort, 2) if tok_effort else None,
+        },
+        "orchestration_rounds": {
+            "runs": distinct, "totals": totals,
+            "min": totals[0] if totals else None,
+            "median": (round((totals[(len(totals) - 1) // 2] + totals[len(totals) // 2]) / 2, 2)
+                       if totals else None),
+            "max": totals[-1] if totals else None,
+            "breakdown": {"orchestrate": orch, "settlement": settle},
+        },
+        "cohesion_hit_rate": {
+            "runs_with_datum": len(den), "annotated": annotated,
+            "kept": kept,
+            "rate_pct": round(100.0 * kept / annotated, 2) if annotated else None,
+        },
+        "reflow_correctness": {
+            "runs_with_datum": reflow_runs, "checked": checked, "violations": violations,
+            "rate_pct": (round(100.0 * (checked - violations) / checked, 2) if checked else None),
+        },
+        "settlement_trigger_rate": {
+            "runs": distinct, "orchestrate": orch, "settlement": settle,
+            "rate_pct": round(100.0 * settle / (orch + settle), 2) if orch + settle else None,
+        },
+    }
+
+    # ── 逐档 readiness（三档条件封闭；档位集合由 test_dp_driven_rollup.py 锁死）──
+    ready = {
+        "A": {
+            "token_per_effort": len(tok) >= tiers["A"]["min_distinct"],
+            "orchestration_rounds": distinct >= tiers["A"]["min_distinct"],
+        },
+        "B": {
+            "cohesion_hit_rate": (len(den) >= tiers["B"]["min_distinct"]
+                                  and annotated >= tiers["B"]["min_denominator"]),
+            "settlement_trigger_rate": (distinct >= tiers["B"]["min_distinct"]
+                                        and (orch + settle) >= tiers["B"]["min_denominator"]),
+        },
+        "C": {
+            "reflow_correctness": (reflow_runs >= tiers["C"]["min_distinct"]
+                                   and violations == 0) if checked else False,
+        },
+    }
+    return {
+        "schema": "dp-driven-calibration-rollup/v1",
+        "input": {"received": len(exports), "distinct_fingerprints": distinct},
+        "pooled": pooled,
+        "readiness": ready,
+        "tiers": tiers,     # echo the closed condition set so the output is self-contained
+    }
 
 
 def _iso_now() -> str:
@@ -223,11 +408,14 @@ def report(model: DpDriven, events: list[dict], *, audit: bool = True) -> dict:
     audit_out = reflow_check(model) if audit else None
     reflow_rate = audit_out["rate_pct"] if audit_out else None
 
+    # §9.1 ⑥: target/calibrated come from the build-time ratified copy, seed as fallback.
+    tgt = {k: _ratified_target(k) for k in _SEED_TARGETS}
+
     metrics = {
         "token_per_effort": {
             "value": tokens if token_events else None, "unit": "tokens/session",
-            "recorded": token_events, "threshold": _SEED_TARGETS["token_per_effort"]["threshold"],
-            "direction": None, "calibrated": False,
+            "recorded": token_events, "threshold": tgt["token_per_effort"][0],
+            "direction": tgt["token_per_effort"][1], "calibrated": tgt["token_per_effort"][2],
             # B-6: effort = 本 run 到终态的 ticket 数（ticket_terminal 事件计数），per_effort = 票均 token
             "effort": counts["ticket_terminal"],
             "per_effort": (round(tokens / counts["ticket_terminal"], 2)
@@ -237,35 +425,43 @@ def report(model: DpDriven, events: list[dict], *, audit: bool = True) -> dict:
         },
         "orchestration_rounds": {
             "value": rounds, "unit": "count",
-            "threshold": None, "direction": None, "calibrated": False,
+            "threshold": tgt["orchestration_rounds"][0],
+            "direction": tgt["orchestration_rounds"][1],
+            "calibrated": tgt["orchestration_rounds"][2],
             "breakdown": {"orchestrate": orch, "settlement": settle},
         },
         "cohesion_hit_rate": {
             "value": hit, "unit": "%",
-            "threshold": _SEED_TARGETS["cohesion_hit_rate"]["threshold"],
-            "direction": _SEED_TARGETS["cohesion_hit_rate"]["direction"],
-            "calibrated": False,
+            "threshold": tgt["cohesion_hit_rate"][0],
+            "direction": tgt["cohesion_hit_rate"][1],
+            "calibrated": tgt["cohesion_hit_rate"][2],
             "denominator": {"annotated": len(marked), **dist},
             "unannotated_plans": [p for p in applied if p not in marks],
             "optimizer_plans": applied,
         },
         "reflow_correctness": {
             "value": reflow_rate, "unit": "%",
-            "threshold": _SEED_TARGETS["reflow_correctness"]["threshold"],
-            "direction": _SEED_TARGETS["reflow_correctness"]["direction"],
-            "calibrated": False,
+            "threshold": tgt["reflow_correctness"][0],
+            "direction": tgt["reflow_correctness"][1],
+            "calibrated": tgt["reflow_correctness"][2],
             "audit": audit_out,
         },
         "settlement_trigger_rate": {
             "value": settle_rate, "unit": "%",
-            "threshold": _SEED_TARGETS["settlement_trigger_rate"]["threshold"],
-            "direction": _SEED_TARGETS["settlement_trigger_rate"]["direction"],
-            "calibrated": False,
+            "threshold": tgt["settlement_trigger_rate"][0],
+            "direction": tgt["settlement_trigger_rate"][1],
+            "calibrated": tgt["settlement_trigger_rate"][2],
         },
     }
     return {
         "metrics": metrics,
-        "calibration": {"state": "uncalibrated", "note": _NOT_CALIBRATED},
+        # §9.1 ⑥: calibrated only when the Human-ratified copy is non-empty. The state says
+        # "a Human ratified this", never "the data met the tier" — tier readiness is the
+        # rollup's job (§9.1 ④), the evidence trail lives in dp_driven-calibration.md.
+        "calibration": {"state": "calibrated" if (CALIBRATION_KEY and CALIBRATION_RATIFIED)
+                        else "uncalibrated",
+                        "key": CALIBRATION_KEY,
+                        "note": _calibration_note()},
         "events": {"total": len(events), "by_type": counts,
                    "path": default_events_path(model.db_path)},
         "graph": {
@@ -397,6 +593,8 @@ def build_anonymous_export(report: dict) -> dict:
     return anon
 
 
-__all__ = ["EVENT_TYPES", "VERDICTS", "append_event", "read_events", "count_by_type",
+__all__ = ["EVENT_TYPES", "VERDICTS", "CALIBRATION_TIERS", "CALIBRATION_KEY",
+           "CALIBRATION_RATIFIED", "append_event", "read_events", "count_by_type",
            "default_events_path", "optimizer_applied_plans", "verdicts", "reflow_check",
-           "report", "render_report_md", "write_report_md", "build_anonymous_export"]
+           "report", "render_report_md", "write_report_md", "build_anonymous_export",
+           "build_rollup", "ratified_drift"]

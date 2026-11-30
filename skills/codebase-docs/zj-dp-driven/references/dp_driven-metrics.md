@@ -159,6 +159,33 @@ footgun is not offered).
   `test_dp_driven_metrics.py::AnonymousExport` (identifier-strip, count-reduction, determinism,
   `--anonymous` required, stable fingerprint).
 
+## Calibration rollup (`metrics rollup EXPORT...`)
+
+Owner-side aggregation over one or more consumer exports (§9.1 ④; mechanism ratified in
+design §9.1, intake issue #340). Read-only over external files — no carrier, no lock, no
+clock; deterministic; **never writes thresholds** (ratification is the Human's §9.1 ⑤
+decision, recorded in `references/dp_driven-calibration.md`).
+
+* **Pool counts, never percentages** — averaging per-run rates treats a 2-plan run as equal
+  to a 200-plan one. Each metric is recomputed from summed counts: token `Σvalue/Σeffort`,
+  cohesion `Σkept/Σannotated`, settlement `Σsettlement/Σ(orchestrate+settlement)`,
+  reflow `1−Σviolations/Σchecked`, rounds as a min/median/max distribution (no single mean).
+* **Sample size = distinct fingerprints**; the raw received count is reported alongside and
+  never used as N (§9.1: identical-shaped runs from different consumers share a fingerprint —
+  under-count evidence rather than double-weight it).
+* **Missing datum ≠ zero**: a run without `metrics record --type token` contributes to no
+  numerator or denominator of `token_per_effort`.
+* **Tier readiness**: `A` (establish a band: ≥2 distinct fingerprints with the datum),
+  `B` (test the seed: ≥3 **and** pooled denominator ≥10), `C` (confirm an invariant: ≥1 and
+  zero pooled violations — any violation is a bug report, never a threshold relaxation).
+  The closed A/B/C partition of the five metric keys is pinned by `test_dp_driven_rollup.py`.
+* **Closed input schema**: anything that is not a v1 anonymous export (wrong
+  `schema_version`, missing metric key / denominator / breakdown / fingerprint, non-object,
+  malformed JSON) raises `E_ROLLUP_INPUT` — versions are never silently mixed.
+* The ratified values themselves live in `dp_driven-calibration.md` (shipped with the
+  install); `ratified_drift()` locks the page against the build-time constants in
+  `dp_driven_metrics.py` — they move in the same PR or the suite goes red.
+
 ## Lifecycle (§5.2 / §5.4)
 
 The log lives in the process zone beside the carrier: not durable, not git-tracked, deleted
