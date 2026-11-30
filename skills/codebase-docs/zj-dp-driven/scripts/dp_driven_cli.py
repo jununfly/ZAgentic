@@ -487,6 +487,28 @@ def cmd_metrics_export(args):
         sys.stdout.write(text + "\n")
 
 
+def cmd_metrics_rollup(args):
+    # §9.1 ④: owner-side aggregation over consumer exports. Read-only over external files
+    # (no carrier, no lock, no clock — same discipline as cmd_metrics_report/export).
+    # Never writes thresholds: the output is pooled observations + tier readiness only;
+    # ratification is the Human's §9.1 ⑤ decision.
+    exports = []
+    for path in args.exports:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                exports.append(json.load(fh))
+        except json.JSONDecodeError as e:
+            raise DpDrivenError("E_ROLLUP_INPUT", f"{path} 不是合法 JSON（{e}）")
+    out = dp_driven_metrics.build_rollup(exports)
+    text = json.dumps(out, ensure_ascii=False, sort_keys=True)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+        _emit({"ok": True, "written": args.out, "distinct_fingerprints": out["input"]["distinct_fingerprints"]})
+    else:
+        sys.stdout.write(text + "\n")
+
+
 # ── parser wiring ────────────────────────────────────────
 
 def build_parser() -> argparse.ArgumentParser:
@@ -633,6 +655,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="唯一支持的导出形态：剥 destination/路径、id 列表降为计数（杜绝泄漏口子）")
     a.add_argument("--out", help="写文件；省略则 stdout JSON")
     a.set_defaults(fn=cmd_metrics_export)
+    a = msub.add_parser("rollup"); a.add_argument("exports", nargs="+", metavar="EXPORT")   # §9.1 ④
+    a.add_argument("--out", help="写文件；省略则 stdout JSON")
+    a.set_defaults(fn=cmd_metrics_rollup)
 
     sp = sub.add_parser("closeout"); cosub = sp.add_subparsers(dest="sub", required=True)
     cs = cosub.add_parser("summary"); add_db(cs); cs.add_argument("--out", required=True)

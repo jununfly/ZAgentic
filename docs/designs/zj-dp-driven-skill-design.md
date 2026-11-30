@@ -427,7 +427,7 @@ model-elements: [entity.design]
 ## 9. 实跑观察指标（metrics 种子）
 
 > **[定稿·已实现（采集方法）]** 以下为设计期锁定的**dp-driven 自身实跑观察指标方向**；**测量方法已随
-> Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:204` `report`），
+> Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:389` `report`），
 > **阈值数值仍待现场数据**（下表 Target 列为初估值，报告里一律标 `calibrated: false`）。
 > **但"怎么把现场数据变成阈值"的机制已 `[定稿]`，见 §9.1**——本节待的不再是「谁汇集 / 什么条件翻」，
 > 而是那两个已写死的判据**是否已满足**。
@@ -448,7 +448,7 @@ model-elements: [entity.design]
 > - 内聚命中率 → `orchestrate` 事件里的 applied plan 集合 ∩ `metrics annotate --verdict kept|split|regrouped`；
 >   **未标注的 plan 不进分母**、单列 `unannotated_plans`（不把缺数据当成绩）
 > - 回灌正确性 → §9 原式（"blocked 重算调用次数"）在本实现**恒无意义**：blocked 从不缓存、每次现推（§3.2）。
->   等价可测形式 = **双记账审计** `dp_driven_metrics.py:135` `reflow_check` —— 独立从边集重推 §3.2 项级规则，
+>   等价可测形式 = **双记账审计** `dp_driven_metrics.py:320` `reflow_check` —— 独立从边集重推 §3.2 项级规则，
 >   与 `node_view` 比对不一致数（审计范围限项级；§3.6 F2 商图由既有锁测试覆盖，二次实现易造假阳）
 > - 结算轮触发率 → settlement / (orchestrate + settlement) 事件占比
 >
@@ -465,9 +465,10 @@ model-elements: [entity.design]
 
 ### 9.1 汇集机制（calibration rollup）
 
-> **[定稿（机制）/ 目标（实现）]** 本节收口 §9 的两个 Human 口子：谁汇集、满足什么条件才把阈值翻成
-> `calibrated`。**已拍板的是机制与判据**；`build_rollup` 与 CLI 子命令属下一 Phase 的实现范围，
-> 本节不声称已落地。术语登记见 `ZJ-CONTEXT.md` 的 **Calibration rollup**。
+> **[定稿·已实现（机制；v1 批准表为空）]** 本节收口 §9 的两个 Human 口子：谁汇集、满足什么条件才把
+> 阈值翻成 `calibrated`。机制与判据已拍板并落地（§9.1 末「实现落点」）；**待的只剩数据到位与 Human
+> 批准**——现场 export 一份都还没进过 rollup，五项仍全 `calibrated: false`。术语登记见
+> `ZJ-CONTEXT.md` 的 **Calibration rollup**。
 
 **定位与边界**：汇集机制把 §9 出口通道产出的匿名 export 变成「Human 可批准的阈值证据」。它**不产数据**
 （数据只来自消费者的真实 destination 推进）、**不传输**（§5.4 无网络，带出是人的动作）、
@@ -542,15 +543,20 @@ skill **据以行动的事实**，按 AGENTS.md 的 cross-boundary 纪律必须�
 时长分位塞进脱敏产物，那会同时破两条既有锁。故本轮把它**移出 §9 校准范围**，改挂 §8 的独立未决项，
 不在 §9 里留一个永远翻不了绿的占位。
 
-**实现范围（下一 Phase，本节不声称已做）**：`build_rollup(exports)` 纯函数 + CLI `metrics rollup`；
-`report()` 五处硬编码 `calibrated: False`（`dp_driven_metrics.py:230,241,247,256,263`）与其
-`calibration.state`（`dp_driven_metrics.py:268`）改为按已批准表取值；`_NOT_CALIBRATED` 文案
-（`dp_driven_metrics.py:63`）与 skill 的 Deferred 段随之改写；并新增 `dp_driven-calibration.md` 页。
-既有锁 **`test_dp_driven_metrics.py:266` 现钉 `calibration.state == "uncalibrated"`**——它是本节未落地期的
-护栏，实现时须**显式改写**而不是放宽断言蒙过去（该文件另钉 5 指标键名集与 `breakdown` 键，新增维度只能在
-既有指标内加子字段）。**本轮只定机制、未动任何代码。**
+**实现落点（Phase-4e，`[定稿·已实现]`）**：`build_rollup(exports)` 纯函数 + `ratified_drift`
+比较器（`dp_driven_metrics.py:156` / `:108`）+ 档位与构建期拷贝常量（`dp_driven_metrics.py:75-83`，
+v1 批准表为空 ⇒ `report()` 行为与 Phase-4c 完全一致）；`report()` 五处 `calibrated` 改为按
+`CALIBRATION_RATIFIED` 取值（`dp_driven_metrics.py:418,430,437,446,453`）、`calibration.state`
+由 KEY 派生（`dp_driven_metrics.py:461`）；`_NOT_CALIBRATED` 文案改写（`dp_driven_metrics.py:66`，
+占位措辞已随 #341 决策过期）；CLI `metrics rollup EXPORT...`（`cmd_metrics_rollup` +
+`E_ROLLUP_INPUT`，无 DB/无锁/无时钟）；新增 evidence 页 `dp_driven-calibration.md`（fenced
+`dp-driven-calibration-ratified/v1` JSON 块为比较器解析目标）+ `test_dp_driven_rollup.py`
+（24 测试：pooled canary / fingerprint 去重 / 封闭 schema / 三档成对边界 / 纯读确定性 /
+锁①②④）。既有锁 **`test_dp_driven_metrics.py:266`（`calibration.state == "uncalibrated"`）在
+v1 下仍成立、原样保留**——v1 批准表为空，翻档只在 Human 批准后才发生，届时该断言随批准 PR
+显式改写。`test_dp_driven_metrics.py:53,111,178,224` 锚零漂移（新测试全部追加式）。
 
-## 10. 实现回灌（Phase-1 PR #306 + Phase-2 + Phase-3a + Phase-3b + Phase-3c + Phase-4a + Phase-4b + Phase-4c + Phase-4d-fix + W5 收口 本 PR）
+## 10. 实现回灌（Phase-1 PR #306 + Phase-2 + Phase-3a + Phase-3b + Phase-3c + Phase-4a + Phase-4b + Phase-4c + Phase-4d-fix + W5 收口 + Phase-4e 校准汇集落地 本 PR）
 
 > **[定稿·已实现]** Phase-1 = **§2 载体 schema + §3 全部 `[定稿]` 不变式 + §5.1 完成判据 + §7 Q1(a)**；
 > Phase-2 = **§4.0 init / §4.4 两层 claim（含 claim 门与 lock-free 名单）/ §4.4 单写者 / §4.5 结算轮 / §5.2 两段式收摊**；
@@ -602,15 +608,17 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 | §6 可视化 R1-R6（Mermaid 后端，只读+确定） | `dp_driven_viz.py:116,243` `render/render_to_file` · 消费 model 只读 API（`pool/node_view/task_view/claim_owner/_plan_inner_nodes/in_flight_plans`） · **Phase-4d**：二者收 `epoch`，`viz --now` 对 `.mmd` 同样生效（R5 过期边框不再只在 HTML 里正确） | `test_dp_driven_viz.py:32,69,125,170,211`；`test_dp_driven_viz_cli.py:14`；`test_dp_driven_wiring.py:176`（VizClock） |
 | §6 R7 交互式 HTML 卡片（Phase-4b，内嵌同一 Mermaid 文本 + 节点 IR 快照，零回写） | `dp_driven_viz.py:345,378` `build_node_ir/default_html_path` · `dp_driven_viz_html.py:230,313` `render_html/render_html_to_file`（含 issue #320 v11 data-id 回填 + §6 R7 pan/zoom chrome：缩放 `−/100%/+` 与手型平移，运行时 `translate/scale` 施加 `#canvas`、不烘焙进 HTML） · CLI `viz --format html`（`dp_driven_cli.py:cmd_viz`，`--assets cdn\|inline --js-path --now`） · **Phase-4d**：内嵌图体改用同一 `epoch`（`render(model, epoch=now)`），消除「边框 inflight / 卡片 expired」的文件内自相矛盾 | `test_dp_driven_viz_html.py:57,114,230`（id 对齐 `:58` · 过期透明 `:89` · 只读 `:121` · 转义 `:159` · v11 回填结构锁 `:199,206` · pan/zoom chrome 锁 `:214,223` · CLI `:245,256,261,266`）；`test_dp_driven_wiring.py:176` |
 
-| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:49,81,107,204,283` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:135` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
+| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:52,266,292,389,479` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:320` `reflow_check`（§9-4 双记账等价式） · `:156` `build_rollup`（§9.1 ④ pooled + readiness）· `:108` `ratified_drift`（锁①） · CLI `metrics record/annotate/report/reflow-check/export/rollup`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
 
-**仍未升级（校准类）**：§9.1 已把**汇集机制**定稿（六层管道 + pooled-rate 判据 + A/B/C 三档触发 + 五条锁形状），
-本节**未升级**的是两件不同的事，勿混为一谈：
+**仍未升级（校准类）**：§9.1 的汇集机制已**定稿并落地**（六层管道 ④⑥ 层 = `build_rollup` +
+`metrics rollup` CLI + evidence 页 `dp_driven-calibration.md` + `report()` 按批准拷贝取值 +
+锁①②④/`test_dp_driven_rollup.py`；六层中 ①②③⑤ 依设计本就不是代码——①发射/②运输/③接收/
+⑤批准分别是既有 CLI、常驻 intake issue（#340）、§5.4 过程区纪律与 Human 独任）。
+本节**仍未升级**的只剩一件，且**不是代码**：
 
-1. **机制的实现**（`[目标]`）：`build_rollup` + CLI `metrics rollup` + 已批准表页 `dp_driven-calibration.md`
-   + `report()` 五处 `calibrated` 改为按表取值。属下一 Phase 的代码范围，**本 PR 未动码**。
-2. **数据的到位**（`[未决]`，非代码）：A/B/C 三档各自的 distinct-fingerprint 与分母条件目前都是 0——
-   校准数据只能来自真实 destination 的推进与消费者带出的 export，**不属于本 skill 的代码范围**。
+- **数据的到位**（`[未决]`）：A/B/C 三档各自的 distinct-fingerprint 与分母条件目前都是 0——
+  校准数据只能来自真实 destination 的推进与消费者带出的 export，**不属于本 skill 的代码范围**。
+  v1 批准表为空 ⇒ `report()` 全 `calibrated: false`，与 Phase-4c 行为一致。
 
 `optimizer` 权重经 B 档间接校准（§8）；**`claim` 租约默认值已移出 §9 校准范围**（§9.1 范围修正），
 其退出判据改挂 §8 独立未决项，不再挂在本节。
@@ -623,7 +631,7 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 - [dp_driven_carrier.py](../../skills/codebase-docs/zj-dp-driven/scripts/dp_driven_carrier.py) — §2 五实体 SQLite 载体 schema 的实现。
 - [dp_driven_viz.py](../../skills/codebase-docs/zj-dp-driven/scripts/dp_driven_viz.py) — §6 可视化 Mermaid 渲染（只读+确定，Phase-3c）+ R7 节点 IR 快照 `build_node_ir`（Phase-4b）。
 - [dp_driven_viz_html.py](../../skills/codebase-docs/zj-dp-driven/scripts/dp_driven_viz_html.py) — §6 R7 单文件交互式 HTML viewer（内嵌图体+IR，点击→卡片，零回写，Phase-4b）。
-- [dp_driven_metrics.py](../../skills/codebase-docs/zj-dp-driven/scripts/dp_driven_metrics.py) — §9 metric 采集：sidecar 事件日志、5 指标算式、双记账审计（测量方法已落地，阈值待实跑校准，Phase-4c）。
+- [dp_driven_metrics.py](../../skills/codebase-docs/zj-dp-driven/scripts/dp_driven_metrics.py) — §9 metric 采集 + §9.1 汇集：sidecar 事件日志、5 指标算式、双记账审计、`build_rollup`/`ratified_drift`/`CALIBRATION_*`（Phase-4c + Phase-4e；v1 批准表为空，阈值待 Human 批准）。
 
 > **本页性质**：本 skill 已有代码目录（Phase-1，PR #306），故自身实现锚点见 §10 及上述 skill 实现链接；
 > 前两条仍是本页实现所依赖的外部权威。§10"仍未升级"清单里的 `[目标]` / `[未决]` 断言尚未对齐源码，
