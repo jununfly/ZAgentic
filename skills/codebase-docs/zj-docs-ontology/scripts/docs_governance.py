@@ -874,6 +874,96 @@ def _page_doc_kind(text: str) -> str | None:
     return None
 
 
+# Issue #325: turn two doc-slop classes from the audit-only checklist into
+# mechanical, coarse-filter signals. A hit says "look here", never "must
+# change"; signal-only (exit 0), a consumer escalates via gate-rules.json.
+# Patterns stay deliberately narrow (multi-word / anchored phrases) so a plain
+# current-state sentence does not fire — the same immunity the FACT_NO_SINGLE_HOME
+# ADR exemption exists for (§12 "coarse filters must survive template reuse").
+SLOP_HISTORY_LEAK = "SLOP_HISTORY_LEAK"
+HISTORY_LEAK_PATTERNS = (
+    r"\bpreviously\b",
+    r"\bwas (?:renamed|moved|called|split|merged|deleted|removed)\b",
+    r"\bused to (?:be|have|live)\b",
+    r"\bmigrated from\b",
+    r"(?:原名|过去我们|曾经我们|此前这|旧版本|已迁移自)",
+)
+SLOP_STATUS_ANNOTATION = "SLOP_STATUS_ANNOTATION"
+STATUS_ANNOTATION_PATTERNS = (
+    r"implemented!",
+    r"\bnot yet wired\b",
+    r"\bTODO\b",
+    r"\bFIXME\b",
+    r"^future:",
+    r"(?:待实现|已实现|未落地|未启动|未接线)",
+)
+# Stating implementation status is the job of these kinds, so a hit there is not
+# slop (doc-slop-checklist.md §status-annotation Scope). Exemption is by doc-kind,
+# not directory, so a covered design page is read but never flagged.
+SLOP_STATUS_EXEMPT_KINDS = frozenset({"plan", "design"})
+
+
+def scan_doc_slop(
+    root: Path,
+    links: list[dict[str, str]],
+    process_names: list[str],
+    reads: list[str],
+) -> list[dict[str, object]]:
+    """Issue #325: mechanical slop signals for map-covered pages.
+
+    Mirrors ``duplicate_fact_scan``'s bounded read: only map-covered ``.md``
+    pages are opened, process-material and evidence surfaces are never touched.
+    Both classes are coarse filters carrying ``path`` / ``line`` / ``matched``;
+    neither is an ERROR and neither changes exit code on its own.
+    """
+    diagnostics: list[dict[str, object]] = []
+    for link in links:
+        target_value = link.get("target", "")
+        if link.get("exists") != "true" or not target_value.endswith(".md"):
+            continue
+        page = root / target_value
+        if not page.is_file():
+            continue
+        if any(part in EVIDENCE_NAMES or part in process_names for part in target_value.split("/")):
+            continue
+        reads.append(target_value)
+        text = page.read_text(encoding="utf-8")
+        kind = _page_doc_kind(text)
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if kind != "adr":
+                for pattern in HISTORY_LEAK_PATTERNS:
+                    if re.search(pattern, line, re.IGNORECASE):
+                        diagnostics.append({
+                            "code": SLOP_HISTORY_LEAK,
+                            "path": target_value,
+                            "line": lineno,
+                            "matched": line.strip()[:120],
+                            "message": (
+                                "page narrates its own history; move it to the commit, "
+                                "PR, adr, or process closeout and keep the current state"
+                            ),
+                            "signal": True,
+                        })
+                        break
+            if kind in SLOP_STATUS_EXEMPT_KINDS:
+                continue
+            for pattern in STATUS_ANNOTATION_PATTERNS:
+                if re.search(pattern, line):
+                    diagnostics.append({
+                        "code": SLOP_STATUS_ANNOTATION,
+                        "path": target_value,
+                        "line": lineno,
+                        "matched": line.strip()[:120],
+                        "message": (
+                            "implementation-status annotation; state shipped in the "
+                            "present tense and unshipped state belongs in a plan/design"
+                        ),
+                        "signal": True,
+                    })
+                    break
+    return diagnostics
+
+
 def duplicate_fact_scan(
     root: Path,
     map_path: Path,
@@ -1376,6 +1466,11 @@ def report(
         )
         proposal["duplicate_fact_scan"] = scan_block
         proposal["diagnostics"].extend(scan_diagnostics)  # type: ignore[index]
+        # Issue #325: slop classes as coarse-filter signals. Signal-only, never an
+        # ERROR, never a gate by itself — a consumer escalates via gate-rules.json.
+        proposal["diagnostics"].extend(  # type: ignore[index]
+            scan_doc_slop(root, links, process_names, reads)
+        )
         retirement, retire_diagnostics = scan_retirement(root, selected, process_names)
         if retirement is not None:
             proposal["retirement"] = retirement
@@ -1447,6 +1542,8 @@ SIGNAL_CODES = frozenset({
     "PARALLEL_ONTOLOGY_SUSPECTED",
     "UNMAPPED_PAGE",
     "ORPHAN_PAGE",
+    "SLOP_HISTORY_LEAK",
+    "SLOP_STATUS_ANNOTATION",
 })
 # Mechanical codes emitted by the current tool (prefix families), plus the
 # explicit allowlist above. Kept as families so a new MAP_/RETIRE_ gate cannot

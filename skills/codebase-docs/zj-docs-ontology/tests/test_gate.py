@@ -73,6 +73,12 @@ class RuleConsistencyTest(unittest.TestCase):
         may gate on; confirming it in the proposal's moves clears it."""
         self.assertIn("RENAME_AWAITING_CONFIRMATION", self.rules["escalatable_signals"])
 
+    def test_slop_signals_are_escalatable(self) -> None:
+        """Issue #325: the two mechanical slop classes ride the same opt-in
+        escalation channel as the other coarse filters."""
+        self.assertIn(TOOL.SLOP_HISTORY_LEAK, self.rules["escalatable_signals"])
+        self.assertIn(TOOL.SLOP_STATUS_ANNOTATION, self.rules["escalatable_signals"])
+
     def test_fingerprint_signal_is_never_gate(self) -> None:
         self.assertIn("EXEC_STEP5_FINGERPRINT_MISMATCH", self.rules["never_gate_signals"])
 
@@ -104,6 +110,18 @@ class DecideTest(unittest.TestCase):
         )
         self.assertEqual("fail", result["verdict"])
         self.assertIn("EXEC_CHECKLIST_NOT_DECLARED", result["reasons"])
+
+    def test_slop_signal_passes_by_default(self) -> None:
+        result = self.decide(report_with([TOOL.SLOP_STATUS_ANNOTATION]))
+        self.assertEqual("pass", result["verdict"])
+
+    def test_escalated_slop_signal_gates(self) -> None:
+        result = self.decide(
+            report_with([TOOL.SLOP_HISTORY_LEAK]),
+            {TOOL.SLOP_HISTORY_LEAK},
+        )
+        self.assertEqual("fail", result["verdict"])
+        self.assertIn(TOOL.SLOP_HISTORY_LEAK, result["reasons"])
 
     def test_never_gate_signal_rejects_escalation(self) -> None:
         """Even if a consumer asks, a self-certification signal cannot gate."""

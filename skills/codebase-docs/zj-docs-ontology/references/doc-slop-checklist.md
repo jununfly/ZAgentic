@@ -1,11 +1,14 @@
 # Document slop checklist
 
-Nine classes of documentation rot that a reader can spot by eye. This is an
-**audit list, not a gate**: it adds no diagnostic code, it changes no exit
-code, and it is not run by `docs_governance.py --validate`. It exists because
-"the map is correct" and "the pages are healthy" are different claims — the
-map diagnostics in `docs_governance.py` cover the first and say nothing about
-the second.
+Nine classes of documentation rot that a reader can spot by eye. Two of them —
+`history-leak` and `status-annotation` — are also emitted mechanically by
+`docs_governance.py --validate` as coarse-filter **signals** (`SLOP_HISTORY_LEAK`,
+`SLOP_STATUS_ANNOTATION`, issue #325): a hit names path + line + matched text, and
+by default does not change the exit code — a consumer escalates via
+`gate-rules.json`. The other seven remain a **manual audit list**: no diagnostic
+code, no exit change. The list exists because "the map is correct" and "the pages
+are healthy" are different claims — even the two signal classes are a coarse
+filter that says "look here", not "must change".
 
 Run it on the pages a governance pass is about to propose changes to. A hit is
 a proposal item, never a silent rewrite: it needs its own named confirmation
@@ -29,6 +32,7 @@ we…". History has a better home and a longer memory.
 - **Detect:** past-tense narrative about the document's own evolution, or about a state that no longer exists.
 - **Fix:** move it to the commit, PR, `adr`, or process closeout that produced it; leave the current state only.
 - **Scope:** all pages; most common in `architecture-overview` and `method`.
+- **Signal:** `SLOP_HISTORY_LEAK` — emitted by `--validate` as a coarse filter (path + line + matched text), signal-only; escalate via `gate-rules.json` (issue #325).
 
 ## status-annotation
 
@@ -39,6 +43,7 @@ and a reader cannot tell which.
 - **Detect:** grep for the annotation vocabulary and modal hedges attached to a feature rather than a proposal.
 - **Fix:** delete it. Shipped state belongs in the page's present-tense description; unshipped state belongs in a `plan` or `design`, not in an annotation.
 - **Scope:** every page except `plan` and `design`, where stating status is the job.
+- **Signal:** `SLOP_STATUS_ANNOTATION` — emitted by `--validate` as a coarse filter (path + line + matched text), signal-only, exempt on `plan` / `design`; escalate via `gate-rules.json` (issue #325).
 
 ## hand-copied-restatement
 

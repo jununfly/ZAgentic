@@ -317,6 +317,8 @@ class ExitCodeAllowlistTest(Ruling1Case):
                 "FACT_NO_SINGLE_HOME", "PARALLEL_ONTOLOGY_SUSPECTED",
                 "UNMAPPED_PAGE",
                 "ORPHAN_PAGE",
+                "SLOP_HISTORY_LEAK",
+                "SLOP_STATUS_ANNOTATION",
             }),
             TOOL.SIGNAL_CODES,
         )
