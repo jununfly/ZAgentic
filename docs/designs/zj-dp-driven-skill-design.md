@@ -13,7 +13,7 @@ model-elements: [entity.design]
 > 4 因子，`effort` 因无单位定义剔除）；§3.5 形态②③ 溯源（finding→新 finding / 新 task）随 Phase-3b PR
 > 落地（`finding/task.derived_from_finding` 单父列，镜像 Q1(a)）；§6 可视化 R1-R6 随 Phase-3c PR 落地
 > （stdlib Mermaid 文本后端，只读+确定，`dp_driven_viz.py`）；§4.4 **claim TTL / heartbeat 租约** 随
-> Phase-4a PR 落地（`last_seen_at/lease_seconds` 列，`expired` 读时派生、绝不存储，§8 "heartbeat? 固定 TTL?" → heartbeat 租约）；§6 **R7 交互式 HTML 卡片** 随 Phase-4b PR #313 落地（`dp_driven_viz_html.py` 单文件 viewer，内嵌同一 `render()` Mermaid 文本 + node IR 快照，点击→右区卡片，只读零回写）；§9 **metric 采集** 随 Phase-4c PR #314 落地（`dp_driven_metrics.py`：sidecar 事件日志 + 5 指标算式 + 双记账审计；**阈值仍 `[未决]`**）；**Phase-4d-fix** 修掉 code review 磁盘实测出的四条 wiring 缺口（过期租约不作用于 CLI 写路径、编排造的 claim 无租约、`viz --now` 对 `.mmd` 无效、step-2 marker 逃过收摊清理），落点见 §10 标 Phase-4d 的行；**W5 收口** 随本 PR 落地（`settle` 步委派 `settlement_run`，§4.5 的实现唯一性见 §4.5/§10）。
+> Phase-4a PR 落地（`last_seen_at/lease_seconds` 列，`expired` 读时派生、绝不存储，§8 "heartbeat? 固定 TTL?" → heartbeat 租约）；§6 **R7 交互式 HTML 卡片** 随 Phase-4b PR #313 落地（`dp_driven_viz_html.py` 单文件 viewer，内嵌同一 `render()` Mermaid 文本 + node IR 快照，点击→右区卡片，只读零回写）；§9 **metric 采集** 随 Phase-4c PR #314 落地（`dp_driven_metrics.py`：sidecar 事件日志 + 5 指标算式 + 双记账审计；**阈值仍 `[未决]`**）；**Phase-4e（#342）** 落地 §9.1 汇集（`build_rollup`/`metrics rollup`/`dp_driven-calibration.md` 页/`report` 按批准拷贝取值）；**Phase-4d-fix** 修掉 code review 磁盘实测出的四条 wiring 缺口（过期租约不作用于 CLI 写路径、编排造的 claim 无租约、`viz --now` 对 `.mmd` 无效、step-2 marker 逃过收摊清理），落点见 §10 标 Phase-4d 的行；**W5 收口** 随本 PR 落地（`settle` 步委派 `settlement_run`，§4.5 的实现唯一性见 §4.5/§10）。
 > 已实现的 `[目标]` 项升级为 `[定稿·已实现]` 并挂 `file:line` 锚点（汇总见 §10）。未落地的 `[目标]` / `[未决]`
 > （§9 阈值与 optimizer 权重的实跑校准）维持原标记，待后续 Phase 回灌；**claim 租约默认值不在其中**——已按工程参数定性收口（§8 `[定稿]`）。**贯穿构建期的纪律**：dp-driven 按本页定位与功能模型**独立实现**，
 > 不引用 `zj-wayfinder` / `zj-roadmap-driven` 的实现细节；旧 pair 只作 Human 卡壳时翻检的**参考资料**，
@@ -442,8 +442,8 @@ model-elements: [entity.design]
 
 | Metric | Unit | Method | Target（初估，实现后校准） |
 |---|---|---|---|
-| 单 effort token 消耗 | tokens/session | 每个真实 destination 记一次 | 阈值待 Project B 首次落地后定 |
-| 编排轮次 | count | 每个真实 destination 记一次 | 阈值待 Project B 首次落地后定 |
+| 单 effort token 消耗 | tokens/session | 每个真实 destination 记一次 | A 档：≥2 distinct export 后由 Human 批准描述性区间（§9.1） |
+| 编排轮次 | count | 每个真实 destination 记一次 | A 档：≥2 distinct export 后由 Human 批准描述性区间（§9.1） |
 | 内聚命中率 | % | optimizer 产出的 plan 被 Human 标注"完成"时无人工拆分/重组 | ≥ 80%（初估） |
 | 回灌正确性 | % | ticket 终态后 blocked 重算的调用次数 vs 正确值 | 100% correct |
 | 结算轮触发率 | % | 整个 DP 运行中触发结算轮的占比（越低说明 optimizer 分组能力越强） | ≤ 10%（初估） |

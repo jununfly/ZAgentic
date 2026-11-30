@@ -68,9 +68,9 @@ in a single call. This mirrors §4 "每轮产出一个 task-plan".
 | `HOTPLUG_MIN_GAIN` | 0.5 | reserved floor for hotplug eagerness |
 | `W_DENSITY / W_CUT / W_UNLOCK / W_STALENESS` | 1.0 / -0.7 / 0.3 / 0.5 | factor weights |
 
-These are a **starting point, not calibrated**. §9 sets 内聚命中率 ≥ 80% as the metric to
-tune against once Project B produces first real-run data (Phase 3b+). Do not present the
-defaults as optimal.
+These are a **starting point, not calibrated**. §9 sets 内聚命中率 ≥ 80% as the metric they are
+judged by; tuning happens through the §9.1 B tier (field exports pooled by `metrics rollup`,
+ratified by the Human into `dp_driven-calibration.md`). Do not present the defaults as optimal.
 
 ## CLI surface
 
