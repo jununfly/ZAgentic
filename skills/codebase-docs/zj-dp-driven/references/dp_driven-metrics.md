@@ -48,6 +48,9 @@ own evidence **inside the lock, after `m.save()`**:
 | `settlement run` | `settlement` | `{"items": n}` |
 | `orchestrate --execute` with a settle step | `settlement` (extra line, W5) | `{"items": n}` |
 | `task status --set 已完成\|已放弃` | `plan_terminal` | `{"status": …}` |
+| `ticket status --set 已完成\|已放弃` | `ticket_terminal` | `{"status": …}` (§9 B-6 ticket 维度分母) |
+| `claim` | `claim` | `{"newly_acquired": bool, "lease_seconds": …}` (B-6) |
+| `release` | `release` | `{"released": bool}` (B-6) |
 | `ticket assign` | `reassign` | `{"task_id": …}` |
 | `finding membership add\|remove` | `membership` | `{"op": …, "task_id": …}` |
 | `metrics record --type token` | `token` | `{"value": n}` (external fact) |
@@ -55,7 +58,8 @@ own evidence **inside the lock, after `m.save()`**:
 
 `orchestrate` **without** `--execute` (and `suggest`) log nothing — the dry-run surface
 stays pure (locked by `test_dry_run_writes_no_event`). A non-terminal `task status` logs
-nothing (`test_nonterminal_status_writes_no_plan_terminal`).
+nothing (`test_nonterminal_status_writes_no_plan_terminal`), and so a non-terminal `ticket status`
+logs no `ticket_terminal` (`test_nonterminal_ticket_status_writes_no_event`, B-6).
 
 Library callers that bypass the CLI produce no events by design: metrics is a session
 concern, and the CLI is this skill's usage surface.
@@ -69,8 +73,8 @@ One JSON object per line, keys sorted (`sort_keys=True`) so the log is byte-diff
  "ref_id": 2, "type": "settlement", "value": null}
 ```
 
-`EVENT_TYPES = orchestrate | settlement | plan_terminal | reassign | membership | token |
-verdict`. `kind ∈ {plan, ticket, finding}`. `value` is the numeric observation channel (token
+`EVENT_TYPES = orchestrate | settlement | plan_terminal | ticket_terminal | claim | release |
+reassign | membership | token | verdict`. `kind ∈ {plan, ticket, finding}`. `value` is the numeric observation channel (token
 counts); `payload` is structured evidence. Unknown type/kind or a malformed line ⇒
 `E_METRICS_LOG`.
 
@@ -78,7 +82,7 @@ counts); `payload` is structured evidence. Unknown type/kind or a malformed line
 
 | §9 metric | key | computation | threshold |
 |---|---|---|---|
-| 单 effort token 消耗 | `token_per_effort` | Σ `token` events (`value`) | `null` — §9 forbids a prior |
+| 单 effort token 消耗 | `token_per_effort` | Σ `token` events (`value`)；`effort` = `ticket_terminal` 计数、`per_effort` = tokens/effort（B-6，无票⇒`null`） | `null` — §9 forbids a prior |
 | 编排轮次 | `orchestration_rounds` | `orchestrate` + `settlement` counts, with breakdown | `null` — §9 forbids a prior |
 | 内聚命中率 | `cohesion_hit_rate` | `kept` / annotated optimizer-created plans; `unannotated_plans` listed and **excluded** from the denominator | 80% seed, `gte`, `calibrated: false` |
 | 回灌正确性 | `reflow_correctness` | `reflow_check(model)` double-entry rate | 100% seed, `eq`, `calibrated: false` |

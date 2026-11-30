@@ -159,6 +159,10 @@ def cmd_ticket_status(args):
         m = _open_model(args.db)
         m.set_ticket_status(args.ticket_id, args.set, agent=args.agent, epoch=_epoch(args))
         m.save()
+        if args.set in TERMINAL_STATUSES:      # §9 B-6: ticket 维度分母（镜像 plan_terminal）
+            dp_driven_metrics.append_event(args.db, "ticket_terminal", kind="ticket",
+                                           ref_id=args.ticket_id, agent=args.agent,
+                                           payload={"status": args.set})
     _emit({"ok": True, "ticket_id": args.ticket_id, "status": args.set})
 
 
@@ -229,6 +233,9 @@ def cmd_claim(args):
         acquired = m.claim(args.kind, args.ref_id, agent=args.agent,
                            lease_seconds=lease, epoch=_epoch(args))
         m.save()
+        dp_driven_metrics.append_event(args.db, "claim", kind=args.kind, ref_id=args.ref_id,
+                                       agent=args.agent,
+                                       payload={"newly_acquired": acquired, "lease_seconds": lease})
     _emit({"ok": True, "kind": args.kind, "ref_id": args.ref_id,
            "agent": args.agent, "newly_acquired": acquired, "lease_seconds": lease})
 
@@ -238,6 +245,8 @@ def cmd_release(args):
         m = _open_model(args.db)
         released = m.release(args.kind, args.ref_id, agent=args.agent, force=args.force)
         m.save()
+        dp_driven_metrics.append_event(args.db, "release", kind=args.kind, ref_id=args.ref_id,
+                                       agent=args.agent, payload={"released": released})
     _emit({"ok": True, "released": released})
 
 

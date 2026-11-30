@@ -45,8 +45,8 @@ from dp_driven_model import (
     S_ABANDONED, S_DONE, S_OPEN, TERMINAL_STATUSES,
 )
 
-EVENT_TYPES = ("orchestrate", "settlement", "plan_terminal", "reassign",
-               "membership", "token", "verdict")
+EVENT_TYPES = ("orchestrate", "settlement", "plan_terminal", "reassign", "membership",
+               "token", "verdict", "ticket_terminal", "claim", "release")
 
 VERDICTS = ("kept", "split", "regrouped")
 
@@ -224,7 +224,12 @@ def report(model: DpDriven, events: list[dict], *, audit: bool = True) -> dict:
             "value": tokens if token_events else None, "unit": "tokens/session",
             "recorded": token_events, "threshold": _SEED_TARGETS["token_per_effort"]["threshold"],
             "direction": None, "calibrated": False,
-            "note": "外部事实，需 `metrics record --type token`；§9 明令不设先验阈值",
+            # B-6: effort = 本 run 到终态的 ticket 数（ticket_terminal 事件计数），per_effort = 票均 token
+            "effort": counts["ticket_terminal"],
+            "per_effort": (round(tokens / counts["ticket_terminal"], 2)
+                           if counts["ticket_terminal"] else None),
+            "note": "外部事实，需 `metrics record --type token`；§9 明令不设先验阈值；"
+                    "effort=ticket_terminal 计数（B-6）",
         },
         "orchestration_rounds": {
             "value": rounds, "unit": "count",

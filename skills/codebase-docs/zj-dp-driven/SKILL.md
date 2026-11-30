@@ -141,9 +141,9 @@ $DP metrics report "$DB"                       # §9 read-only: 5 metrics, all f
 $DP metrics reflow-check "$DB"                 # §9-4 double-entry audit; violations → exit 2
 ```
 
-`orchestrate --execute` / `settlement run` / `task status`(terminal) / `ticket assign` /
-`finding membership add|remove` append one line each to `$DB.events.jsonl` (process zone, §9);
-previews log nothing. See [metrics reference](references/dp_driven-metrics.md).
+`orchestrate --execute` / `settlement run` / `task status`(terminal) / `ticket status`(terminal) /
+`claim` / `release` / `ticket assign` / `finding membership add|remove` append one line each to
+`$DB.events.jsonl` (process zone, §9); previews log nothing. See [metrics reference](references/dp_driven-metrics.md).
 
 `ticket:1` shows `derived_blocked: true` until `ticket:0` reaches `已完成`; then the next read
 clears it with no stored field touched (see [data model](references/dp_driven-data-model.md)).
