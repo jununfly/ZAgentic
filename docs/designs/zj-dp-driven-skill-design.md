@@ -393,8 +393,8 @@ model-elements: [entity.design]
 > **[未决]** 以下不影响基准定位，故本轮**不预设、不自作主张**（**已实现项已划到 §10**）：
 > - ~~**编排 optimizer 的算分器实现**（§3.6 F3）~~ → **Phase-3a 已实现**：种子-扩展贪心，
 >   4 因子（`关联密度 / 切割面 / 解锁度 / 未标时长`），`effort` 因 §8 未定单位而剔除；见 §10
->   + `dp_driven_optimize.py` + `dp_driven-optimizer.md`。**权重仍属起手值**，§9
->   内聚命中率 ≥ 80% 的校准基线待实跑数据，Phase 3c+ 再议。
+>   + `dp_driven_optimize.py` + `dp_driven-optimizer.md`。**权重仍属起手值**：其校准经 §9.1 **B 档**
+>   （内聚命中率的现场分布）间接检验，未达触发条件前不改。
 > - ~~**claim 超时释放 / TTL 机制**（§4.4）：agent 异常退出后如何判定"已死"而非"在思考"——heartbeat？固定 TTL？~~
 >   → **Phase-4a 已实现（heartbeat 租约）**：`claim` 存 `last_seen_at`(epoch) + `lease_seconds`；
 >   `expired` **读时派生、绝不存储**（沿用 §3.1/§3.2 反漂移纪律）；**过期判定从不读时钟**（作用域见
@@ -405,7 +405,12 @@ model-elements: [entity.design]
 >   `orchestrate --execute` 造的 claim 都没吃到它——过期租约在真实写路径上不生效、编排造的 plan
 >   干脆永久悬挂（正是本节"已死 vs 在思考"要解决的问题）。现 `task status`/`ticket status`/
 >   `orchestrate`/`viz` 统一走 `_epoch`，`test_dp_driven_wiring.py:58,108` 成对锁死（过期放行 + 未过期仍挡）。
->   默认租约 300s 仍是起手值（同 optimizer 权重，待 §9 实跑校准）。
+>   默认租约 300s 仍是起手值，且**已移出 §9 校准范围**——它没有可校准的 datum，理由与替代处置见 §9.1 末。
+> - **claim 租约默认值的退出判据**（§4.4，本轮新挂）：现实现里 `renew` 从不落事件、export 不含时长，
+>   故 300s 的"准不准"在 §9 口径内**不可观测**（详见 §9.1）。**[未决→Human]** 是要 (a) 补 `renew` 事件
+>   并把时长分位纳入脱敏产物（代价：同时破 export 的「无时钟/确定性」与「不可跨 run 关联」两条既有锁），
+>   还是 (b) 认它属工程经验值、永不进 §9 校准面，另设独立判据（如实跑中"过期接管"发生率的口头复盘）。
+>   本轮不自作主张，仅把它从 §9 的并列推迟项里摘出来，避免三个证据状态混成一档。
 > - **sqlite 损坏 / 进程崩溃的恢复路径**：WAL 是否足够？是否需要 backup-before-mutate？实现期验证。
 > - **首次上线的渐进策略**：先自用（单人单 agent）→ 再推广（多 agent 并发场景）；渐进期间哪些功能可裁剪。
 > - ~~**可视化实现契约**：渲染后端、状态标注粒度、orphan findings 的排版细节~~ →
@@ -423,7 +428,9 @@ model-elements: [entity.design]
 
 > **[定稿·已实现（采集方法）]** 以下为设计期锁定的**dp-driven 自身实跑观察指标方向**；**测量方法已随
 > Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:204` `report`），
-> **阈值仍 `[未决]`**（下表 Target 列为初估值，报告里一律标 `calibrated: false`，实现期后以实跑数据校准）。
+> **阈值数值仍待现场数据**（下表 Target 列为初估值，报告里一律标 `calibrated: false`）。
+> **但"怎么把现场数据变成阈值"的机制已 `[定稿]`，见 §9.1**——本节待的不再是「谁汇集 / 什么条件翻」，
+> 而是那两个已写死的判据**是否已满足**。
 > 目的：帮 Human 判"dp-driven 是否已在实跑中稳态可用"。**不作为 pair 删除的判据**——pair 的处置走页首
 > 「贯穿构建期的纪律」，与本节解耦。
 
@@ -448,13 +455,100 @@ model-elements: [entity.design]
 > 事件通道 = sidecar `<db-stem>.events.jsonl`（**不进 carrier**：日志≠状态，§3.1 红线由
 > `test_dp_driven_metrics.py::test_events_inert_to_state` 锁死）。详见 §10 + `dp_driven-metrics.md`。
 
-> **[未决（仅阈值）]** 前两条（token / 轮次）阈值依赖真实 destination 的实跑数据，**不设先验**（实现里
-> `threshold: null`）；后三条保留初估、随实跑校准。**采集通道已就位**：`metrics export --anonymous`
+> **[定稿（阈值数值仍待数据）]** 前两条（token / 轮次）阈值依赖真实 destination 的实跑数据，**不设先验**
+> （实现里 `threshold: null`）；后三条保留初估、随实跑校准。**采集通道已就位**：`metrics export --anonymous`
 > （`build_anonymous_export`，#326 P2）产出**脱敏聚合 + `calibration_targets`**，消费方可人肉带出交 owner
-> （§5.4 无网络，skill 不传输）。"首份实跑数据落地" 由**无期限等待未具名项目**改为**可领取 TODO**：
-> *owner = `[未决→Human：谁汇集 §9 导出]`*、*trigger = `[未决→Human：收集到 N 份导出跨 ≥1 真实 destination
-> 后再定阈值]`*——两者留占位，须 Human 定。Exit condition 已达成**前半**（5 个 metric 均有可重复测量方法）；
-> **后半「首份实跑数据落地」仍未达成**——它来自真实 destination 的推进，不是本 skill 的代码，故不声称本节收口。
+> （§5.4 无网络，skill 不传输）。原先留着的两个 `[未决→Human]` 占位（*谁汇集* / *收集到 N 份再定*）
+> **已于 §9.1 收口**——"首份实跑数据落地" 不再是无期限等待未具名项目，而是**判据明确的可领取 TODO**。
+> Exit condition 已达成**前半**（5 个 metric 均有可重复测量方法）；**后半仍未达成**——机制定稿 ≠ 数据到位，
+> 现场 export 一份都还没进过 rollup，故不声称本节收口。
+
+### 9.1 汇集机制（calibration rollup）
+
+> **[定稿（机制）/ 目标（实现）]** 本节收口 §9 的两个 Human 口子：谁汇集、满足什么条件才把阈值翻成
+> `calibrated`。**已拍板的是机制与判据**；`build_rollup` 与 CLI 子命令属下一 Phase 的实现范围，
+> 本节不声称已落地。术语登记见 `ZJ-CONTEXT.md` 的 **Calibration rollup**。
+
+**定位与边界**：汇集机制把 §9 出口通道产出的匿名 export 变成「Human 可批准的阈值证据」。它**不产数据**
+（数据只来自消费者的真实 destination 推进）、**不传输**（§5.4 无网络，带出是人的动作）、
+**不改代码**（阈值翻转须 Human 批准，然后在构建期写进 skill 常量）。
+
+**六层管道**——每层一条不变式，逐层可锁：
+
+| 层 | 动作 | owner | 该层的红线 |
+|---|---|---|---|
+| ① 发射 | `metrics export --anonymous`（`build_anonymous_export`，#326 P2） | 消费者侧 | `--anonymous` 必填，**不提供**非匿名导出这条路（不给出漏的把手） |
+| ② 运输 | 贴进**常驻 intake issue**（人肉带出） | 消费者 | skill 从不自动上报 |
+| ③ 接收 | raw export 落过程区（§5.4），**永不入 git** | owner | 逐项原始数据不随 install 分发 |
+| ④ 汇集 | `metrics rollup <export.json>...` 纯函数：只读、无时钟、确定性 | owner（agent 代跑） | rollup **从不写阈值**，只算 pooled 分布 + 是否达档 |
+| ⑤ 批准 | 决定采纳 / 修订哪些 Target，记入决策日志 | **Human 独任** | 无 Human 批准即无 `calibrated: true` |
+| ⑥ 回写 | 批准值 + `calibration_key` **构建期拷贝**进代码常量 | owner | 运行时只读自家常量，从不回指 `docs/` |
+
+**pooled-rate 判据（机制的核心，不是统计口味）**：跨 run 聚合**禁止平均百分比**——`100%` 来自 2 个 plan
+与来自 200 个 plan 的证据强度不是一回事。五项都能从 export **已保留的计数**重算，所以 rollup 只吃计数、
+不吃比率（这也是 §9-4 双记账那条纪律的同族：能独立重算的东西就不要信别人给的数）：
+
+| 指标 | pooled 重算式 | 依赖的 export 字段 |
+|---|---|---|
+| `token_per_effort` | `Σvalue / Σeffort` | `value` / `effort` / `recorded` |
+| `orchestration_rounds` | 分布（min / median / max），不给单一均值 | `breakdown` / `events.by_type` |
+| `cohesion_hit_rate` | `Σkept / Σannotated` | `denominator` 的 verdict 分布 |
+| `reflow_correctness` | `1 − Σviolations / Σchecked` | `checked` / `violations_count` |
+| `settlement_trigger_rate` | `Σsettlement / Σ(orchestrate + settlement)` | `events.by_type` |
+
+锁形状：canary 造两份 export，令 naive 均值 ≠ pooled 值，断言 rollup 取 pooled 而非均值。
+
+**「几份」怎么数，以及要付的代价**：`fingerprint` 是**按内容**去重的稳定别名，不是身份标识——两个不同
+消费者跑出**同形** run 会得到同一指纹。判据取 **distinct fingerprint 数**为 N（保守下限），同页并报原始
+接收数。**代价（已认）**：这会低估证据多样性；宁可用一份数据多等一轮，也不把重复形态当独立佐证。
+
+**三档触发条件**（按**证据语义**分档，不按指标编号分档）：
+
+| 档 | 语义 | 成员 | 翻 `calibrated` 的条件 |
+|---|---|---|---|
+| **A 建立区间** | 初值恒 `threshold: null`（§9 明令不设先验），首份数据只为**定区间** | `token_per_effort`、`orchestration_rounds` | ≥ **2** 个 distinct 指纹含该项 datum；批准值在页与报告里**明标「描述性、非验收性」** |
+| **B 检验初估** | 现场数据可**确认或修订**初估；修订属 Human 决策，入决策日志 | `cohesion_hit_rate`（≥80%）、`settlement_trigger_rate`（≤10%） | ≥ **3** 个 distinct 指纹 **且** pooled 分母 ≥ **10**（annotate 计数太薄时 80% 没有意义） |
+| **C 不变式确认** | 违反 = **bug 报告**，绝不靠放宽阈值来「校准」 | `reflow_correctness`（=100%） | ≥ **1** 个 distinct 指纹且 `violations_count` 合计为 0；出现违反即走缺陷通道、**阈值不动** |
+
+A/B/C 的划分本身要落测试（下文锁 ④）。这不是形式区分：C 若被并进 B 的方法论，最坏后果是把派生逻辑的
+bug「校」成可接受基线。
+
+**缺 datum 是允许状态，不是 0**：`token_per_effort` 依赖消费者主动 `metrics record`（CLI 看不见 agent 的
+token 用量，§9 明载为外部事实）。该项无数据时恒 `threshold: null` + `calibrated: false`——
+**不把缺数据当 0，也不让 A 档的迟迟不到去拖住 B/C 档收口**（分档正是为此）。
+
+**已批准表落点 = skill 自身 `references/`（随 install 分发）**：新增 reference 页 `dp_driven-calibration.md`
+承载已批准数值、各档样本计数、`calibration_key` 与决策日志；原始 export 仍留过程区。选它的理由：阈值是
+skill **据以行动的事实**，按 AGENTS.md 的 cross-boundary 纪律必须「构建期内联、运行时只读自家文件」；
+若放 `docs/` 侧，install 不带，消费者只能对着一句 `calibrated: true` 而无从核对证据强度——那正是本 skill
+一贯反对的假绿。**代价（已认）**：其它消费者的 pooled 统计会随 skill 分发给所有安装者；因此**只发聚合值**，
+不发逐项行、不发 fingerprint。
+
+**五条机械锁（prose 不算保证）**：
+
+1. **一致性**：代码里的 Target 常量 == 已批准表（解析比较，漂移即红）。
+2. **不自相矛盾**：`calibrated: true` 只可能在 `calibration_key` 非空 **且** 所属档样本达条件时出现，
+   否则 report 结构非法。
+3. **canary**：改已批准表一个数值，锁 ① 必须变红（证明真在读表，而非硬编码枚举）。
+4. **档位封闭**：A/B/C 成员集合与设计页 §9 表逐项对齐，新增 metric 未归档即红（沿用现有
+   「5 指标键名集」pin 的同族纪律，`test_dp_driven_metrics.py:263`）。
+5. **未达档不得静默**：条件未满足时 `calibration_targets` 恒非空（扩现有
+   `AnonymousExport.test_keeps_calibration_signal`）。
+
+**范围修正（本轮实测发现）**：skill 的 Deferred 段原把「§9 阈值 / optimizer 权重 / claim 租约默认值」
+并列成同一档，但三者证据状态不同——**权重**经 B 档内聚命中率间接检验（成立）；**租约默认值 300s**
+**无任何可校准 datum**：`renew` 从不落事件（`EVENT_TYPES` 只含 `claim`/`release`），export 也不含时长
+（只 `events.by_type` 计数，且「无时钟」是 export 既有的被锁属性）。给它造证据就得补 `renew` 事件并把
+时长分位塞进脱敏产物，那会同时破两条既有锁。故本轮把它**移出 §9 校准范围**，改挂 §8 的独立未决项，
+不在 §9 里留一个永远翻不了绿的占位。
+
+**实现范围（下一 Phase，本节不声称已做）**：`build_rollup(exports)` 纯函数 + CLI `metrics rollup`；
+`report()` 五处硬编码 `calibrated: False`（`dp_driven_metrics.py:230,241,247,256,263`）与其
+`calibration.state`（`dp_driven_metrics.py:268`）改为按已批准表取值；`_NOT_CALIBRATED` 文案
+（`dp_driven_metrics.py:63`）与 skill 的 Deferred 段随之改写；并新增 `dp_driven-calibration.md` 页。
+既有锁 **`test_dp_driven_metrics.py:266` 现钉 `calibration.state == "uncalibrated"`**——它是本节未落地期的
+护栏，实现时须**显式改写**而不是放宽断言蒙过去（该文件另钉 5 指标键名集与 `breakdown` 键，新增维度只能在
+既有指标内加子字段）。**本轮只定机制、未动任何代码。**
 
 ## 10. 实现回灌（Phase-1 PR #306 + Phase-2 + Phase-3a + Phase-3b + Phase-3c + Phase-4a + Phase-4b + Phase-4c + Phase-4d-fix + W5 收口 本 PR）
 
@@ -510,9 +604,16 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 
 | §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:49,81,107,204,283` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:135` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
 
-**仍未升级（校准类，待 Project B 实跑 / `[未决]`）**：§9 **阈值校准本身**——token / 轮次依 §9 明令不设先验（`threshold: null`），
-命中率 / 正确率 / 结算率保留 §9 初估目标并标 `calibrated: false`；optimizer 权重与 claim 租约默认值同理。
-校准数据只能来自 Project B 首份真实 destination 的推进，**不属于本 skill 的代码范围**。
+**仍未升级（校准类）**：§9.1 已把**汇集机制**定稿（六层管道 + pooled-rate 判据 + A/B/C 三档触发 + 五条锁形状），
+本节**未升级**的是两件不同的事，勿混为一谈：
+
+1. **机制的实现**（`[目标]`）：`build_rollup` + CLI `metrics rollup` + 已批准表页 `dp_driven-calibration.md`
+   + `report()` 五处 `calibrated` 改为按表取值。属下一 Phase 的代码范围，**本 PR 未动码**。
+2. **数据的到位**（`[未决]`，非代码）：A/B/C 三档各自的 distinct-fingerprint 与分母条件目前都是 0——
+   校准数据只能来自真实 destination 的推进与消费者带出的 export，**不属于本 skill 的代码范围**。
+
+`optimizer` 权重经 B 档间接校准（§8）；**`claim` 租约默认值已移出 §9 校准范围**（§9.1 范围修正），
+其退出判据改挂 §8 独立未决项，不再挂在本节。
 
 ## Source map
 
@@ -623,5 +724,6 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
   `test_dp_driven_wiring.py` +9（累计 240）。锚点：本 PR 只改 `optimize.py:276` 之后的行与 import 块
   同行内容，`suggest:202`/`execute:276`/model/carrier 全部被引锚**零漂移**（151-anchor 扫描复验）。
 
-**刻意留待实跑**（见 §10"仍未升级"）：§9 阈值、optimizer 权重与 claim 租约默认值的**实跑校准**
-——数据只能来自 Project B 首份真实 destination，不属本 skill 的代码范围。各 Phase 均不假装做了后续项。
+**刻意留待实跑**（见 §10"仍未升级"）：§9 阈值与 optimizer 权重的**实跑校准**——**机制已定稿（§9.1）**，
+待的是 A/B/C 档各自的现场 export 计数达标；数据只能来自真实 destination 的推进，不属本 skill 的代码范围。
+claim 租约默认值不在此列（已移出 §9 校准范围，见 §8 独立未决项）。各 Phase 均不假装做了后续项。
