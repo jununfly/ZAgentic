@@ -433,7 +433,7 @@ model-elements: [entity.design]
 ## 9. 实跑观察指标（metrics 种子）
 
 > **[定稿·已实现（采集方法）]** 以下为设计期锁定的**dp-driven 自身实跑观察指标方向**；**测量方法已随
-> Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:389` `report`），
+> Phase-4c 落地**（sidecar 事件日志 + `metrics report/reflow-check`，`dp_driven_metrics.py:396` `report`），
 > **阈值数值仍待现场数据**（下表 Target 列为初估值，报告里一律标 `calibrated: false`）。
 > **但"怎么把现场数据变成阈值"的机制已 `[定稿]`，见 §9.1**——本节待的不再是「谁汇集 / 什么条件翻」，
 > 而是那两个已写死的判据**是否已满足**。
@@ -454,7 +454,7 @@ model-elements: [entity.design]
 > - 内聚命中率 → `orchestrate` 事件里的 applied plan 集合 ∩ `metrics annotate --verdict kept|split|regrouped`；
 >   **未标注的 plan 不进分母**、单列 `unannotated_plans`（不把缺数据当成绩）
 > - 回灌正确性 → §9 原式（"blocked 重算调用次数"）在本实现**恒无意义**：blocked 从不缓存、每次现推（§3.2）。
->   等价可测形式 = **双记账审计** `dp_driven_metrics.py:320` `reflow_check` —— 独立从边集重推 §3.2 项级规则，
+>   等价可测形式 = **双记账审计** `dp_driven_metrics.py:327` `reflow_check` —— 独立从边集重推 §3.2 项级规则，
 >   与 `node_view` 比对不一致数（审计范围限项级；§3.6 F2 商图由既有锁测试覆盖，二次实现易造假阳）
 > - 结算轮触发率 → settlement / (orchestrate + settlement) 事件占比
 >
@@ -533,14 +533,16 @@ skill **据以行动的事实**，按 AGENTS.md 的 cross-boundary 纪律必须�
 
 **五条机械锁（prose 不算保证）**：
 
-1. **一致性**：代码里的 Target 常量 == 已批准表（解析比较，漂移即红）。
-2. **不自相矛盾**：`calibrated: true` 只可能在 `calibration_key` 非空 **且** 所属档样本达条件时出现，
-   否则 report 结构非法。
-3. **canary**：改已批准表一个数值，锁 ① 必须变红（证明真在读表，而非硬编码枚举）。
-4. **档位封闭**：A/B/C 成员集合与设计页 §9 表逐项对齐，新增 metric 未归档即红（沿用现有
-   「5 指标键名集」pin 的同族纪律，`test_dp_driven_metrics.py:263`）。
-5. **未达档不得静默**：条件未满足时 `calibration_targets` 恒非空（扩现有
-   `AnonymousExport.test_keeps_calibration_signal`）。
+ 1. **一致性**：代码里的 Target 常量 == 已批准表（解析比较，漂移即红）。
+ 2. **不自相矛盾**：`report()` 侧，`calibrated: true` 当且仅当 `calibration_key` 非空且该项在
+    `CALIBRATION_RATIFIED` 中有批准值——`report()` **不自判档位**（档位条件是否满足是 ④ 层
+    rollup 的 readiness 输出，供 ⑤ 层 Human 决策；运行时只读自家常量）。
+ 3. **canary**：改已批准表一个数值，锁 ① 必须变红（证明真在读表，而非硬编码枚举）。
+ 4. **档位封闭**：A/B/C 成员集合与设计页 §9 表逐项对齐，新增 metric 未归档即红（沿用现有
+    「5 指标键名集」pin 的同族纪律，`test_dp_driven_metrics.py:263`）。
+ 5. **未达档不得静默**：条件未满足时 `calibration_targets` 恒非空（由现有
+    `AnonymousExport.test_keeps_calibration_signal` 保证——该测试未被档位联动扩展；达标与否
+    的机械判定在 rollup readiness，不在 report）。
 
 **范围修正（本轮实测发现）**：skill 的 Deferred 段原把「§9 阈值 / optimizer 权重 / claim 租约默认值」
 并列成同一档，但三者证据状态不同——**权重**经 B 档内聚命中率间接检验（成立）；**租约默认值 300s**
@@ -550,15 +552,17 @@ skill **据以行动的事实**，按 AGENTS.md 的 cross-boundary 纪律必须�
 **Human 已裁决**：按工程参数定性收口（§8 `[定稿]`），不在 §9 里留一个永远翻不了绿的占位。
 
 **实现落点（Phase-4e，`[定稿·已实现]`）**：`build_rollup(exports)` 纯函数 + `ratified_drift`
-比较器（`dp_driven_metrics.py:156` / `:108`）+ 档位与构建期拷贝常量（`dp_driven_metrics.py:75-83`，
+比较器（`dp_driven_metrics.py:161` / `:108`）+ 档位与构建期拷贝常量（`dp_driven_metrics.py:75-83`，
 v1 批准表为空 ⇒ `report()` 行为与 Phase-4c 完全一致）；`report()` 五处 `calibrated` 改为按
-`CALIBRATION_RATIFIED` 取值（`dp_driven_metrics.py:418,430,437,446,453`）、`calibration.state`
-由 KEY 派生（`dp_driven_metrics.py:461`）；`_NOT_CALIBRATED` 文案改写（`dp_driven_metrics.py:66`，
+`CALIBRATION_RATIFIED` 取值（`dp_driven_metrics.py:425,437,444,453,460`）、`calibration.state`
+由 KEY 派生（`dp_driven_metrics.py:468`）；`_NOT_CALIBRATED` 文案改写（`dp_driven_metrics.py:66`，
 占位措辞已随 #341 决策过期）；CLI `metrics rollup EXPORT...`（`cmd_metrics_rollup` +
 `E_ROLLUP_INPUT`，无 DB/无锁/无时钟）；新增 evidence 页 `dp_driven-calibration.md`（fenced
 `dp-driven-calibration-ratified/v1` JSON 块为比较器解析目标）+ `test_dp_driven_rollup.py`
-（24 测试：pooled canary / fingerprint 去重 / 封闭 schema / 三档成对边界 / 纯读确定性 /
-锁①②④）。既有锁 **`test_dp_driven_metrics.py:266`（`calibration.state == "uncalibrated"`）在
+（26 测试：pooled canary / fingerprint 去重 / 封闭 schema / 三档成对边界 / 纯读确定性 /
+锁①②④ / **输入加固**——`violations_count` 缺失即 `E_ROLLUP_INPUT` 不得静默当零、
+C 档零违规要求由 `CALIBRATION_TIERS["C"]["require_zero_violations"]` 真驱动）。
+既有锁 **`test_dp_driven_metrics.py:266`（`calibration.state == "uncalibrated"`）在
 v1 下仍成立、原样保留**——v1 批准表为空，翻档只在 Human 批准后才发生，届时该断言随批准 PR
 显式改写。`test_dp_driven_metrics.py:53,111,178,224` 锚零漂移（新测试全部追加式）。
 
@@ -614,7 +618,7 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 | §6 可视化 R1-R6（Mermaid 后端，只读+确定） | `dp_driven_viz.py:116,243` `render/render_to_file` · 消费 model 只读 API（`pool/node_view/task_view/claim_owner/_plan_inner_nodes/in_flight_plans`） · **Phase-4d**：二者收 `epoch`，`viz --now` 对 `.mmd` 同样生效（R5 过期边框不再只在 HTML 里正确） | `test_dp_driven_viz.py:32,69,125,170,211`；`test_dp_driven_viz_cli.py:14`；`test_dp_driven_wiring.py:176`（VizClock） |
 | §6 R7 交互式 HTML 卡片（Phase-4b，内嵌同一 Mermaid 文本 + 节点 IR 快照，零回写） | `dp_driven_viz.py:345,378` `build_node_ir/default_html_path` · `dp_driven_viz_html.py:230,313` `render_html/render_html_to_file`（含 issue #320 v11 data-id 回填 + §6 R7 pan/zoom chrome：缩放 `−/100%/+` 与手型平移，运行时 `translate/scale` 施加 `#canvas`、不烘焙进 HTML） · CLI `viz --format html`（`dp_driven_cli.py:cmd_viz`，`--assets cdn\|inline --js-path --now`） · **Phase-4d**：内嵌图体改用同一 `epoch`（`render(model, epoch=now)`），消除「边框 inflight / 卡片 expired」的文件内自相矛盾 | `test_dp_driven_viz_html.py:57,114,230`（id 对齐 `:58` · 过期透明 `:89` · 只读 `:121` · 转义 `:159` · v11 回填结构锁 `:199,206` · pan/zoom chrome 锁 `:214,223` · CLI `:245,256,261,266`）；`test_dp_driven_wiring.py:176` |
 
-| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:52,266,292,389,479` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:320` `reflow_check`（§9-4 双记账等价式） · `:156` `build_rollup`（§9.1 ④ pooled + readiness）· `:108` `ratified_drift`（锁①） · CLI `metrics record/annotate/report/reflow-check/export/rollup`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
+| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:52,273,299,396,486` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:327` `reflow_check`（§9-4 双记账等价式） · `:161` `build_rollup`（§9.1 ④ pooled + readiness）· `:108` `ratified_drift`（锁①） · CLI `metrics record/annotate/report/reflow-check/export/rollup`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
 
 **仍未升级（校准类）**：§9.1 的汇集机制已**定稿并落地**（六层管道 ④⑥ 层 = `build_rollup` +
 `metrics rollup` CLI + evidence 页 `dp_driven-calibration.md` + `report()` 按批准拷贝取值 +
