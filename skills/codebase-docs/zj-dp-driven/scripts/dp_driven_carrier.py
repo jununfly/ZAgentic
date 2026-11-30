@@ -22,6 +22,7 @@ Schema discipline locked by the design — this file is where the `[目标]`
                                   多归属 via finding_membership (§3.4); content lives in `md_path`.
                                   `derived_from_finding` records §3.5 form-② origin (a new
                                   finding split out of a parent finding); NULL for a root.
+                                  `kind` (§3.5 双型) = observation | guardrail (default observation).
   finding_membership (fid,tid)  — many-to-many finding↔plan (§3.4, §3.6 F1).
   ticket      id PK             — atomic action node. `task_id` is the SINGLE-membership
                                   owner (§3.4) — NULL means "not yet in any plan" = in pool.
@@ -81,6 +82,7 @@ CREATE TABLE IF NOT EXISTS finding (
     md_path              TEXT,
     external_hold        TEXT,
     derived_from_finding INTEGER,
+    kind                 TEXT NOT NULL DEFAULT 'observation',
     created_at           TEXT NOT NULL,
     completed_at         TEXT
 );
@@ -177,13 +179,14 @@ def load(db_path: str) -> dict:
                 "created_at": row[3], "completed_at": row[4],
             }
         for row in conn.execute(
-            "SELECT id, status, md_path, external_hold, derived_from_finding, created_at, completed_at FROM finding ORDER BY id"
+            "SELECT id, status, md_path, external_hold, derived_from_finding, kind, "
+            "created_at, completed_at FROM finding ORDER BY id"
         ):
             fid = row[0]
             data["findings"][str(fid)] = {
                 "id": fid, "status": row[1], "md_path": row[2],
                 "external_hold": row[3], "derived_from_finding": row[4],
-                "created_at": row[5], "completed_at": row[6],
+                "kind": row[5], "created_at": row[6], "completed_at": row[7],
             }
         for fid, tid in conn.execute(
             "SELECT finding_id, task_id FROM finding_membership ORDER BY finding_id, task_id"
@@ -257,10 +260,11 @@ def save(db_path: str, data: dict) -> str:
         conn.execute("DELETE FROM finding")
         conn.executemany(
             "INSERT INTO finding(id, status, md_path, external_hold, derived_from_finding, "
-            "created_at, completed_at) VALUES(?,?,?,?,?,?,?)",
+            "kind, created_at, completed_at) VALUES(?,?,?,?,?,?,?,?)",
             [
                 (f["id"], f["status"], f.get("md_path"), f.get("external_hold"),
-                 f.get("derived_from_finding"), f["created_at"], f.get("completed_at"))
+                 f.get("derived_from_finding"), f.get("kind", "observation"),
+                 f["created_at"], f.get("completed_at"))
                 for f in data.get("findings", {}).values()
             ],
         )

@@ -58,15 +58,15 @@ model-elements: [entity.design]
 
 ## 2. 功能模型：五实体
 
-> **[定稿·已实现]** 字段级 schema 已落地（`dp_driven_carrier.py:58` `_SCHEMA`，各表见 §10）；实体语义与关系如下。状态列一律
+> **[定稿·已实现]** 字段级 schema 已落地（`dp_driven_carrier.py:59` `_SCHEMA`，各表见 §10）；实体语义与关系如下。状态列一律
 > 取四态词表：`未完成 / 被阻塞 / 已完成 / 已放弃`，其中 `被阻塞` 为派生态、不落库（§3.2）。
 
 | 实体 | 角色（DP 语义） | 关键属性 | 索引 / 归属 |
 | --- | --- | --- | --- |
 | **task** | **层一状态节点**（粗粒度） | `name`（据 scoped context 总结的简单清晰 self-explain 一句话）、`created_at`、`completed_at`、**scoped context**（md）、**scoped memory**（md） | 自增 `0,1,2…`；`status` **不存储、查询派生** |
 | **task-plan** | task 的求解计算单元 = **层二状态图的子问题区域** | 编排一组 findings + tickets（运行时可增删改）、到终态时的简洁总结 | 与 task **1:1**（索引即 task 编号）；`status` **存储**（唯一状态源，见 §3.1） |
-| **finding** | **层二 memoized 子问题状态节点** | 原子化、彼此不耦合的观察/发现（结论 / 灵感 / 新问题 / 新细节 / 遗漏细节皆可是）；**不预设已成结论或已可执行**（详见 §3.5）；新发现即追加；关联 scoped md 存放其内容与处置记录（[定稿·已实现] `md_path` `dp_driven_carrier.py:78`；处置标态+摘除 `dp_driven_model.py:211`；派生子 finding 的溯源列 `derived_from_finding` `dp_driven_carrier.py:78`，见 §7 Q1 扩展）。携判别列 **`kind ∈ {observation, guardrail}`**（默认 `observation`）——两型生命周期相反，详见 §3.5「发现分两型」[定稿]（护栏型尚未落码，锚点随实现 PR 补） | 自增 `0,1,2…`；可归属 **0..n 个 task-plan**；可无归属（orphan，待未来 task） |
-| **ticket** | **层二原子动作状态节点** | 绑定 github/gitlab issue 或本地 md；`json-string` 内 kv 记录；ticket↔ticket 有**父子关系 + 依赖关系**；`derived_from_finding`（见 §7 Q1）；关联 scoped md 存放其详情与执行记录（[定稿·已实现] `md_path`/`kv` 列 `dp_driven_carrier.py:92`；执行记录回灌随 Phase 2） | 自增 `0,1,2…`；同一时间**只归属一个 task-plan**（单归属） |
+| **finding** | **层二 memoized 子问题状态节点** | 原子化、彼此不耦合的观察/发现（结论 / 灵感 / 新问题 / 新细节 / 遗漏细节皆可是）；**不预设已成结论或已可执行**（详见 §3.5）；新发现即追加；关联 scoped md 存放其内容与处置记录（[定稿·已实现] `md_path` `dp_driven_carrier.py:79`；处置标态+摘除 `dp_driven_model.py:225`；派生子 finding 的溯源列 `derived_from_finding` `dp_driven_carrier.py:79`，见 §7 Q1 扩展）。携判别列 **`kind ∈ {observation, guardrail}`**（默认 `observation`）——两型生命周期相反，详见 §3.5「发现分两型」[定稿]（护栏型尚未落码，锚点随实现 PR 补） | 自增 `0,1,2…`；可归属 **0..n 个 task-plan**；可无归属（orphan，待未来 task） |
+| **ticket** | **层二原子动作状态节点** | 绑定 github/gitlab issue 或本地 md；`json-string` 内 kv 记录；ticket↔ticket 有**父子关系 + 依赖关系**；`derived_from_finding`（见 §7 Q1）；关联 scoped md 存放其详情与执行记录（[定稿·已实现] `md_path`/`kv` 列 `dp_driven_carrier.py:94`；执行记录回灌随 Phase 2） | 自增 `0,1,2…`；同一时间**只归属一个 task-plan**（单归属） |
 | **存储（carrier）** | DP 表的物理之家 | sqlite（仅过程信息）+ 同目录一组 md（长期语料） | 落点**由 Human 指定目录** |
 
 > **[定稿] 术语——available pool**：`pool = { s ∈ 层二全局图（tickets ∪ findings）| s.status = 未完成 ∧ s 未被任何 in-flight plan 收纳 }`。
@@ -110,7 +110,7 @@ model-elements: [entity.design]
 > 破坏 §3.1 的单一状态源——正是本设计根除的目标。
 
 ### 3.3 task 派生投影（示例规则）
-> **[定稿·已实现]** task.status 由 1:1 的 task-plan 投影（"派生"性质 `[定稿]`，规则已落 `dp_driven_model.py:362` `task_view`，锁测试 `test_dp_driven_model.py:46`）：
+> **[定稿·已实现]** task.status 由 1:1 的 task-plan 投影（"派生"性质 `[定稿]`，规则已落 `dp_driven_model.py:381` `task_view`，锁测试 `test_dp_driven_model.py:46`）：
 > `已完成 ⇔ plan.status = 已完成`；`已放弃 ⇔ plan.status = 已放弃`；`被阻塞 ⇔ plan 派生 blocked`；
 > 否则 `未完成`。
 
@@ -153,14 +153,14 @@ model-elements: [entity.design]
 > 出边对所有下游（散布在不同 plan 区域）同时生效，无需重复执行。两种路径合起来才完整表达了 DP 的
 > "overlapping subproblem → memo table"语义：**finding 靠多归属共享、ticket 靠全局唯一 + 边辐射共享**。
 
-> **[定稿｜发现分两型：观察型 observation vs 护栏型 guardrail]** 上方 memo 路径（处置一次→跨归属摘除→只读复用、不重跑）定义的是**观察型**发现。另有一类发现并非"待解子问题的观察"，而是**贯穿全 run 的护栏 / 边界约束**（某函数为何留 Python、某阈值不得 promote、某排除项的判据）：按 DP 语义它属*塑造状态转移的常驻事实*、不是被 memo 的已解子问题，故与观察型**共用 finding 节点、分一条相反的生命周期**——
+> **[定稿·已实现｜发现分两型：观察型 observation vs 护栏型 guardrail]** 上方 memo 路径（处置一次→跨归属摘除→只读复用、不重跑）定义的是**观察型**发现。另有一类发现并非"待解子问题的观察"，而是**贯穿全 run 的护栏 / 边界约束**（某函数为何留 Python、某阈值不得 promote、某排除项的判据）：按 DP 语义它属*塑造状态转移的常驻事实*、不是被 memo 的已解子问题，故与观察型**共用 finding 节点、分一条相反的生命周期**——
 > - **判别列**：finding 携 `kind ∈ {observation, guardrail}`，默认 `observation`（既有 finding 与调用零改）。取名 `guardrail` 而非 `constraint`，为避开 ZJ-CONTEXT 既有 `kind: constraint`（context-entry 非功能约束）与 `RC`（关系约束）的三重撞名，与历史 `constraint → RC` 的消歧处置同口径。
 > - **生命周期相反**：护栏型**不入 available pool、不被 settlement 吸收**（它不是待收纳的未解工作项，见 §2 pool 派生 / §4.5）；`is_complete()`（§5.1）只看 plan，本就不受其未处置影响。
 > - **处置 = 显式退役、非自动摘除**：护栏型停 `未完成` = active；`dispose_finding` 对护栏型**默认拒绝**（错误码 `E_GUARDRAIL_NOT_DISPOSABLE`），须显式 `force` 才"标态+摘除" = 退役。复用 §5.2 closeout 的 explicit-force 范式，且仍 lock-free（§3.5 处置不设 claim）。
-> - **不得作 `blocks` 前驱**：护栏型永不 `已完成`，作依赖会造成下游永久阻塞 → `add_blocks` / `validate` 拒之，错误码 `E_GUARDRAIL_NOT_PREREQ`（§3.2 blocked 派生对护栏型的限定）。
-> - **可视化**：§6 护栏型在**原位加角标**（异色 / `G`），不落入 R4 orphan 子图；不改 F1「共享发现各区各画一次」视图口径。
+> - **不得作 `blocks` 前驱**：护栏型永不 `已完成`，作依赖会造成下游永久阻塞 → 由 `validate()` 检出为一致性违例（错误码 `E_GUARDRAIL_NOT_PREREQ`，§3.2 blocked 派生对护栏型的限定）。写入侧 `add_blocks` 不强制拦截（护栏是护栏、不是任务，可被引用），收口/CI 的 `validate` 兜底。
+> - **可视化**：§6 护栏型在**原位加角标**（`guardrail` class + `⟐` 标记），退役（已完成/已放弃）回落 done/abandoned 色仍带角标；未挂任何 plan 的护栏型单列 `CONSTRAINTS` 子图，**不**混入 R4 orphan「待收纳」桶；不改 F1「共享发现各区各画一次」视图口径。
 > - **durable 归宿**：护栏内容天然持久，`closeout_export_summary`（§5.2）**单列一节**列出护栏型及其 scoped md、标注"须提升为 durable 决策记录（ADR / 架构页）"——衔接 §5.3「只有 md durable」，构成"carrier 内常驻、收口时毕业"的闭环（与 #326 P1 corpus 交接协同）。
-> - **向后兼容**：carrier `finding` 表增列 `kind`，`ensure_schema` 幂等 `ALTER … ADD COLUMN kind DEFAULT 'observation'` 护住旧库；旧行读出即 `observation`。
+> - **schema（无迁移）**：carrier `finding` 表增列 `kind TEXT NOT NULL DEFAULT 'observation'`，仅加进 `CREATE TABLE`。carrier 是「执行完即删」的过程态（§5.3），**不支持跨版本旧库续跑**，故不做 `ALTER`/软迁移——旧 carrier 读出缺列属预期外，由 §5.2 closeout 删除兜底。
 >
 > 本节仅定稿设计；`[定稿·已实现]` 标与 `dp_driven_*.py:NN` 锚点**随实现 PR 一并挂上**，本 PR 不动代码、不产行号漂移。
 
@@ -231,7 +231,7 @@ model-elements: [entity.design]
 ```
 
 > **Phase-3a 实装**：`dp_driven_optimize.suggest`（种子-扩展贪心，内聚 = 连通性）；模型只读输入 helper
-> `dp_driven_model.py:826` `in_flight_plans`；CLI `suggest` / `orchestrate --execute`。逐条锚点见 §10。
+> `dp_driven_model.py:862` `in_flight_plans`；CLI `suggest` / `orchestrate --execute`。逐条锚点见 §10。
 
 > **[定稿] optimizer 的路由决定权**：新 items 入 pool 后，由 optimizer 在每次触发时决定其去向——
 > 热插到匹配的 in-flight plan（若高关联且无阻塞），或留在 pool 等待后续轮次的新 plan 编排。
@@ -276,7 +276,7 @@ model-elements: [entity.design]
 > **claim 语义**：结算轮不再被 re-optimize，因此 **plan-level claim 退化**——任何 agent 可直接领取其中的 tickets
 > （只需 ticket-level claim），无需独占整个结算 plan 的编排权。
 >
-> **[定稿·已实现] 实现唯一性**：结算轮只有 `dp_driven_model.py:516` `settlement_run` 一处实现。`settlement run`
+> **[定稿·已实现] 实现唯一性**：结算轮只有 `dp_driven_model.py:536` `settlement_run` 一处实现。`settlement run`
 > 命令与 optimizer 的 `settle` 步是它的两个入口（W5 收口，此前后者自带一份手写 claim/放置逻辑）；
 > `Step.items` 因此**只是预览**，权威是调用时的 live pool。二者可等价的前提——`suggest` 每轮至多产出
 > `new_plan` 与 `settle` 之一、且 hotplug 步先被应用——由 `test_dp_driven_wiring.py:288` 锁死。
@@ -362,10 +362,10 @@ model-elements: [entity.design]
 
 ## 7. 本轮锁定的四条判据（Q1–Q4 决策记录）
 
-- **Q1（`finding→ticket` 物化边表达）→ (a)**：`[定稿·已实现]` ticket 增列 `derived_from_finding: int | null`（`dp_driven_carrier.py:92`，锁测试 `test_dp_driven_carrier.py:66`），1→n 天然满足；
+- **Q1（`finding→ticket` 物化边表达）→ (a)**：`[定稿·已实现]` ticket 增列 `derived_from_finding: int | null`（`dp_driven_carrier.py:94`，锁测试 `test_dp_driven_carrier.py:66`），1→n 天然满足；
   物化改派即置 null。此列**覆盖 §3.5 ① "处置产物含 ticket"** 这一形态。finding 派生**新 finding（形态②）/ 新 task（形态③）**
-  的溯源，Phase-3b 以同构单列落地：`finding.derived_from_finding`（`dp_driven_carrier.py:78`）、`task.derived_from_finding`
-  （`dp_driven_carrier.py:63`），镜像 Q1(a) 的单父列选择（薄表、单父、1→n 天然满足）；锁测试 `test_dp_driven_derivation.py`，
+  的溯源，Phase-3b 以同构单列落地：`finding.derived_from_finding`（`dp_driven_carrier.py:79`）、`task.derived_from_finding`
+  （`dp_driven_carrier.py:64`），镜像 Q1(a) 的单父列选择（薄表、单父、1→n 天然满足）；锁测试 `test_dp_driven_derivation.py`，
   锚点见 §10。过程表越薄越好，单归属已足以推回 finding→plan 的分派。
 - **Q2（blocked 存储 vs 派生 + 状态单一来源）→ (b)**：`[定稿]` `被阻塞` 一律派生（§3.2）；
   **task-plan 存储其状态、task 恒派生**（§3.1 三级链），二者同源、不双写即"确保结果一致性"的落点。
@@ -461,38 +461,38 @@ model-elements: [entity.design]
 > 锚点格式 `basename.py:line`，源在 `skills/codebase-docs/zj-dp-driven/`；每条均有可失败锁测试。
 > 本节末"仍未升级"清单里的项保持原 `[目标]` / `[未决]` 标记，未对齐前不得视作已实现。
 
-**载体表（`dp_driven_carrier.py:58` `_SCHEMA`）**：`meta`:59 · `task`:63 · `task_plan`:71 ·
+**载体表（`dp_driven_carrier.py:59` `_SCHEMA`）**：`meta`:59 · `task`:63 · `task_plan`:71 ·
 `finding`:78 · `finding_membership`:87 · `ticket`:92 · `edge`:105 · `claim`:113。状态词表、
 claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETTLEMENT_AGENT`:59、
 `DEFAULT_CLAIM_LEASE_SECONDS`:54、`NO_LEASE`:55）。
 
 | 设计锚 | 实现落点 | 锁测试 |
 | --- | --- | --- |
-| §2 五实体 + 索引/归属 | `dp_driven_model.py:121,179,227` `add_task/add_finding/add_ticket` | `test_dp_driven_carrier.py:54` |
-| §2 pool（派生视图，不存储） | `dp_driven_model.py:381` `pool` | `test_dp_driven_model.py:248` |
-| §3.1 状态单一源（task 不落库） | `dp_driven_model.py:121,144,362` | `test_dp_driven_model.py:46,61` |
-| §3.2 blocked 恒派生 / 缺席非 false | `dp_driven_model.py:272,306,318` | `test_dp_driven_model.py:72,91,100`；`test_dp_driven_carrier.py:86`（sqlite 不落 blocked 列） |
-| §3.2.1 external_hold 正交 | `dp_driven_model.py:291,353` | `test_dp_driven_model.py:122,132` |
-| §3.3 task 投影 | `dp_driven_model.py:362` `task_view` | `test_dp_driven_model.py:46,152` |
-| §3.4 ticket 单归属 / finding 多归属 | `dp_driven_model.py:248,194` | `test_dp_driven_model.py:186,202` |
-| §3.5 finding 处置 = 标态 + 全归属摘除 | `dp_driven_model.py:211` `dispose_finding` | `test_dp_driven_model.py:217,229` |
-| §3.6 F1 全局内层图 / F2 外层商图 | `dp_driven_carrier.py:105` · `dp_driven_model.py:334` `plan_is_blocked` | `test_dp_driven_model.py:152,163,174` |
-| §5.1 完成判据 | `dp_driven_model.py:395` `is_complete` | `test_dp_driven_model.py:279,288` |
+| §2 五实体 + 索引/归属 | `dp_driven_model.py:121,186,246` `add_task/add_finding/add_ticket` | `test_dp_driven_carrier.py:54` |
+| §2 pool（派生视图，不存储） | `dp_driven_model.py:400` `pool` | `test_dp_driven_model.py:248` |
+| §3.1 状态单一源（task 不落库） | `dp_driven_model.py:121,144,381` | `test_dp_driven_model.py:46,61` |
+| §3.2 blocked 恒派生 / 缺席非 false | `dp_driven_model.py:291,325,337` | `test_dp_driven_model.py:72,91,100`；`test_dp_driven_carrier.py:86`（sqlite 不落 blocked 列） |
+| §3.2.1 external_hold 正交 | `dp_driven_model.py:310,372` | `test_dp_driven_model.py:122,132` |
+| §3.3 task 投影 | `dp_driven_model.py:381` `task_view` | `test_dp_driven_model.py:46,152` |
+| §3.4 ticket 单归属 / finding 多归属 | `dp_driven_model.py:267,208` | `test_dp_driven_model.py:186,202` |
+| §3.5 finding 处置 = 标态 + 全归属摘除 | `dp_driven_model.py:225` `dispose_finding` | `test_dp_driven_model.py:217,229` |
+| §3.6 F1 全局内层图 / F2 外层商图 | `dp_driven_carrier.py:107` · `dp_driven_model.py:353` `plan_is_blocked` | `test_dp_driven_model.py:152,163,174` |
+| §5.1 完成判据 | `dp_driven_model.py:415` `is_complete` | `test_dp_driven_model.py:279,288` |
 | §5.3 sqlite 仅过程态、不被长期文档反向引用 | `dp_driven_carrier.py` 模块文档 + SKILL.md §Placement & closure discipline | — 属纪律性约束，非可失败测试（治理侧由 `check-docs-dangling-refs` + ontology `UNMAPPED_PAGE` 捕获） |
-| §7 Q1(a) `derived_from_finding` 物化列 | `dp_driven_carrier.py:92` | `test_dp_driven_carrier.py:66` |
+| §7 Q1(a) `derived_from_finding` 物化列 | `dp_driven_carrier.py:94` | `test_dp_driven_carrier.py:66` |
 | §4.0 init（destination → carrier） | `dp_driven_cli.py:cmd_init` · `dp_driven_model.py:94` | `test_dp_driven_cli.py:39` |
-| §4.4 两层 claim（claim 表 + API） | `dp_driven_carrier.py:113` · `dp_driven_model.py:403,479,505` `claim/release/list_claims` | `test_dp_driven_claim.py:23`；`test_dp_driven_carrier.py:111` |
-| §4.4 claim 门（status 改写受控）+ lock-free（dispose / 热插 / blocks 不受门） | `dp_driven_model.py:741` `_require_claim_free_or_mine` · **Phase-4d**：门收到的是调用方时钟 `dp_driven_cli.py:cmd_task_status/cmd_ticket_status`（经 `_epoch`） | `test_dp_driven_claim.py:92,116,137`；`test_dp_driven_wiring.py:58`（StatusGate：过期放行 + 未过期仍挡，成对防伪） |
+| §4.4 两层 claim（claim 表 + API） | `dp_driven_carrier.py:115` · `dp_driven_model.py:423,499,525` `claim/release/list_claims` | `test_dp_driven_claim.py:23`；`test_dp_driven_carrier.py:111` |
+| §4.4 claim 门（status 改写受控）+ lock-free（dispose / 热插 / blocks 不受门） | `dp_driven_model.py:777` `_require_claim_free_or_mine` · **Phase-4d**：门收到的是调用方时钟 `dp_driven_cli.py:cmd_task_status/cmd_ticket_status`（经 `_epoch`） | `test_dp_driven_claim.py:92,116,137`；`test_dp_driven_wiring.py:58`（StatusGate：过期放行 + 未过期仍挡，成对防伪） |
 | §4.4 carrier 单写者原子性 | `dp_driven_lock.py:acquire` | `test_dp_driven_lock.py:45`（跨进程互斥） |
-| §4.4 claim TTL（heartbeat/lease，expired 派生不存储） | `dp_driven_carrier.py:113` `last_seen_at/lease_seconds` 列 · `dp_driven_model.py:403,449,498,505,741` `claim/renew/claim_owner/list_claims/_require_claim_free_or_mine`（epoch 注入）· `_is_expired` 派生 · **Phase-4d**：CLI 把时钟接到 `claim/renew/claims list/task status/ticket status/orchestrate/viz` | `test_dp_driven_ttl.py`；`test_dp_driven_cli.py`（`ClaimTtlCli`，`--now` 端到端）；`test_dp_driven_wiring.py:58,108` |
-| §4.5 结算轮（收纳 pool + blocks 拓扑序 + plan-claim 退化） | `dp_driven_model.py:516,762` `settlement_run` + `_topo_order_pool` | `test_dp_driven_settlement.py:24,77`；`test_dp_driven_claim.py:174` |
-| §5.2 两段式收摊（快照→治理门→删） | `dp_driven_model.py:540,611,631` `closeout_export_summary / _verify_governed / _delete_carrier` · **Phase-4d**：step-2 marker 随 carrier 一并清除（`dp_driven_cli.py:cmd_closeout_delete`，顺序门通过后才可达） | `test_dp_driven_closeout.py:23,78,129`；`test_dp_driven_cli.py:114`；`test_dp_driven_wiring.py:217`（CloseoutMarker：自定义 marker 路径 + 门失败时三者全存活） |
-| §3.6 F3 / §4.2 编排 optimizer（种子-扩展贪心，4 因子内聚分） | `dp_driven_optimize.py:202,276` `suggest/execute` · `:113` `score_subset` · 只读输入 `dp_driven_model.py:826` `in_flight_plans` · **Phase-4d**：`execute:276` 造的 plan-claim 带真实租约（`epoch/lease_seconds` 透传） · **W5 收口**：`settle` 步**委派** `dp_driven_model.py:516` `settlement_run`——claim 行、拓扑序、live pool 权威只有一处实现（optimize 内已无 `data["claims"]` 写入、`_fallback_now` 已删） | `test_dp_driven_optimize.py:31,71,121`；`test_dp_driven_orchestrate.py:36,51,90`；`test_dp_driven_wiring.py:108`（OrchestrateLease：可续租 + `--no-lease`）；`test_dp_driven_wiring.py:288`（SettleDelegation：等价不变式 + 两入口状态逐字段相同 + live-pool 权威 + 空池不造空 plan + 源码级无第二实现） |
-| §3.5 形态②③ / §7 Q1 溯源列（finding→finding / finding→task） | `dp_driven_carrier.py:78,63` `derived_from_finding` 列 · `dp_driven_model.py:179,121` `add_finding/add_task(derived_from=)` · `_relations` `dp_driven_optimize.py:64` | `test_dp_driven_derivation.py`；`test_dp_driven_model.py`（validate E_REF_MISSING 复用） |
-| §6 可视化 R1-R6（Mermaid 后端，只读+确定） | `dp_driven_viz.py:109,219` `render/render_to_file` · 消费 model 只读 API（`pool/node_view/task_view/claim_owner/_plan_inner_nodes/in_flight_plans`） · **Phase-4d**：二者收 `epoch`，`viz --now` 对 `.mmd` 同样生效（R5 过期边框不再只在 HTML 里正确） | `test_dp_driven_viz.py:32,69,125,170,211`；`test_dp_driven_viz_cli.py:14`；`test_dp_driven_wiring.py:176`（VizClock） |
-| §6 R7 交互式 HTML 卡片（Phase-4b，内嵌同一 Mermaid 文本 + 节点 IR 快照，零回写） | `dp_driven_viz.py:320,354` `build_node_ir/default_html_path` · `dp_driven_viz_html.py:229,312` `render_html/render_html_to_file`（含 issue #320 v11 data-id 回填 + §6 R7 pan/zoom chrome：缩放 `−/100%/+` 与手型平移，运行时 `translate/scale` 施加 `#canvas`、不烘焙进 HTML） · CLI `viz --format html`（`dp_driven_cli.py:cmd_viz`，`--assets cdn\|inline --js-path --now`） · **Phase-4d**：内嵌图体改用同一 `epoch`（`render(model, epoch=now)`），消除「边框 inflight / 卡片 expired」的文件内自相矛盾 | `test_dp_driven_viz_html.py:57,114,230`（id 对齐 `:58` · 过期透明 `:89` · 只读 `:121` · 转义 `:159` · v11 回填结构锁 `:199,206` · pan/zoom chrome 锁 `:214,223` · CLI `:245,256,261,266`）；`test_dp_driven_wiring.py:176` |
+| §4.4 claim TTL（heartbeat/lease，expired 派生不存储） | `dp_driven_carrier.py:115` `last_seen_at/lease_seconds` 列 · `dp_driven_model.py:423,469,518,525,777` `claim/renew/claim_owner/list_claims/_require_claim_free_or_mine`（epoch 注入）· `_is_expired` 派生 · **Phase-4d**：CLI 把时钟接到 `claim/renew/claims list/task status/ticket status/orchestrate/viz` | `test_dp_driven_ttl.py`；`test_dp_driven_cli.py`（`ClaimTtlCli`，`--now` 端到端）；`test_dp_driven_wiring.py:58,108` |
+| §4.5 结算轮（收纳 pool + blocks 拓扑序 + plan-claim 退化） | `dp_driven_model.py:536,798` `settlement_run` + `_topo_order_pool` | `test_dp_driven_settlement.py:24,77`；`test_dp_driven_claim.py:174` |
+| §5.2 两段式收摊（快照→治理门→删） | `dp_driven_model.py:560,641,661` `closeout_export_summary / _verify_governed / _delete_carrier` · **Phase-4d**：step-2 marker 随 carrier 一并清除（`dp_driven_cli.py:cmd_closeout_delete`，顺序门通过后才可达） | `test_dp_driven_closeout.py:23,78,129`；`test_dp_driven_cli.py:114`；`test_dp_driven_wiring.py:217`（CloseoutMarker：自定义 marker 路径 + 门失败时三者全存活） |
+| §3.6 F3 / §4.2 编排 optimizer（种子-扩展贪心，4 因子内聚分） | `dp_driven_optimize.py:202,276` `suggest/execute` · `:113` `score_subset` · 只读输入 `dp_driven_model.py:862` `in_flight_plans` · **Phase-4d**：`execute:276` 造的 plan-claim 带真实租约（`epoch/lease_seconds` 透传） · **W5 收口**：`settle` 步**委派** `dp_driven_model.py:536` `settlement_run`——claim 行、拓扑序、live pool 权威只有一处实现（optimize 内已无 `data["claims"]` 写入、`_fallback_now` 已删） | `test_dp_driven_optimize.py:31,71,121`；`test_dp_driven_orchestrate.py:36,51,90`；`test_dp_driven_wiring.py:108`（OrchestrateLease：可续租 + `--no-lease`）；`test_dp_driven_wiring.py:288`（SettleDelegation：等价不变式 + 两入口状态逐字段相同 + live-pool 权威 + 空池不造空 plan + 源码级无第二实现） |
+| §3.5 形态②③ / §7 Q1 溯源列（finding→finding / finding→task） | `dp_driven_carrier.py:79,64` `derived_from_finding` 列 · `dp_driven_model.py:186,121` `add_finding/add_task(derived_from=)` · `_relations` `dp_driven_optimize.py:64` | `test_dp_driven_derivation.py`；`test_dp_driven_model.py`（validate E_REF_MISSING 复用） |
+| §6 可视化 R1-R6（Mermaid 后端，只读+确定） | `dp_driven_viz.py:116,243` `render/render_to_file` · 消费 model 只读 API（`pool/node_view/task_view/claim_owner/_plan_inner_nodes/in_flight_plans`） · **Phase-4d**：二者收 `epoch`，`viz --now` 对 `.mmd` 同样生效（R5 过期边框不再只在 HTML 里正确） | `test_dp_driven_viz.py:32,69,125,170,211`；`test_dp_driven_viz_cli.py:14`；`test_dp_driven_wiring.py:176`（VizClock） |
+| §6 R7 交互式 HTML 卡片（Phase-4b，内嵌同一 Mermaid 文本 + 节点 IR 快照，零回写） | `dp_driven_viz.py:345,378` `build_node_ir/default_html_path` · `dp_driven_viz_html.py:230,313` `render_html/render_html_to_file`（含 issue #320 v11 data-id 回填 + §6 R7 pan/zoom chrome：缩放 `−/100%/+` 与手型平移，运行时 `translate/scale` 施加 `#canvas`、不烘焙进 HTML） · CLI `viz --format html`（`dp_driven_cli.py:cmd_viz`，`--assets cdn\|inline --js-path --now`） · **Phase-4d**：内嵌图体改用同一 `epoch`（`render(model, epoch=now)`），消除「边框 inflight / 卡片 expired」的文件内自相矛盾 | `test_dp_driven_viz_html.py:57,114,230`（id 对齐 `:58` · 过期透明 `:89` · 只读 `:121` · 转义 `:159` · v11 回填结构锁 `:199,206` · pan/zoom chrome 锁 `:214,223` · CLI `:245,256,261,266`）；`test_dp_driven_wiring.py:176` |
 
-| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:48,79,105,200,271` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:133` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
+| §9 metric 采集（5 指标可重复测量方法；sidecar 事件日志，日志≠状态） | `dp_driven_metrics.py:48,79,105,200,274` `EVENT_TYPES/append_event/read_events/report/render_report_md` · `:133` `reflow_check`（§9-4 双记账等价式） · CLI `metrics record/annotate/report/reflow-check`（`dp_driven_cli.py:cmd_metrics_*`；写命令在锁内自动落事件，preview 不落） · **W5/D6**：经 optimizer 触发的结算轮同样落 `settlement` 事件（§9-5 分子不再依赖入口） | `test_dp_driven_metrics.py:53,111,178,224`（日志对状态惰性 `:84` · 分母诚实 `:125` · 审计可证伪 `:187` · 收摊清日志 `:322`）；`test_dp_driven_wiring.py:288`（两条成对：settle ⇒ settlement:1，new_plan ⇒ settlement:0） |
 
 **仍未升级（校准类，待 Project B 实跑 / `[未决]`）**：§9 **阈值校准本身**——token / 轮次依 §9 明令不设先验（`threshold: null`），
 命中率 / 正确率 / 结算率保留 §9 初估目标并标 `calibrated: false`；optimizer 权重与 claim 租约默认值同理。
@@ -533,7 +533,7 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
    + `dp_driven-optimizer.md` + 2 个新测试文件（累计 105 测试）；落地 §3.6 F3 / §4.2。
   `suggest` 纯只读、从不落库（§3.1 建议≠状态，`test_suggest_is_pure_readonly` 锁死）。
 - **Phase-3b**：`finding` / `task` 表各加 `derived_from_finding` 单父列（镜像 Q1(a)，
-  `dp_driven_carrier.py:78,63`）+ `add_finding/add_task` 新增 `derived_from_finding=` 参 +
+  `dp_driven_carrier.py:79,64`）+ `add_finding/add_task` 新增 `derived_from_finding=` 参 +
   `validate` 溯源悬空检查 + closeout 快照新增「Finding derivation」节 + optimizer `_relations`
   纳入 finding→finding / finding→task 邻接（向后安全）+ CLI `--derived-from-finding` +
   `test_dp_driven_derivation.py`（累计 117 测试）；落地 §3.5 形态②③ / §7 Q1 扩展。
@@ -542,7 +542,7 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
   R4 orphan 子图 / R5 claim inflight·paused·settlement / R6 共享 finding 各区各画 + `⟲` 角标 + 无
   跨区重叠连线）+ CLI `viz` + `dp_driven-viz.md` + `test_dp_driven_viz.py` / `test_dp_driven_viz_cli.py`
   （累计 140 测试）；落地 §6 R1-R6。
-- **Phase-4a（PR #312）**：`claim` 表加 `last_seen_at`(epoch) + `lease_seconds`（`dp_driven_carrier.py:113`）
+- **Phase-4a（PR #312）**：`claim` 表加 `last_seen_at`(epoch) + `lease_seconds`（`dp_driven_carrier.py:115`）
   两列实现 §4.4 **claim TTL / heartbeat 租约**——`expired` 是**读时派生**（`_is_expired`，绝不存储，
   沿用 §3.1/§3.2 反漂移纪律）、**过期判定从不读时钟**（`epoch` 由调用方注入，只有 CLI 取
   `time.time()`；model 的 `_now()` 仍写时间戳文本，Phase-4d-fix 已把这一作用域写进 SKILL.md 与

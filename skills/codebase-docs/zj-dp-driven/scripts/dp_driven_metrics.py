@@ -263,6 +263,9 @@ def report(model: DpDriven, events: list[dict], *, audit: bool = True) -> dict:
             "destination": model.data["meta"].get("destination", ""),
             "tasks": len(model.data["tasks"]), "tickets": len(model.data["tickets"]),
             "findings": len(model.data["findings"]), "edges": len(model.data["edges"]),
+            # §3.5 双型：常驻护栏与待处置观察分列，待处置观察 = findings - guardrail_findings
+            "guardrail_findings": sum(1 for f in model.data["findings"].values()
+                                      if f.get("kind") == DpDriven.FINDING_GUARDRAIL),
             "is_complete": model.is_complete(),
         },
     }
@@ -274,6 +277,8 @@ def render_report_md(model: DpDriven, rep: dict) -> str:
     lines = ["# Metrics report (§9)", ""]
     lines.append(f"- destination: {g['destination']}")
     lines.append(f"- is_complete: {g['is_complete']}")
+    _gr = g.get("guardrail_findings", 0)
+    lines.append(f"- findings: total {g['findings']} | guardrail(常驻) {_gr} | pending-observation {g['findings'] - _gr}")
     lines.append(f"- events: {ev['total']} 行 @ {ev['path']}")
     lines.append(f"- calibration: **{rep['calibration']['state']}** — {rep['calibration']['note']}")
     lines.append("")

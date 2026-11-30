@@ -176,17 +176,31 @@ class DpDriven:
 
     # ── finding (§2, §3.4, §3.5) ──────────────────────────
 
+    # §3.5 发现分两型：observation 走 memo 路径（处置一次→摘除→不重跑）；guardrail 是贯穿全
+    # run 的常驻护栏，生命周期相反（不入 pool、不被 settlement 吸收、仅显式 force 退役、
+    # 不得作 blocks 前驱）。常量置于 finding 段头，使上方 add_task/dispose 等锚点不被推移。
+    FINDING_OBSERVATION = "observation"
+    FINDING_GUARDRAIL = "guardrail"
+    FINDING_KINDS = (FINDING_OBSERVATION, FINDING_GUARDRAIL)
+
     def add_finding(self, md_path: str | None = None, external_hold: str | None = None,
                     now: str | None = None,
-                    derived_from_finding: int | None = None) -> int:
+                    derived_from_finding: int | None = None,
+                    kind: str = FINDING_OBSERVATION) -> int:
         """Create a finding. `derived_from_finding` records §3.5 form-② origin — a new
-        finding split out of a parent finding's disposition (NULL = a root observation)."""
+        finding split out of a parent finding's disposition (NULL = a root observation).
+        `kind` (§3.5 双型) = observation (default, memoized subproblem) | guardrail
+        (standing boundary fact, opposite lifecycle)."""
         if derived_from_finding is not None:
             self._require_finding(derived_from_finding)   # source must already exist
+        if kind not in self.FINDING_KINDS:
+            raise DpDrivenError("E_INVALID_FINDING_KIND",
+                                f"finding kind 必须 ∈ {list(self.FINDING_KINDS)}，收到 {kind!r}")
         fid = _next_id(self.data["findings"])
         self.data["findings"][str(fid)] = {
             "id": fid, "status": S_OPEN, "md_path": md_path,
             "external_hold": external_hold, "derived_from_finding": derived_from_finding,
+            "kind": kind,
             "created_at": now or _now(), "completed_at": None,
         }
         return fid
@@ -208,12 +222,17 @@ class DpDriven:
     def find_memberships(self, finding_id: int) -> list[int]:
         return [m["task_id"] for m in self.data["memberships"] if m["finding_id"] == finding_id]
 
-    def dispose_finding(self, finding_id: int, to: str = S_DONE, now: str | None = None) -> None:
+    def dispose_finding(self, finding_id: int, to: str = S_DONE, now: str | None = None,
+                        *, force: bool = False) -> None:
         """§3.5 memo step 3: 处置一次 = 标态 + **从所有归属它的 plan 中摘除**，之后只读复用。
         Downstream分派 (tickets / new findings / new tasks / scoped 细节) is orchestration
         (later phase) — this method only finalizes the node and clears its memberships so
-        the finding is never re-processed. 已放弃 也走同一路径（形态⑤）。"""
+        the finding is never re-processed. 已放弃 也走同一路径（形态⑤）。
+        §3.5 双型：对 guardrail 型**默认拒绝**（护栏常驻不自动摘除），须显式 `force=True` 才退役。"""
         f = self._require_finding(finding_id)
+        if f.get("kind") == self.FINDING_GUARDRAIL and not force:
+            raise DpDrivenError("E_GUARDRAIL_NOT_DISPOSABLE",
+                                "护栏型 finding 仅可显式 force 退役（§3.5 双型，常驻不自动摘除）")
         if to == S_BLOCKED:
             raise DpDrivenError("E_INVALID_STATUS", "finding 处置目标态不能是 被阻塞（派生态）")
         if to not in TERMINAL_STATUSES:
@@ -387,7 +406,8 @@ class DpDriven:
                 out.append({"kind": KIND_TICKET, "id": t["id"]})
         membered = {m["finding_id"] for m in self.data["memberships"]}
         for f in self.data["findings"].values():
-            if f["status"] == S_OPEN and f["id"] not in membered:
+            # §3.5 双型：guardrail 是常驻护栏、非待收纳工作项 → 不入 pool（settlement 因此也不吸收）
+            if f["status"] == S_OPEN and f["id"] not in membered and f.get("kind") != self.FINDING_GUARDRAIL:
                 out.append({"kind": KIND_FINDING, "id": f["id"]})
         out.sort(key=lambda x: (x["kind"], x["id"]))
         return out
@@ -604,6 +624,16 @@ class DpDriven:
         for src, kind, tid in sorted(derived_rows, key=lambda r: (r[0], r[1], r[2])):
             lines.append(f"| {src} | {kind} | {tid} |")
         lines.append("")
+        # §3.5 双型：护栏型内容是天然持久的决策，须随 closeout 提升为 durable 记录（ADR/架构页），
+        # 而非随 carrier 删除——这一节把"carrier 内常驻、收口时毕业"落成可被治理者消费的清单。
+        lines.append("## Guardrail findings / 护栏型发现 (§3.5 — promote to durable decision record)")
+        lines.append("")
+        lines.append("| finding_id | status | md_path |")
+        lines.append("| --- | --- | --- |")
+        for f in sorted(self.data["findings"].values(), key=lambda x: x["id"]):
+            if f.get("kind") == self.FINDING_GUARDRAIL:
+                lines.append(f"| {f['id']} | {f['status']} | {f.get('md_path') or '-'} |")
+        lines.append("")
         with open(out_path, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines))
         return out_path
@@ -696,6 +726,12 @@ class DpDriven:
         for e in self.data["edges"]:
             if e["type"] not in EDGE_TYPES:
                 errs.append(f"E_INVALID_EDGE_TYPE: edge {e['id']}.type={e['type']!r} 不支持")
+            # §3.5 双型：guardrail 永不 `已完成`，作 blocks 前驱会造成下游永久阻塞 → 一致性违例
+            if e["type"] == EDGE_BLOCKS and e["from_kind"] == KIND_FINDING:
+                _frow = self.data["findings"].get(str(e["from_id"]))
+                if _frow is not None and _frow.get("kind") == self.FINDING_GUARDRAIL:
+                    errs.append(f"E_GUARDRAIL_NOT_PREREQ: 护栏型 finding {e['from_id']} "
+                                f"不得作 edge {e['id']} 的 blocks 前驱（§3.5，永不完成）")
             for kind, nid in ((e["from_kind"], e["from_id"]), (e["to_kind"], e["to_id"])):
                 try:
                     self._resolve(kind, nid)

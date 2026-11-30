@@ -2,7 +2,7 @@
 
 The two-stage teardown that turns a completed DP run into durable docs + a deleted carrier.
 Design baseline: `zj-dp-driven-skill-design.md` §5.2, §5.3. Implementation:
-`dp_driven_model.py:540` `closeout_export_summary`, `:611` `closeout_verify_governed`,
+`dp_driven_model.py:560` `closeout_export_summary`, `:611` `closeout_verify_governed`,
 `:631` `closeout_delete_carrier`. CLI: `closeout summary / check / delete`.
 
 ## Why two stages (order is load-bearing)
@@ -96,7 +96,7 @@ metrics case above (the exported `metrics.md` must survive). If the sequence gat
 ## What `closeout_export_summary` writes
 
 A deterministic markdown snapshot (byte-identical on replay — `test_..._byte_equal`) containing
-five sections, each a table:
+six sections, each a table:
 
 1. **Tasks** — id / name / derived `task_view` status / completed_at (so the terminal projection
    survives the carrier's deletion).
@@ -107,6 +107,11 @@ five sections, each a table:
 4. **Ticket materialization (§7 Q1 + §2 ref/parent)** — ticket → `ref` / `derived_from_finding` /
    `parent_id` / owning plan / status.
 5. **Finding derivation (§3.5 形态②③)** — source finding → derived finding / derived task.
+6. **Guardrail findings (§3.5 双型)** — `kind=guardrail` findings with their status + `md_path`,
+   flagged **promote to durable decision record** (ADR / architecture page). A guardrail is content
+   that outlives the run by definition, so the snapshot hands it to the governance pass rather than
+   letting it vanish with the carrier (§5.3 "只有 md durable"); the governance reader treats these
+   rows as promotion candidates, not process residue.
 
 The §9 numbers are **not** inside this snapshot: `metrics report --out metrics.md` emits them
 as a sibling file (Phase-4c decision 5), so the summary's §10 anchors stay put and each report
