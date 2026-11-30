@@ -356,5 +356,81 @@ class MetricsCloseout(unittest.TestCase):
         self.assertTrue(os.path.exists(met.default_events_path(db)))   # gate holds: nothing deleted
 
 
+class EventCoverageB6(unittest.TestCase):
+    """#327 P2 / B-6: ticket→terminal and claim/release join the sidecar so the event log
+    covers the work body (not just finding/orchestration), giving §9 a ticket-dimension
+    denominator — while §11 (log ≠ state) still holds for the new types."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.db = str(Path(self.tmp.name) / "dp_driven.sqlite")
+        self.assertEqual(cli("init", self.db, "--destination", "登录改造").returncode, 0)
+        self.assertEqual(cli("task", "add", self.db, "--name", "起点").returncode, 0)
+        self.assertEqual(cli("ticket", "add", self.db, "--task", "0").returncode, 0)
+        self.evp = met.default_events_path(self.db)
+
+    def _types(self):
+        if not os.path.exists(self.evp):
+            return []
+        return [json.loads(l)["type"] for l in open(self.evp, encoding="utf-8")]
+
+    def test_ticket_terminal_logged(self):
+        self.assertEqual(cli("ticket", "status", self.db, "0", "--set", "已完成").returncode, 0)
+        self.assertEqual(self._types().count("ticket_terminal"), 1)
+        line = [json.loads(l) for l in open(self.evp, encoding="utf-8")][-1]
+        self.assertEqual(line["kind"], "ticket")
+        self.assertEqual(line["payload"], {"status": "已完成"})
+
+    def test_nonterminal_ticket_status_writes_no_event(self):
+        self.assertEqual(cli("ticket", "status", self.db, "0", "--set", "未完成").returncode, 0)
+        self.assertNotIn("ticket_terminal", self._types())
+
+    def test_claim_and_release_logged(self):
+        self.assertEqual(cli("claim", self.db, "plan", "0", "--agent", "alice").returncode, 0)
+        self.assertEqual(cli("release", self.db, "plan", "0", "--agent", "alice").returncode, 0)
+        types = self._types()
+        self.assertEqual(types.count("claim"), 1)
+        self.assertEqual(types.count("release"), 1)
+        cl = [json.loads(l) for l in open(self.evp, encoding="utf-8") if '"claim"' in l][0]
+        self.assertIs(cl["payload"]["newly_acquired"], True)
+
+    def test_repeat_claim_still_logged(self):
+        # cadence fidelity: an idempotent re-claim is still an observed action
+        self.assertEqual(cli("claim", self.db, "plan", "0", "--agent", "alice").returncode, 0)
+        self.assertEqual(cli("claim", self.db, "plan", "0", "--agent", "alice").returncode, 0)
+        self.assertEqual(self._types().count("claim"), 2)
+
+    def test_report_exposes_ticket_denominator(self):
+        cli("ticket", "status", self.db, "0", "--set", "已完成")
+        cli("metrics", "record", self.db, "--type", "token", "--value", "1200", "--agent", "a")
+        rep = json.loads(cli("metrics", "report", self.db, "--no-audit").stdout)
+        self.assertEqual(rep["events"]["by_type"]["ticket_terminal"], 1)
+        t = rep["metrics"]["token_per_effort"]
+        self.assertEqual(t["effort"], 1)
+        self.assertAlmostEqual(t["per_effort"], 1200.0)
+        self.assertEqual(t["value"], 1200.0)              # unchanged: value stays Σ tokens
+
+    def test_effort_zero_tickets_is_none_not_zero(self):
+        # no ticket_terminal → per_effort None (never a masquerading 0), effort 0
+        cli("metrics", "record", self.db, "--type", "token", "--value", "500", "--agent", "a")
+        rep = json.loads(cli("metrics", "report", self.db, "--no-audit").stdout)
+        t = rep["metrics"]["token_per_effort"]
+        self.assertEqual(t["effort"], 0)
+        self.assertIsNone(t["per_effort"])
+
+    def test_new_events_inert_to_state(self):
+        import dp_driven_viz
+        import dp_driven_optimize
+        db, m = seeded_db()
+        r0 = dp_driven_viz.render(m)
+        s0 = json.dumps([[st.action for st in dp_driven_optimize.suggest(m)]])
+        met.append_event(db, "ticket_terminal", kind="ticket", ref_id=0, payload={"status": "已完成"})
+        met.append_event(db, "claim", kind="plan", ref_id=0, payload={"newly_acquired": True})
+        met.append_event(db, "release", kind="plan", ref_id=0, payload={"released": True})
+        self.assertEqual(dp_driven_viz.render(m), r0)      # §11: log append never changes the graph
+        self.assertEqual(json.dumps([[st.action for st in dp_driven_optimize.suggest(m)]]), s0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
