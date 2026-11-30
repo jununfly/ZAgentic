@@ -6,8 +6,9 @@ state).
 
 **This phase delivers the measurement methods, not the baselines.** §9's exit condition has
 two halves: "5 metrics each have a repeatable measurement method" + "first real-run data
-lands". Only the first is in scope for Phase-4c — the second needs Project B's first real
-destination. Every threshold here is therefore reported as `calibrated: false`.
+lands". Only the first is in scope for Phase-4c; the second is not code at all — it arrives
+via the §9.1 intake/rollup channel and Human ratification (see `dp_driven-calibration.md`),
+so every threshold here is reported as `calibrated: false` until then.
 
 ## Why a sidecar log at all (decision 1 = A)
 

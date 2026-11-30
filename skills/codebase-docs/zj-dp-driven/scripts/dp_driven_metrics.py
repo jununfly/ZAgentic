@@ -54,7 +54,7 @@ EVENT_TYPES = ("orchestrate", "settlement", "plan_terminal", "reassign", "member
 
 VERDICTS = ("kept", "split", "regrouped")
 
-# §9 表初估目标；`calibrated` 恒 False，直到 Project B 首份实跑数据落地。
+# §9 表初估目标；`calibrated` 恒 False，直到 Human 经 §9.1 intake/rollup 批准 ratified 值（calibration 页）。
 _SEED_TARGETS = {
     "token_per_effort": {"threshold": None, "direction": None},      # §9 [未决]：不设先验
     "orchestration_rounds": {"threshold": None, "direction": None},  # §9 [未决]：不设先验

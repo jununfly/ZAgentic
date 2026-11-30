@@ -208,5 +208,6 @@ closeout 快照新增「Finding derivation」节。
 
 Claim **TTL / heartbeat** (§4.4 释放条件包含超时, §8 `[未决]`) — releases remain explicit
 (`release --force` is the Human-privilege escape). Visualization (§6). Metrics collection (§9) and
-optimizer weight calibration against §9 内聚命中率 ≥ 80% — both need Project B first real-run data.
-These land in Phase 3c+. (Optimizer + scorer §3.6 F3/§4.2 and provenance §7 landed in 3a/3b.)
+optimizer weight calibration against §9 内聚命中率 ≥ 80% — both needed field data at the time
+(Phase-3b memo; both have since landed in the Phase-4 series, and calibration now flows through
+§9.1's rollup intake rather than any named project). (Optimizer + scorer §3.6 F3/§4.2 and provenance §7 landed in 3a/3b.)
