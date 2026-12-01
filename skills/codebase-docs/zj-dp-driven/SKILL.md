@@ -93,7 +93,14 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
    *text*, but no decision ever derives from it.) The CLI owns the clock and wires it into every
    lease-aware path: `claim`, `renew`, `claims list`, both `status` writers, `orchestrate
    --execute` and `viz` — so an expired claim is inert on the real write path, not only in the
-   library. `renew` is the heartbeat; `--no-lease` pins a claim (never expires).
+    library. `renew` is the heartbeat; `--no-lease` pins a claim (never expires). **Container claim**
+    (#347①, opt-in `--covers`): a live `ticket` claim flagged `covers` reserves its `parent_id`
+    descendants for the holder, so a fan-out owner avoids per-fragment claim/renew — `container_owner(ticket_id, epoch)`
+    derives coverage **at read time** (no stored coverage field, same §3.1/§3.2 anti-drift as `expired`);
+    a child with its own live claim is never preempted, and an expired container releases coverage. This
+    couples ticket→ticket **inside** the ticket layer only (a plan claim's `covers` is a no-op), so §4.4
+    两层 claim 独立 holds. `release` reports an explicit `reason ∈ {released, no_claim, not_owner}`
+    (#347②, read-only `claim_release_reason`) while its `bool` return + `E_CLAIM_NOT_OWNER` stay unchanged.
 8. **Settlement round (§4.5).** A special plan absorbs the whole pool, `SETTLEMENT_AGENT` sentinel
    bypasses its plan-claim gate so any agent may claim tickets inside it. One implementation only:
    `settlement_run` — the `settlement run` command and the optimizer's `settle` step are two entry

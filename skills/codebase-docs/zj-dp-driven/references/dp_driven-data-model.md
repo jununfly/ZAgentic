@@ -170,6 +170,7 @@ Phase-2 adds (claims / settlement / closeout):
 | `claimed_at` | TEXT | timestamp |
 | `last_seen_at` | INTEGER\|NULL | Phase-4a: epoch seconds, refreshed by `claim`/`renew` (lease clock) |
 | `lease_seconds` | INTEGER\|NULL | Phase-4a: lease length; `NULL` = never expires (`--no-lease`) |
+| `covers` | INTEGER (0/1) | #347①: opt-in **container claim** flag — a live `ticket` claim with `covers=1` reserves its `parent_id` descendants for the holder (plan-level `covers` is a no-op) |
 
 PK `(kind, ref_id)` → a plan or ticket has at most one holder. `validate` checks ref
 existence, duplicate rows, and lease sanity (`E_CLAIM_REF_MISSING` / `E_CLAIM_KIND` /
@@ -191,6 +192,12 @@ live claim holder keeps ownership by calling `renew` (heartbeat).
 - `set_plan_status(task_id, status, agent=None)` — if `agent` given, must hold (or nobody
   holds) the plan claim; the settlement sentinel bypasses the gate (§4.5). `agent=None` = Human direct.
 - `set_ticket_status(ticket_id, status, agent=None)` — same, ticket-level.
+- **Container coverage (#347①):** a free child ticket (`ticket_id` has no own claim) is still
+  reserved when a `parent_id` ancestor holds a **live, unexpired** `ticket` claim with `covers=1`
+  — `container_owner(ticket_id, epoch)` derives the nearest such ancestor holder (read-time, no
+  stored coverage field). A child with its own live claim is **never** preempted (the gate checks
+  the child's own claim first). This is a **within-ticket-layer** relation: `container_owner`
+  consumes only `CLAIM_TICKET` ancestors, never a plan claim → §4.4 两层 claim 独立 holds.
 - **Lock-free (never claim-checked):** `dispose_finding` (§3.5), `assign_ticket` (§4.3 hotplug),
   `add_blocks` / `add_finding_membership` (§3.4). A finding is a global node; adding/hot-plugging
   items into a plan is not "re-optimizing its structure".

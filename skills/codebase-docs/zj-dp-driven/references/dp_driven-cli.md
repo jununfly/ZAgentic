@@ -34,9 +34,9 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `pool DB` | §2 available pool | `:408` `pool` |
 | `validate DB` | §3 invariants | `:695` `validate` |
 | `complete-check DB` | §5.1 完成判据 | `:423` `is_complete` |
-| `claim DB {plan\|ticket} <id> --agent A [--lease-seconds S \| --no-lease] [--now EPOCH]` | §4.4 + §4.4 TTL | `:431` `claim` |
+| `claim DB {plan\|ticket} <id> --agent A [--lease-seconds S \| --no-lease] [--covers] [--now EPOCH]` | §4.4 + §4.4 TTL；`--covers` = 容器 claim（#347①：ticket 层 live 租约沿 parent_id 覆盖无自身 claim 的子票，plan 层 no-op） | `:431` `claim` |
 | `renew DB {plan\|ticket} <id> --agent A [--now EPOCH]` | §4.4 heartbeat 续租 | `:477` `renew` |
-| `release DB {plan\|ticket} <id> [--agent A \| --force]` | §4.4 / §4.1 抢占 | `:507` `release` |
+| `release DB {plan\|ticket} <id> [--agent A \| --force]` | §4.4 / §4.1 抢占；输出带判别码 `reason ∈ {released, no_claim, not_owner}`（`#347②`，**不改 `released` bool 语义**） | `:507` `release` · 只读判别 `:915` `claim_release_reason` |
 | `claims list DB [--now EPOCH]` | §4.4 观测（含派生 `expired`） | `:533` `list_claims` |
 | `settlement run DB [--name TEXT]` | §4.5（结算轮的**唯一**实现入口） | `:544` `settlement_run` |
 | `suggest DB [--threshold F] [--max-size N]` | §3.6 F3 / §4.2 (read-only) | `dp_driven_optimize.py:suggest` |

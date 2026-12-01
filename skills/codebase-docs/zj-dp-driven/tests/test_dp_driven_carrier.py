@@ -109,19 +109,20 @@ class CarrierRoundTrip(unittest.TestCase):
         self.assertEqual(DpDriven.open(self.db).validate(), [])
 
     def test_claim_round_trip(self):
-        """§4.4: claim rows (incl. lease columns, Phase-4a) persist and reload byte-equivalent."""
+        """§4.4: claim rows (incl. lease columns Phase-4a + container `covers` flag #347①)
+        persist and reload byte-equivalent."""
         model = self.build()
         model.claim(m.CLAIM_PLAN, 0, agent="alice", now="c1", epoch=100)
-        model.claim(m.CLAIM_TICKET, 1, agent="bob", now="c2", lease_seconds=None, epoch=200)
+        model.claim(m.CLAIM_TICKET, 1, agent="bob", now="c2", lease_seconds=None, epoch=200, covers=True)
         model.save()
         reloaded = DpDriven.open(self.db)
         self.assertEqual(
             sorted(reloaded.data["claims"], key=lambda c: (c["kind"], c["ref_id"])),
             [
                 {"kind": m.CLAIM_PLAN, "ref_id": 0, "agent": "alice", "claimed_at": "c1",
-                 "last_seen_at": 100, "lease_seconds": m.DEFAULT_CLAIM_LEASE_SECONDS},
+                 "last_seen_at": 100, "lease_seconds": m.DEFAULT_CLAIM_LEASE_SECONDS, "covers": False},
                 {"kind": m.CLAIM_TICKET, "ref_id": 1, "agent": "bob", "claimed_at": "c2",
-                 "last_seen_at": 200, "lease_seconds": None},
+                 "last_seen_at": 200, "lease_seconds": None, "covers": True},
             ],
         )
         self.assertEqual(reloaded.claim_owner(m.CLAIM_PLAN, 0), "alice")

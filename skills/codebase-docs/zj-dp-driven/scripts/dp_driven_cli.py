@@ -250,26 +250,33 @@ def _epoch(args):
 def cmd_claim(args):
     _apply_solo(args, pin_lease=True)          # A: --solo → 钉死租约（免 renew），--agent 仍必填
     lease = None if args.no_lease else args.lease_seconds
+    covers = getattr(args, "covers", False)    # #347①: container claim（仅 ticket 层生效）
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
         acquired = m.claim(args.kind, args.ref_id, agent=args.agent,
-                           lease_seconds=lease, epoch=_epoch(args))
+                           lease_seconds=lease, epoch=_epoch(args), covers=covers)
         m.save()
         dp_driven_metrics.append_event(args.db, "claim", kind=args.kind, ref_id=args.ref_id,
                                        agent=args.agent,
-                                       payload={"newly_acquired": acquired, "lease_seconds": lease})
+                                       payload={"newly_acquired": acquired, "lease_seconds": lease,
+                                                "covers": covers})
     _emit({"ok": True, "kind": args.kind, "ref_id": args.ref_id,
-           "agent": args.agent, "newly_acquired": acquired, "lease_seconds": lease})
+           "agent": args.agent, "newly_acquired": acquired, "lease_seconds": lease,
+           "covers": covers})
 
 
 def cmd_release(args):
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
+        # #347 ② · 显式判别码，不改布尔语义：reason ∈ {released, no_claim, not_owner}。
+        # not_owner 仍走 release() 的 E_CLAIM_NOT_OWNER 抛出（退出码行为不变），故下方
+        # release() 成功返回时 reason 只会是 released / no_claim。
+        reason = m.claim_release_reason(args.kind, args.ref_id, agent=args.agent, force=args.force)
         released = m.release(args.kind, args.ref_id, agent=args.agent, force=args.force)
         m.save()
         dp_driven_metrics.append_event(args.db, "release", kind=args.kind, ref_id=args.ref_id,
-                                       agent=args.agent, payload={"released": released})
-    _emit({"ok": True, "released": released})
+                                       agent=args.agent, payload={"released": released, "reason": reason})
+    _emit({"ok": True, "released": released, "reason": reason})
 
 
 def cmd_renew(args):
@@ -593,6 +600,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("ref_id", type=int); sp.add_argument("--agent", required=True)
     sp.add_argument("--lease-seconds", type=int, default=DEFAULT_CLAIM_LEASE_SECONDS)
     sp.add_argument("--no-lease", action="store_true")
+    sp.add_argument("--covers", action="store_true",
+                    help="#347①: 容器 claim——此 ticket 的 live 租约沿 parent_id 覆盖无自身 claim 的子票（免逐片 claim/renew；plan 层 no-op）")
     sp.add_argument("--now", type=int, help="epoch seconds (default: wall clock)")
     sp.add_argument("--solo", action="store_true",
                     help="A #327: 单执行者——钉死租约（免 renew），--agent 仍必填；与显式 --lease-seconds 矛盾则 exit 1")
