@@ -90,6 +90,8 @@ READ_OR_NO_LOCK = {
     "find_memberships", "node_view", "plan_is_blocked", "plan_shown_blocked",
     "task_view", "pool", "is_complete", "claim_owner", "list_claims", "in_flight_plans",
     "closeout_export_summary", "closeout_verify_governed", "closeout_audit_corpus",
+    # #348 ② · 纯只读回声 marker 的可选 audit_ref 治理抓手，不碰文件、不核验（advisory，非门）。
+    "closeout_audit_provenance",
     # #347 ② · 纯只读判别 release 结局，不改状态、不抛 not-owner（release 侧才抛）。
     "claim_release_reason",
     # #347 ① · 纯只读沿 parent_id 派生容器持有者（无新列、不改状态）。

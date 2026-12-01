@@ -955,6 +955,23 @@ class DpDriven:
             parent_id = row.get("parent_id")
         return None
 
+    # Appended at EOF (per the file convention) so no `basename.py:line` anchor ABOVE it shifts.
+    # #348 ② · marker 治理抓手 —— advisory，非 gating：`closeout_audit_provenance` 只读 marker
+    # payload 里的可选 `audit_ref`（ontology 报告路径/URL/hash），给事后复核一个独立于「marker 仅
+    # 存在」的证据面。门仍是 `is_complete + marker 存在 + governed_at`——`audit_ref` 缺失不新增错误码、
+    # 不改 exit code，`closeout delete --force` 照删。值对本 skill 不透明：dp-driven 绝不重算/核验
+    # hash（那会把两 skill 的 hash 规则耦合、破坏 §5.4 边界），只回声呈现。
+    def closeout_audit_provenance(self, marker_payload: dict | None) -> dict:
+        """§5.2 (ADVISORY, non-gating) #348 ②: surface the marker's optional ontology-report handle.
+        Reads only the payload — no file, no `docs/` (§5.4). Mirrors `closeout_audit_corpus`: never
+        raises, never blocks. `declared` = the key was present (even if not a usable string);
+        `handle_present` = a non-empty string usable for post-hoc tracing."""
+        payload = marker_payload if isinstance(marker_payload, dict) else {}
+        declared = "audit_ref" in payload
+        raw = payload.get("audit_ref")
+        ref = raw if isinstance(raw, str) else None
+        return {"declared": declared, "audit_ref": ref, "handle_present": bool(ref)}
+
 
 # #347 ② · release 结局判别码（字符串业务码收成模块级常量，禁字面量散落；测试断言同样
 # 引用本组常量）。置于类之后 / 文件末尾是为避免推移上方任一 `basename.py:line` 锚点；
