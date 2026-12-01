@@ -132,6 +132,42 @@ class Closeout(CliHarness):
         self.assertFalse(Path(self.db).exists())
 
 
+class CloseoutProvenanceCli(CliHarness):
+    """#348 ②: closeout check surfaces the marker's optional audit_ref as a non-gating provenance
+    handle; absent handle leaves exit code and delete behavior untouched."""
+
+    def completed(self):
+        self.run_cli("init", self.db, "--destination", "d")
+        tid = json.loads(self.run_cli("task", "add", self.db, "--name", "x").stdout)["task_id"]
+        self.run_cli("task", "status", self.db, str(tid), "--set", "已完成")
+
+    def test_check_reports_absent_handle_without_blocking(self):
+        self.completed()
+        marker = Path(self.tmp.name) / "dp_driven.governed.json"
+        marker.write_text(json.dumps({"governed_at": "t1", "corpus": []}))
+        p = self.run_cli("closeout", "check", self.db)      # exit 0 despite no audit_ref
+        prov = json.loads(p.stdout)["provenance"]
+        self.assertFalse(prov["handle_present"])
+        self.assertIn("NOTE", p.stderr)                      # advisory, non-gating
+
+    def test_check_surfaces_declared_handle(self):
+        self.completed()
+        marker = Path(self.tmp.name) / "dp_driven.governed.json"
+        marker.write_text(json.dumps({"governed_at": "t1", "corpus": [], "audit_ref": "onto#run-a"}))
+        p = self.run_cli("closeout", "check", self.db)
+        prov = json.loads(p.stdout)["provenance"]
+        self.assertTrue(prov["handle_present"])
+        self.assertEqual(prov["audit_ref"], "onto#run-a")
+        self.assertNotIn("NOTE", p.stderr)
+
+    def test_delete_still_removes_without_handle(self):
+        self.completed()
+        marker = Path(self.tmp.name) / "dp_driven.governed.json"
+        marker.write_text(json.dumps({"governed_at": "t1", "corpus": []}))  # no audit_ref
+        self.run_cli("closeout", "delete", self.db, "--force")             # still deletes
+        self.assertFalse(Path(self.db).exists())
+
+
 class OutputContract(CliHarness):
     def test_read_commands_emit_json(self):
         self.run_cli("init", self.db, "--destination", "d")

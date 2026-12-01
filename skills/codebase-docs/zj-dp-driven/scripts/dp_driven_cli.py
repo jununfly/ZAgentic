@@ -323,7 +323,11 @@ def cmd_closeout_check(args):
             f"WARN: governed corpus 与目录 .md 不一致: "
             f"missing={audit['missing_on_disk']} undeclared={audit['undeclared_md']}"
             f"（advisory，非阻断）\n")
-    _emit({"ok": True, "marker": payload, "corpus_check": audit})
+    prov = m.closeout_audit_provenance(payload)
+    if not prov["handle_present"]:
+        sys.stderr.write(
+            "NOTE: marker 未记录 ontology 报告 audit_ref（advisory，非阻断；事后复核仅能信存在性）\n")
+    _emit({"ok": True, "marker": payload, "corpus_check": audit, "provenance": prov})
 
 
 def cmd_closeout_delete(args):

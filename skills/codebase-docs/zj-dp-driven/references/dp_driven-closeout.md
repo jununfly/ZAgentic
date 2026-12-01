@@ -2,8 +2,8 @@
 
 The two-stage teardown that turns a completed DP run into durable docs + a deleted carrier.
 Design baseline: `zj-dp-driven-skill-design.md` §5.2, §5.3. Implementation:
-`dp_driven_model.py:568` `closeout_export_summary`, `:611` `closeout_verify_governed`,
-`:631` `closeout_delete_carrier`. CLI: `closeout summary / check / delete`.
+`dp_driven_model.py:568` `closeout_export_summary`, `:649` `closeout_verify_governed`,
+`:669` `closeout_delete_carrier`. CLI: `closeout summary / check / delete`.
 
 ## Why two stages (order is load-bearing)
 
@@ -57,13 +57,20 @@ in code instead of a prose hope (§5.2's order must be enforceable, not advisory
 ```json
 {
   "governed_at": "<ts>",
-  "corpus": ["<path/to/md>", "..."]
+  "corpus": ["<path/to/md>", "..."],
+  "audit_ref": "<optional ontology-report ref/hash>"
 }
 ```
 
 - Missing file → `E_CLOSEOUT_NOT_GOVERNED`.
 - Invalid JSON / missing `governed_at` → `E_CLOSEOUT_MARKER_MALFORMED`.
 - Not all tasks terminal → `E_NOT_COMPLETE` (checked first, independent of the marker).
+- `audit_ref` is **optional and never gated**: its absence adds no error code and does not change
+  exit codes. It is an *after-the-fact* provenance handle (§5.2 #348 ②) so a later reviewer does not
+  have to trust the marker's mere existence — they can trace it back to the ontology report that
+  produced it. The value is opaque to this skill (a report path, URL, or content hash — whatever the
+  producing ontology pass chose to record); dp-driven only echoes it as an advisory signal and never
+  re-derives or verifies it (that would couple the two skills' hashing, breaking §5.4 closure).
 
 > **Boundary**: the marker is produced by the zj-docs-ontology workflow, not by this skill. This
 > skill only *requires its presence* before deleting. That keeps §5.3's authority direction intact:
@@ -85,6 +92,40 @@ a stderr `WARN:` by both `check` and `delete`.
 - **Boundary preserved**: dp-driven reads only its own carrier dir (§5.4), so this is a *local*
   consistency check — NOT the ontology-owned `UNGOVERNED_CORPUS` signal (which needs the target
   docs map and therefore lives in zj-docs-ontology, not here).
+
+## Provenance handle (advisory, non-gating)
+
+`closeout_audit_provenance(marker_payload)` reads only the marker's optional `audit_ref` and returns
+`{declared, audit_ref, handle_present}` — it touches no file and never raises (locked by
+`test_dp_driven_closeout.py::GovernedProvenanceAudit`). Surfaced by `closeout check` (field
+`provenance`; stderr `NOTE:` when absent). **Non-gating**: `closeout delete --force` still deletes
+without it. This is the mechanical answer to #348 ② — the existence gate stays
+`is_complete + marker + governed_at`; `audit_ref` is a post-hoc audit handle, not a precondition.
+`UNGOVERNED_CORPUS` (map coverage) and this handle (marker provenance) are distinct — the former is
+owned by ontology, the latter is dp-driven reading only its own marker.
+
+## Corpus terminal states (contract)
+
+The md corpus handed off at step 2 has exactly three legitimate endings (#348 ①). Each maps to the
+mechanical signal that confirms it was taken; none is a dp-driven gate (dp-driven never reads
+`docs/`, §5.4), so enforcement lives on the ontology side + the local cross-check above:
+
+1. **Promote to durable** — the page's content is meant to outlive the run. **Contract**: it MUST be
+   registered in the consuming repo's docs map *before* it is kept. If a promoted page is left
+   unresolvable from the map, ontology's `UNGOVERNED_CORPUS` fires per page; if it is kept but never
+   written into the marker's `corpus`, dp-driven's local `undeclared_md` fires. This is the terminal
+   state the guardrail-findings snapshot section (§ `closeout_export_summary` item 6) feeds.
+2. **Extract value then delete** — value is folded into some durable page / ADR, then the corpus md
+   is removed. The file is gone from the carrier dir, so both signals stay silent — correctly, since
+   nothing is left unaccounted for.
+3. **Delete outright** — pure process residue, removed with no carry-over. Also silent: the dir holds
+   no unregistered md.
+
+**The gap this closes**: a page that *looks* like state ① (md still on disk after closeout) but was
+never registered in the map is "stranded" — claimed durable yet unclaimed by the map. That is exactly
+`UNGOVERNED_CORPUS`'s condition (governed dir + md resolvable from no map link). So the three-state
+contract is *how* the signal is read: the remedy for a firing signal is to complete ① (register),
+reclassify to ②/③ (then delete), never to leave the page stranded or delete on the signal alone.
 
 ## What `closeout_delete` removes
 

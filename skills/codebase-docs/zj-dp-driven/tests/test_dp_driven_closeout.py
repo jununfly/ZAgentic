@@ -222,5 +222,52 @@ class GovernedCorpusAudit(unittest.TestCase):
                 self.fail(f"audit raised on {bad!r}: {e}")
 
 
+class GovernedProvenanceAudit(unittest.TestCase):
+    """#348 ②: the marker's optional `audit_ref` is surfaced as an ADVISORY provenance handle —
+    it never raises, never gates delete, and never changes the corpus-consistency verdict. This is
+    the post-hoc audit trail independent of mere marker existence (§5.2)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.db = str(self.root / "dp_driven.sqlite")
+        self.m = DpDriven.init(self.db, destination="d")
+
+    def test_handle_present_when_nonempty_str(self):
+        prov = self.m.closeout_audit_provenance({"audit_ref": "docs/ontology/report.md#run-a"})
+        self.assertTrue(prov["declared"])
+        self.assertTrue(prov["handle_present"])
+        self.assertEqual(prov["audit_ref"], "docs/ontology/report.md#run-a")
+
+    def test_absent_when_key_missing(self):
+        prov = self.m.closeout_audit_provenance({"governed_at": "t", "corpus": ["a.md"]})
+        self.assertFalse(prov["declared"])
+        self.assertFalse(prov["handle_present"])
+        self.assertIsNone(prov["audit_ref"])
+
+    def test_declared_but_not_present_on_empty_or_nonstring(self):
+        # an empty string or a non-string is "declared" (key exists) but not a usable handle
+        for payload in ({"audit_ref": ""}, {"audit_ref": 42}, {"audit_ref": None}):
+            prov = self.m.closeout_audit_provenance(payload)
+            self.assertTrue(prov["declared"], payload)
+            self.assertFalse(prov["handle_present"], payload)
+
+    def test_never_raises_on_garbage(self):
+        for bad in (None, {}, {"audit_ref": None}, {"audit_ref": "x"}, "not-a-dict", 123):
+            try:
+                self.m.closeout_audit_provenance(bad)
+            except Exception as e:   # noqa: BLE001 - must never raise (non-gating)
+                self.fail(f"provenance raised on {bad!r}: {e}")
+
+    def test_independent_of_corpus_verdict(self):
+        # a provenance handle neither creates nor masks a corpus inconsistency (separate signals)
+        (self.root / "orphan.md").write_text("# o\n")
+        corpus = self.m.closeout_audit_corpus({"corpus": ["ghost.md"]})
+        self.assertFalse(corpus["consistent"])
+        prov = self.m.closeout_audit_provenance({"corpus": ["ghost.md"], "audit_ref": "r"})
+        self.assertTrue(prov["handle_present"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
