@@ -281,6 +281,18 @@ model-elements: [entity.design]
 > 归入 `READ_OR_NO_LOCK`），与 `release` 的一致性由 `test_dp_driven_claim.py::ReleaseOutcomeDiscrimination` 的
 > **全矩阵漂移锁**守死（含此前无测的 no-claim→`False` 幂等锁），非靠注释。§4.4「两层 claim 独立」不受影响。
 
+> **[定稿·已实现 · 容器 claim（#347① · 默认不设 gate）**] **父 ticket** 的 live ticket claim 以 `covers=True`
+> opt-in 后，沿 `parent_id` **覆盖整棵 fan-out 子树**：持有者可读写其中**无自身 claim 的子票**，**免逐片 claim/renew**
+> （子票无独立 claim 行，`renew` 容器一次即延长全子树覆盖）。语义**只在 ticket 层内部**发生——`container_owner(ticket_id, epoch)`
+> 是只读派生（沿既有 `parent_id` 列 + claim 行 `covers` 旗标计算，**容器覆盖本身不落新列**，守 §3.1/§3.2 反漂移），
+> 只消费 `CLAIM_TICKET` 祖先，**从不读 plan claim**——故 §4.4「两层 claim 独立」[定稿] 依旧成立（本项**没有**折叠 ticket 门到 plan 门，
+> 是父 ticket→子 ticket 的层内关系，与被 `--solo` 那条"不折叠 plan/ticket"的边界互不冲突）。抢占方向锁死：子票若被他人
+> **直接 claim**（有自身 live claim），容器**不**越权（`_require_claim_free_or_mine` 先检子票自身 claim，非 None 即按既有规则裁决，
+> 容器分支只在 `existing is None` 的 free 子票上生效）；容器租约过期 ⇒ 覆盖自动失效（`container_owner` 内 `_is_expired` 按注入
+> `epoch` 判定）。`covers` 旗标存于 claim 行（非 ticket 行）；plan 层 claim 携带 `covers` 为 no-op。锁测试
+> `test_dp_driven_claim.py::ContainerClaim`（持有者可写 / 他人被挡 / 自身 claim 抢先 / 未开 covers 不覆盖 / 过期失效 / 嵌套子树 /
+> plan 层 no-op），`covers` 往返持久化锁在 `test_dp_driven_carrier.py::test_claim_round_trip`。
+
 ### 4.5 结算轮
 
 > **[定稿]** 当 optimizer 判定 pool 中**再也凑不出满足内聚阈值的子集**（剩余 items 互相低关联、散乱），
@@ -619,7 +631,8 @@ claim 层名、结算哨兵与租约常量在 `dp_driven_model.py:34-61`（`SETT
 | §4.4 claim 门（status 改写受控）+ lock-free（dispose / 热插 / blocks 不受门） | `dp_driven_model.py:785` `_require_claim_free_or_mine` · **Phase-4d**：门收到的是调用方时钟 `dp_driven_cli.py:cmd_task_status/cmd_ticket_status`（经 `_epoch`） | `test_dp_driven_claim.py:92,116,137`；`test_dp_driven_wiring.py:58`（StatusGate：过期放行 + 未过期仍挡，成对防伪） |
 | §4.4 carrier 单写者原子性 | `dp_driven_lock.py:acquire` | `test_dp_driven_lock.py:45`（跨进程互斥） |
 | §4.4 claim TTL（heartbeat/lease，expired 派生不存储） | `dp_driven_carrier.py:115` `last_seen_at/lease_seconds` 列 · `dp_driven_model.py:431,477,526,533,785` `claim/renew/claim_owner/list_claims/_require_claim_free_or_mine`（epoch 注入）· `_is_expired` 派生 · **Phase-4d**：CLI 把时钟接到 `claim/renew/claims list/task status/ticket status/orchestrate/viz` | `test_dp_driven_ttl.py`；`test_dp_driven_cli.py`（`ClaimTtlCli`，`--now` 端到端）；`test_dp_driven_wiring.py:58,108` |
-| §4.4 release 判别码（`#347②` · observability 增强，非缺陷，**不改 `bool` 语义**） | `dp_driven_model.py:507` `release` 幂等 bool 原样保留 · `dp_driven_model.py:915` `claim_release_reason` 纯只读镜像分支 · `RELEASE_OUTCOME_*` 常量 `dp_driven_model.py:936` · CLI `dp_driven_cli.py:cmd_release` 输出 + 事件带 `reason` | `test_dp_driven_claim.py::ReleaseOutcomeDiscrimination`（no-claim→`False` 幂等锁 + 全矩阵 `reason↔release` 漂移锁 + CLI 端到端 `reason`）；`test_dp_driven_cli_contract.py`（`claim_release_reason` 入 `READ_OR_NO_LOCK`） |
+| §4.4 release 判别码（`#347②` · observability 增强，非缺陷，**不改 `bool` 语义**） | `dp_driven_model.py:507` `release` 幂等 bool 原样保留 · `dp_driven_model.py:915` `claim_release_reason` 纯只读镜像分支 · `RELEASE_OUTCOME_*` 常量 `dp_driven_model.py:962` · CLI `dp_driven_cli.py:cmd_release` 输出 + 事件带 `reason` | `test_dp_driven_claim.py::ReleaseOutcomeDiscrimination`（no-claim→`False` 幂等锁 + 全矩阵 `reason↔release` 漂移锁 + CLI 端到端 `reason`）；`test_dp_driven_cli_contract.py`（`claim_release_reason` 入 `READ_OR_NO_LOCK`） |
+| §4.4 容器 claim（`#347①` · 父 ticket live 租约沿 parent_id 覆盖 fan-out 子树，**默认不设 gate**，覆盖**不落新列**） | `dp_driven_model.py:934` `container_owner`（只读派生，沿 `parent_id` + claim `covers` 旗标，仅 `CLAIM_TICKET` 祖先）· 门 `dp_driven_model.py:785` `_require_claim_free_or_mine`（free 子票上容器保留）· `claim(covers=)` + `_new_claim` · `dp_driven_carrier.py:115` claim `covers` 列 · CLI `dp_driven_cli.py:cmd_claim --covers` | `test_dp_driven_claim.py::ContainerClaim`（持有者可写 / 他人被挡 / 自身 claim 抢先 / 未开 covers / 过期失效 / 嵌套子树 / **plan 层 no-op**）；`test_dp_driven_carrier.py::test_claim_round_trip`（`covers` 往返）；`test_dp_driven_cli_contract.py`（`container_owner` 入 `READ_OR_NO_LOCK`） |
 | §4.5 结算轮（收纳 pool + blocks 拓扑序 + plan-claim 退化） | `dp_driven_model.py:544,806` `settlement_run` + `_topo_order_pool` | `test_dp_driven_settlement.py:24,77`；`test_dp_driven_claim.py:174` |
 | §5.2 两段式收摊（快照→治理门→删） | `dp_driven_model.py:568,649,669` `closeout_export_summary / _verify_governed / _delete_carrier` · **Phase-4d**：step-2 marker 随 carrier 一并清除（`dp_driven_cli.py:cmd_closeout_delete`，顺序门通过后才可达） | `test_dp_driven_closeout.py:23,78,129`；`test_dp_driven_cli.py:114`；`test_dp_driven_wiring.py:217`（CloseoutMarker：自定义 marker 路径 + 门失败时三者全存活） |
 | §3.6 F3 / §4.2 编排 optimizer（种子-扩展贪心，4 因子内聚分） | `dp_driven_optimize.py:202,276` `suggest/execute` · `:113` `score_subset` · 只读输入 `dp_driven_model.py:870` `in_flight_plans` · **Phase-4d**：`execute:276` 造的 plan-claim 带真实租约（`epoch/lease_seconds` 透传） · **W5 收口**：`settle` 步**委派** `dp_driven_model.py:544` `settlement_run`——claim 行、拓扑序、live pool 权威只有一处实现（optimize 内已无 `data["claims"]` 写入、`_fallback_now` 已删） | `test_dp_driven_optimize.py:31,71,121`；`test_dp_driven_orchestrate.py:36,51,90`；`test_dp_driven_wiring.py:108`（OrchestrateLease：可续租 + `--no-lease`）；`test_dp_driven_wiring.py:288`（SettleDelegation：等价不变式 + 两入口状态逐字段相同 + live-pool 权威 + 空池不造空 plan + 源码级无第二实现） |

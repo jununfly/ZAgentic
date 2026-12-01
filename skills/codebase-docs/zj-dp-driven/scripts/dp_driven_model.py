@@ -430,7 +430,7 @@ class DpDriven:
 
     def claim(self, kind: str, ref_id: int, agent: str, now: str | None = None,
               lease_seconds: int | None = DEFAULT_CLAIM_LEASE_SECONDS,
-              epoch: int | None = None) -> bool:
+              epoch: int | None = None, covers: bool = False) -> bool:
         """Acquire a plan-level or ticket-level claim (§4.4).
         Returns True if newly acquired, False if the same agent already holds it.
         Raises E_CLAIM_HELD_BY_OTHER if a different agent HOLDS an *unexpired* claim;
@@ -438,7 +438,7 @@ class DpDriven:
         `epoch` (int seconds) is the caller-supplied clock for lease/expiry; `None` ⇒
         lease is recorded but not evaluated (preserves explicit-release-only semantics
         for callers that don't drive a clock — §4.4 expiry consults no clock inside the model).
-        `lease_seconds=NO_LEASE(None)` ⇒ never expires (§8 opt-in).
+        `lease_seconds=NO_LEASE(None)` ⇒ never expires (§8 opt-in). `covers=True` ⇒ 容器 claim：live ticket claim 沿 parent_id 覆盖无自身 claim 的子票（#347①；plan 侧 no-op）。
         E_INVALID_KIND / E_NO_SUCH_TASK / E_NO_SUCH_TICKET / E_CLAIM_LEASE_INVALID as before.
         """
         if lease_seconds is not None and lease_seconds <= 0:
@@ -451,27 +451,27 @@ class DpDriven:
             raise DpDrivenError("E_INVALID_KIND", f"claim kind 必须是 {CLAIM_PLAN} | {CLAIM_TICKET}")
         existing = self._find_claim(kind, ref_id)
         if existing is None:
-            self._new_claim(kind, ref_id, agent, now, lease_seconds, epoch)
+            self._new_claim(kind, ref_id, agent, now, lease_seconds, epoch, covers)
             return True
         if existing["agent"] == agent:
-            # same holder refreshing: keep claimed_at, advance the lease clock
-            existing["lease_seconds"] = lease_seconds
+            # same holder refreshing: keep claimed_at, advance the lease clock; covers is sticky
+            existing["lease_seconds"] = lease_seconds; existing["covers"] = covers or existing.get("covers", False)
             if epoch is not None:
                 existing["last_seen_at"] = epoch
             return False
         if self._is_expired(existing, epoch):
             # expired ⇒ treat as free ⇒ take over by replacing the row
             self.data["claims"] = [c for c in self.data["claims"] if c is not existing]
-            self._new_claim(kind, ref_id, agent, now, lease_seconds, epoch)
+            self._new_claim(kind, ref_id, agent, now, lease_seconds, epoch, covers)
             return True
         raise DpDrivenError("E_CLAIM_HELD_BY_OTHER",
                             f"{kind}#{ref_id} 已被 agent {existing['agent']!r} claim（未过期）")
 
-    def _new_claim(self, kind, ref_id, agent, now, lease_seconds, epoch) -> None:
+    def _new_claim(self, kind, ref_id, agent, now, lease_seconds, epoch, covers) -> None:
         self.data["claims"].append({
             "kind": kind, "ref_id": ref_id, "agent": agent,
             "claimed_at": now or _now(),
-            "last_seen_at": epoch, "lease_seconds": lease_seconds,
+            "last_seen_at": epoch, "lease_seconds": lease_seconds, "covers": bool(covers),
         })
 
     def renew(self, kind: str, ref_id: int, agent: str, epoch: int | None = None,
@@ -782,19 +782,19 @@ class DpDriven:
                 return c
         return None
 
-    def _require_claim_free_or_mine(self, kind: str, ref_id: int, agent: str,
-                                    epoch: int | None = None) -> None:
-        """§4.4 claim gate: free claim / same holder / settlement sentinel / EXPIRED ⇒
-        allowed (§4.4 超时释放). An unexpired claim by another holder → E_CLAIM_HELD_BY_OTHER."""
+    def _require_claim_free_or_mine(self, kind: str, ref_id: int, agent: str, epoch: int | None = None) -> None:
+        """§4.4 gate: free/same-holder/settlement/EXPIRED ⇒ allowed; another live holder → E_CLAIM_HELD_BY_OTHER; #347① free ticket under a live container ancestor is reserved."""
         existing = self._find_claim(kind, ref_id)
-        if existing is None or existing["agent"] == agent:
+        if existing is None:
+            container = self.container_owner(ref_id, epoch) if kind == CLAIM_TICKET else None
+            if container is not None and container != agent:
+                raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由容器祖先 {container!r} 保留，{agent!r} 无权改写")
             return
-        if self._is_expired(existing, epoch):
-            return  # expired claim is inert; holder effectively released
+        if existing["agent"] == agent or self._is_expired(existing, epoch):
+            return
         if kind == CLAIM_PLAN and existing["agent"] == SETTLEMENT_AGENT:
-            return  # §4.5: settlement plan bypasses plan-claim gate
-        raise DpDrivenError("E_CLAIM_HELD_BY_OTHER",
-                            f"{kind}#{ref_id} 由 {existing['agent']!r} 持有，{agent!r} 无权改写")
+            return
+        raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由 {existing['agent']!r} 持有，{agent!r} 无权改写")
 
     def _item_plan(self, kind: str, node_id: int) -> int | None:
         """Return the task_id an item currently belongs to (ticket.owner / first membership)."""
@@ -930,9 +930,35 @@ class DpDriven:
             return RELEASE_OUTCOME_RELEASED
         return RELEASE_OUTCOME_NOT_OWNER
 
+    # ── #347① 容器 claim：derived container_owner（不落新列） ──────────
+    def container_owner(self, ticket_id: int, epoch: int | None = None) -> str | None:
+        """#347① 只读派生：返回沿 `parent_id` 上溯、**最近一个仍 live 且 opt-in `covers`**
+        的祖先 ticket claim 的持有者，否则 None。
+
+        容器 = 一张被 `covers=True` claim 的**父 ticket**；其 live 租约覆盖 fan-out 子树，
+        使持有者免逐片 claim/renew 即可独占整棵 fan-out。判据全部**读时派生**，容器覆盖本身
+        **不落新列**——沿既有 `parent_id`（ticket 列）+ claim 表 `covers` 旗标计算（§3.1/§3.2
+        反漂移）。「仅覆盖无自身 claim 的子票」由调用方 `existing is None` 保证；子票若有他人
+        live 自身 claim，容器不抢占（见 `_require_claim_free_or_mine`）。plan 层不进入本方法
+        → §4.4「两层 claim 独立」仍成立，容器语义只发生在 **ticket 层内部**。环防御：visited 集合。"""
+        seen: set[int] = set()
+        node = self._require_ticket(ticket_id)
+        parent_id = node.get("parent_id")
+        while parent_id is not None and parent_id not in seen:
+            seen.add(parent_id)
+            row = self.data["tickets"].get(str(parent_id))
+            if row is None:
+                break
+            c = self._find_claim(CLAIM_TICKET, parent_id)
+            if c is not None and c.get("covers") and not self._is_expired(c, epoch):
+                return c["agent"]
+            parent_id = row.get("parent_id")
+        return None
+
 
 # #347 ② · release 结局判别码（字符串业务码收成模块级常量，禁字面量散落；测试断言同样
-# 引用本组常量）。置于 EOF 是为避免推移上方任一 `basename.py:line` 锚点。
+# 引用本组常量）。置于类之后 / 文件末尾是为避免推移上方任一 `basename.py:line` 锚点；
+# claim_release_reason 在运行期按全局名解析它们（类定义顺序无关）。
 RELEASE_OUTCOME_RELEASED = "released"     # 有一条在租 claim 被释放
 RELEASE_OUTCOME_NO_CLAIM = "no_claim"     # 无状态可释放（幂等 no-op，release 返回 False）
 RELEASE_OUTCOME_NOT_OWNER = "not_owner"   # 被拒：他人持有（release 侧抛 E_CLAIM_NOT_OWNER）

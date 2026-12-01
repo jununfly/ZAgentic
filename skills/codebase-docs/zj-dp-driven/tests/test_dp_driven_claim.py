@@ -308,5 +308,81 @@ class ReleaseOutcomeDiscrimination(unittest.TestCase):
         self.assertFalse(got["released"])
 
 
+class ContainerClaim(unittest.TestCase):
+    """#347① 容器 claim：父 ticket 的 live `covers` 租约沿 parent_id 覆盖无自身 claim 的子票。
+    派生（不落新列），仅 ticket 层生效，plan 层 no-op（守住 §4.4「两层 claim 独立」）。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.model = DpDriven.init(str(Path(self.tmp.name) / "dp_driven.sqlite"), "d")
+
+    def test_holder_writes_covered_child(self):
+        p = self.model.add_ticket()
+        c = self.model.add_ticket(parent_id=p)
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice", covers=True)
+        self.model.set_ticket_status(c, S_DONE, agent="alice")   # 免逐片 claim/renew
+        self.assertEqual(self.model.node_view(m.KIND_TICKET, c)["status"], S_DONE)
+
+    def test_container_blocks_other_agent(self):
+        p = self.model.add_ticket()
+        c = self.model.add_ticket(parent_id=p)
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice", covers=True)
+        with self.assertRaises(DpDrivenError) as cm:
+            self.model.set_ticket_status(c, S_DONE, agent="bob")
+        self.assertEqual(cm.exception.code, "E_CLAIM_HELD_BY_OTHER")
+
+    def test_own_claim_preempts_container(self):
+        # 子票被他人直接 claim（有自身 live claim）→ 容器不抢占，父持有者亦被挡。
+        p = self.model.add_ticket()
+        c = self.model.add_ticket(parent_id=p)
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice", covers=True)
+        self.model.claim(m.CLAIM_TICKET, c, agent="bob")
+        with self.assertRaises(DpDrivenError) as cm:
+            self.model.set_ticket_status(c, S_DONE, agent="alice")
+        self.assertEqual(cm.exception.code, "E_CLAIM_HELD_BY_OTHER")
+
+    def test_no_covers_flag_no_container(self):
+        p = self.model.add_ticket()
+        c = self.model.add_ticket(parent_id=p)
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice")   # covers=False (默认)
+        self.model.set_ticket_status(c, S_DONE, agent="bob")  # 自由子票，任何 agent 可写
+        self.assertEqual(self.model.node_view(m.KIND_TICKET, c)["status"], S_DONE)
+
+    def test_expired_container_releases_coverage(self):
+        p = self.model.add_ticket()
+        c = self.model.add_ticket(parent_id=p)
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice", lease_seconds=100, epoch=1000, covers=True)
+        with self.assertRaises(DpDrivenError) as cm:            # live 租约挡 bob
+            self.model.set_ticket_status(c, S_DONE, agent="bob", epoch=1050)
+        self.assertEqual(cm.exception.code, "E_CLAIM_HELD_BY_OTHER")
+        self.model.set_ticket_status(c, S_DONE, agent="bob", epoch=1200)  # 过期 → 覆盖失效
+
+    def test_nested_subtree_covered(self):
+        p = self.model.add_ticket()
+        c1 = self.model.add_ticket(parent_id=p)
+        c2 = self.model.add_ticket(parent_id=c1)               # 整棵子树
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice", covers=True)
+        self.assertEqual(self.model.container_owner(c2, epoch=None), "alice")
+        with self.assertRaises(DpDrivenError):
+            self.model.set_ticket_status(c2, S_DONE, agent="bob")
+
+    def test_container_owner_read(self):
+        p = self.model.add_ticket()
+        c = self.model.add_ticket(parent_id=p)
+        self.assertIsNone(self.model.container_owner(c, epoch=None))    # 无容器
+        self.model.claim(m.CLAIM_TICKET, p, agent="alice", covers=True)
+        self.assertEqual(self.model.container_owner(c, epoch=None), "alice")
+        self.assertEqual(self.model.release(m.CLAIM_TICKET, p, agent="alice"), True)
+        self.assertIsNone(self.model.container_owner(c, epoch=None))    # 释放后覆盖消失
+
+    def test_plan_claim_not_container(self):
+        # plan 层 claim 带 covers 也不进入 ticket 门 → 两层独立不被破坏。
+        tid = self.model.add_task("甲")
+        c = self.model.add_ticket(task_id=tid)
+        self.model.claim(m.CLAIM_PLAN, tid, agent="alice", covers=True)
+        self.model.set_ticket_status(c, S_DONE, agent="bob")   # bob 可写自由 ticket（无 ticket 容器）
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

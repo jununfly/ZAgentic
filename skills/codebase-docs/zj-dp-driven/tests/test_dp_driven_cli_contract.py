@@ -92,6 +92,8 @@ READ_OR_NO_LOCK = {
     "closeout_export_summary", "closeout_verify_governed", "closeout_audit_corpus",
     # #347 ② · 纯只读判别 release 结局，不改状态、不抛 not-owner（release 侧才抛）。
     "claim_release_reason",
+    # #347 ① · 纯只读沿 parent_id 派生容器持有者（无新列、不改状态）。
+    "container_owner",
 }
 
 # optimizer source is scanned statically (no import-side effects on the carrier).
