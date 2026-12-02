@@ -7,6 +7,7 @@ sequence (init → task → ticket → status → closeout) drives the carrier c
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -258,6 +259,91 @@ class SoloMode(CliHarness):
         p = self.run_cli("renew", self.db, "ticket", "0", "--agent", "alice", "--solo", "--now", "1500")
         self.assertEqual(p.returncode, 0)
         self.assertIn("NOTE", p.stderr)             # tells the operator renew is unnecessary
+
+
+class CarrySealedWindow(CliHarness):
+    """tk2 — 封存窗口：fork 后到旧库 delete 成功前，后继库是只读的。
+    RED until `closeout fork` / `init --from` and the centralized seal guard exist."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = Path(self.tmp.name)
+        self.succ = str(self.root / "next.sqlite")
+        self.md = str(self.root / "corpus.md")
+        Path(self.md).write_text("# durable\n")
+
+    def fork_ready(self) -> dict:
+        """建一个所有 plan 终态、但带 open ticket 的源库，再 fork 出 sealed 后继。"""
+        self.run_cli("init", self.db, "--destination", "d")
+        p = self.run_cli("task", "add", self.db, "--name", "甲", "--context-md", self.md)
+        tid = json.loads(p.stdout)["task_id"]
+        self.run_cli("ticket", "add", self.db, "--task", str(tid), "--ref", "gh#1")
+        self.run_cli("task", "status", self.db, str(tid), "--set", "已完成", "--solo")
+        (self.root / "dp_driven.governed.json").write_text(
+            json.dumps({"governed_at": "t1", "corpus": [self.md]})
+        )
+        p = self.run_cli("closeout", "fork", self.db, "--to", self.succ)
+        return json.loads(p.stdout)
+
+    def test_sealed_blocks_every_mutating_command(self):
+        self.fork_ready()
+        cases = (
+            ("task", "add", self.succ, "--name", "x"),
+            ("task", "status", self.succ, "0", "--set", "已完成", "--solo"),
+            ("task", "summary", self.succ, "0", "--text", "x"),
+            ("finding", "add", self.succ),
+            ("finding", "dispose", self.succ, "0", "--to", "已完成"),
+            ("ticket", "add", self.succ, "--task", "0"),
+            ("ticket", "assign", self.succ, "0", "--task", "NULL"),
+            ("ticket", "status", self.succ, "0", "--set", "已完成", "--solo"),
+            ("blocks", "add", self.succ, "--from", "ticket:0", "--to", "ticket:1"),
+            ("edge", "remove", self.succ, "0"),
+            ("hold", self.succ, "ticket:0", "--reason", "x"),
+            ("claim", self.succ, "ticket", "0", "--agent", "a", "--solo"),
+            ("release", self.succ, "ticket", "0", "--agent", "a"),
+            ("settlement", "run", self.succ, "--name", "s"),
+            ("orchestrate", self.succ, "--agent", "a", "--execute"),
+        )
+        for args in cases:
+            with self.subTest(cmd=args[0:2]):
+                p = self.run_cli(*args, expect_code=2)
+                self.assertIn("E_CARRY_SEALED", p.stderr)
+
+    def test_sealed_allows_read_commands(self):
+        self.fork_ready()
+        for args in (
+            ("status", self.succ, "ticket:0"),
+            ("pool", self.succ),
+            ("validate", self.succ),
+            ("complete-check", self.succ),
+            ("suggest", self.succ),
+            ("viz", self.succ),
+            ("metrics", "report", self.succ),
+        ):
+            with self.subTest(cmd=args[0:2]):
+                self.run_cli(*args, expect_code=0)
+
+    def test_init_from_does_not_copy_or_unseal(self):
+        self.fork_ready()
+        before = sorted(p.name for p in self.root.glob("*.sqlite"))
+        self.run_cli("init", self.succ, "--from", self.db, "--destination", "next run")
+        after = sorted(p.name for p in self.root.glob("*.sqlite"))
+        self.assertEqual(before, after)                    # 不产生第三个库
+        p = self.run_cli("ticket", "status", self.succ, "0", "--set", "已完成", "--solo",
+                         expect_code=2)
+        self.assertIn("E_CARRY_SEALED", p.stderr)           # init 不解封
+
+    def test_delete_success_unseals_successor(self):
+        self.fork_ready()
+        self.run_cli("closeout", "delete", self.db, "--force")
+        self.assertFalse(os.path.exists(self.db))           # 旧库已删
+        self.run_cli("ticket", "status", self.succ, "0", "--set", "已完成", "--solo")
+
+    def test_refork_rejected_after_unseal(self):
+        self.fork_ready()
+        self.run_cli("closeout", "delete", self.db, "--force")
+        p = self.run_cli("closeout", "fork", self.db, "--to", self.succ, expect_code=3)
+        self.assertIn("E_DB_MISSING", p.stderr)             # 旧库没了，重新 fork 自然不可能
 
 
 if __name__ == "__main__":

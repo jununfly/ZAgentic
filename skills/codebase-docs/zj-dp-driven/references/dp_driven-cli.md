@@ -49,8 +49,11 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `metrics export DB --anonymous --out PATH` | §9-6 脱敏聚合导出（唯一出口；无网络，人肉带出） | `dp_driven_metrics.py:544` `build_anonymous_export` |
 | `metrics rollup EXPORT [EXPORT…] [--out PATH]` | §9.1 ④ owner 侧汇集：pooled 计数 + 三档 readiness，**从不写阈值**；坏输入 → `E_ROLLUP_INPUT` | `dp_driven_metrics.py:161` `build_rollup` |
 | `closeout summary DB --out PATH` | §5.2 步 1 | `:568` `closeout_export_summary` |
-| `closeout check DB [--marker PATH]` | §5.2 步 2 门 | `:649` `closeout_verify_governed` |
-| `closeout delete DB [--marker PATH] --force` | §5.2 步 3 | `:669` `closeout_delete_carrier` |
+| `closeout fork DB --to SUCCESSOR` | #352 步 2.5（可选）：把 open finding/ticket 搬进同目录后继库（唯一复制点），写 `<stem>.successor.json` receipt 并密封 successor；对已存在 successor 仅在 sealed+同血统时幂等覆盖（D3 恢复动作） | `closeout_fork` |
+| `closeout check DB [--marker PATH] [--receipt PATH]` | §5.2 步 2 门 + #352 carry gate（open 项必须有 receipt 承接） | `:649` `closeout_verify_governed` · `closeout_verify_carry` |
+| `closeout delete DB [--marker PATH] [--receipt PATH] --force` | §5.2 步 3：carry gate 通过后删 carrier + receipt，并把 successor 解封（D7） | `:669` `closeout_delete_carrier` |
+
+`init` 额外支持 `--from SUCCESSOR`（#352）：打开 sealed 后继库、设 destination、校验 provenance（`carry_from` / 反向 `carry_id_map`）——**不复制、不解封**（D6：fork 是唯一复制点，全程只有两个库文件）。
 
 ## Exit codes
 
@@ -81,6 +84,11 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 | `E_CLOSEOUT_NOT_GOVERNED` | closeout without `.governed.json` marker (§5.2 步 2) |
 | `E_CLOSEOUT_MARKER_MALFORMED` | marker present but invalid JSON / missing `governed_at` |
 | `E_CLOSEOUT_CONFIRM_REQUIRED` | `closeout delete` without `--force` |
+| `E_OPEN_ITEMS_UNCARRIED` | open 项存在但无有效 receipt / receipt 部分覆盖 / `carried_open` 含幽灵 id（#352 carry gate，check 与 delete 共用） |
+| `E_OPEN_ITEMS_ADDED_AFTER_FORK` | delete 时旧库出现 fork 快照外的新 open id；恢复动作 = 确认 sealed 后重新 fork，不得手改 receipt |
+| `E_CARRY_SEALED` | sealed 窗口内对后继库执行写命令（delete 成功前 successor 只读；只读命令不受限） |
+| `E_CARRY_DIR_MISMATCH` | `closeout fork --to` 跨目录（D8：successor 强制与源库同目录，`md_path`/`ticket.ref` 原样保留） |
+| `E_CARRY_SUCCEEDED_EXISTS` | `closeout fork` 目标已存在且不可覆盖（须 sealed 且同血统才幂等覆盖） |
 | `E_VIZ_ASSETS` | `viz --format html --assets inline` without a readable `--js-path` / env `DP_DRIVEN_MERMAID_JS` (§6 R7) |
 | `E_METRICS_LOG` | unknown event type/kind, or a malformed line in the sidecar event log (§9) |
 | `E_REFLOW_STALE` | `metrics reflow-check` found derived-view disagreement (§9-4 / §3.2) |

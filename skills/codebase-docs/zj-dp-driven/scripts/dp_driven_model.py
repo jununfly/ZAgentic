@@ -62,6 +62,15 @@ EDGE_BLOCKS = "blocks"     # the only edge type that blocks (§3.2); parent-chil
 EDGE_TYPES = (EDGE_BLOCKS,)
 
 
+def is_carry_sealed(meta: dict) -> bool:
+    """#352 D7 — the ONE sealed-state predicate (CLI seal guard and fork's overwrite
+    check both consume this; two implementations would drift). meta values round-trip
+    through SQLite TEXT: True→'true', False→'false'. A bare truthy check would treat
+    'false' as sealed forever (fake-green trap)."""
+    return str(meta.get("carry_sealed", "false")).lower() == "true"
+
+
+
 class DpDrivenError(ValueError):
     """Model-level failure carrying a stable `E_*` code (CLI maps codes to exit)."""
 
@@ -667,11 +676,15 @@ class DpDriven:
         return payload
 
     def closeout_delete_carrier(self, force: bool = False,
-                                marker_path: str | None = None) -> str:
+                                marker_path: str | None = None,
+                                receipt_path: str | None = None) -> str:
         """§5.2 步 3: 顺序门 (a) is_complete + governed marker（先跑 verify），
         (b) 显式 force。删除 sqlite 与 sidecar (.lock/.sqlite-wal/.sqlite-shm)。
         返回被删的 carrier 路径。"""
         self.closeout_verify_governed(marker_path)
+        # #352 fork-on-closeout: an open item must have a live successor before deletion.
+        # No open items ⇒ no receipt required (backward compatible with existing runs).
+        payload = self.closeout_verify_carry(receipt_path)
         if not force:
             raise DpDrivenError("E_CLOSEOUT_CONFIRM_REQUIRED",
                                 "删除 sqlite 是终结动作，需显式 force=True")
@@ -680,7 +693,221 @@ class DpDriven:
             p = db + suffix
             if os.path.exists(p):
                 os.remove(p)
+        # The consumed receipt is process bookkeeping (ADR 0010): provenance already lives
+        # in the successor's meta.carry_from / meta.carry_id_map, written at fork time.
+        receipt = receipt_path or self._default_receipt_path()
+        if os.path.exists(receipt):
+            os.remove(receipt)
         return db
+
+    def closeout_open_ids(self) -> dict:
+        """#352: derive the open-item set that needs a successor (open finding incl.
+        guardrail + open ticket). Pure read; no stored 'open count' (§3.1 anti-drift)."""
+        return {
+            # D4: guardrail is a standing boundary fact that exits via promote-to-decision-record,
+            # never via fork — excluding it here prevents a permanent E_OPEN_ITEMS_UNCARRIED.
+            "findings": sorted(int(f["id"]) for f in self.data["findings"].values()
+                               if f["status"] == S_OPEN
+                               and f.get("kind") != self.FINDING_GUARDRAIL),
+            "tickets": sorted(int(t["id"]) for t in self.data["tickets"].values()
+                              if t["status"] == S_OPEN),
+        }
+
+    def open_items_advisory(self) -> dict:
+        """#352 §3.6: derived advisory for `complete-check` — live state stays visible
+        without changing the §5.1 completion predicate. Pure read (§3.1 anti-drift).
+        Deliberately INCLUDES guardrail findings (unlike `closeout_open_ids`, the carry
+        gate): observability and gating are different consumers — a guardrail is live
+        state even though its exit is promote-to-decision-record, not fork."""
+        adv = {
+            "findings": sorted(int(f["id"]) for f in self.data["findings"].values()
+                               if f["status"] == S_OPEN
+                               and f.get("kind") != self.FINDING_GUARDRAIL),
+            "tickets": sorted(int(t["id"]) for t in self.data["tickets"].values()
+                              if t["status"] == S_OPEN),
+            "guardrails": sorted(int(f["id"]) for f in self.data["findings"].values()
+                                 if f["status"] == S_OPEN
+                                 and f.get("kind") == self.FINDING_GUARDRAIL),
+        }
+        return {"total": sum(len(v) for v in adv.values()), **adv}
+
+    def closeout_fork(self, successor_path: str, now: str | None = None) -> dict:
+        """#352 step 2: copy the OPEN layer-2 state into a same-directory successor carrier.
+
+        Only open findings (observation AND guardrail) and open tickets are carried;
+        terminal nodes, tasks/plans, claims and all sidecars stay with the old run.
+        Every internal pointer whose target is NOT carried becomes NULL and is recorded in
+        `dropped.refs` — never a dangling stored id (validate() would reject it).
+        Returns the receipt payload; the JSON file is written next to the source carrier.
+        """
+        if not self.is_complete():
+            raise DpDrivenError("E_NOT_COMPLETE", "closeout 前所有 task 必须到终态（§5.1）")
+        if os.path.dirname(os.path.abspath(successor_path)) != os.path.dirname(os.path.abspath(self.db_path)):
+            raise DpDrivenError("E_CARRY_DIR_MISMATCH", "successor 必须与源库同目录（D8）")
+        if os.path.exists(successor_path):
+            # D3 recovery path: a re-fork must idempotently overwrite the receipt and the
+            # successor's carried state — but ONLY while the successor is still sealed
+            # (no writes slipped in) AND descends from this very source (lineage check
+            # prevents clobbering an unrelated carrier). Unsealed ⇒ delete already
+            # succeeded; overwriting then would resurrect deleted history.
+            try:
+                prior = DpDriven.open(successor_path)
+                prior_meta = prior.data["meta"]
+                prior_sealed = is_carry_sealed(prior_meta)
+                prior_lineage = prior_meta.get("carry_from") == os.path.basename(self.db_path)
+            except Exception as exc:                      # unreadable/corrupt ⇒ not overwritable
+                raise DpDrivenError("E_CARRY_SUCCEEDED_EXISTS",
+                                    f"successor 已存在且不可读: {exc}") from exc
+            if not (prior_sealed and prior_lineage):
+                raise DpDrivenError("E_CARRY_SUCCEEDED_EXISTS",
+                                    f"successor 已存在且不可覆盖（须 sealed 且同血统）: {successor_path}")
+            for suffix in ("", "-wal", "-shm"):           # clean rebuild, no stale rows
+                p = successor_path + suffix
+                if os.path.exists(p):
+                    os.remove(p)
+
+        open_ids = self.closeout_open_ids()
+        carried_f = sorted(open_ids["findings"])
+        carried_t = sorted(open_ids["tickets"])
+        fmap = {src: dst for dst, src in enumerate(carried_f)}
+        tmap = {src: dst for dst, src in enumerate(carried_t)}
+        guardrails = sorted(int(f["id"]) for f in self.data["findings"].values()
+                            if f.get("kind") == self.FINDING_GUARDRAIL)
+        dropped: dict[str, list] = {"edges": [], "memberships": [], "refs": []}
+
+        succ = carrier.empty_data()
+        succ["meta"] = {
+            "destination": "",
+            "version": self.data["meta"].get("version", "1"),
+            "created_at": now or _now(),
+            "carry_from": os.path.basename(self.db_path),
+            "carry_id_map": {
+                "finding": {str(dst): src for src, dst in fmap.items()},
+                "ticket": {str(dst): src for src, dst in tmap.items()},
+            },
+            "carry_sealed": True,
+        }
+        for src in carried_f:
+            row = dict(self.data["findings"][str(src)])
+            row["id"] = fmap[src]
+            for field in ("derived_from_finding",):
+                old = row.get(field)
+                row[field] = fmap[old] if old in fmap else None
+                if old is not None and old not in fmap:
+                    dropped["refs"].append({"kind": KIND_FINDING, "id": fmap[src],
+                                            "field": field, "was": old})
+            succ["findings"][str(fmap[src])] = row
+        for src in carried_t:
+            row = dict(self.data["tickets"][str(src)])
+            row["id"] = tmap[src]
+            for field, mapping in (("task_id", {}), ("derived_from_finding", fmap),
+                                   ("parent_id", tmap)):
+                old = row.get(field)
+                if old is None:
+                    continue
+                if field == "task_id":
+                    row[field] = None              # tasks never cross generations
+                    dropped["refs"].append({"kind": KIND_TICKET, "id": tmap[src],
+                                            "field": field, "was": old})
+                elif old in mapping:
+                    row[field] = mapping[old]
+                else:
+                    row[field] = None
+                    dropped["refs"].append({"kind": KIND_TICKET, "id": tmap[src],
+                                            "field": field, "was": old})
+            succ["tickets"][str(tmap[src])] = row
+        for e in sorted(self.data["edges"], key=lambda x: x["id"]):
+            if e["type"] != EDGE_BLOCKS:
+                continue
+            src = (e["from_kind"], e["from_id"])
+            dst = (e["to_kind"], e["to_id"])
+            pair = (self._carried_id(src, fmap, tmap), self._carried_id(dst, fmap, tmap))
+            if pair[0] is None or pair[1] is None:
+                dropped["edges"].append({"id": e["id"], "from": src, "to": dst})
+                continue
+            succ["edges"].append({
+                "id": len(succ["edges"]), "type": EDGE_BLOCKS,
+                "from_kind": src[0], "from_id": pair[0],
+                "to_kind": dst[0], "to_id": pair[1],
+            })
+        for m in self.data["memberships"]:
+            if m["finding_id"] not in fmap:       # guardrail / terminal finding not carried
+                dropped["memberships"].append(dict(m))
+
+        succ_model = DpDriven(successor_path, succ)
+        succ_model.save()
+        receipt = {
+            "forked_at": now or _now(),
+            "source": os.path.basename(self.db_path),
+            "successor": os.path.basename(successor_path),
+            "id_map": {
+                "finding": {str(src): dst for src, dst in fmap.items()},
+                "ticket": {str(src): dst for src, dst in tmap.items()},
+            },
+            "source_open_at_fork": open_ids,
+            "carried_open": {
+                "findings": [fmap[s] for s in carried_f],
+                "tickets": [tmap[s] for s in carried_t],
+            },
+            "promoted_guardrails": guardrails,
+            "dropped": dropped,
+        }
+        receipt_path = self._default_receipt_path()
+        with open(receipt_path, "w", encoding="utf-8") as fh:
+            json.dump(receipt, fh, ensure_ascii=False, indent=2)
+        return receipt
+
+    @staticmethod
+    def _carried_id(ref: tuple[str, int], fmap: dict, tmap: dict) -> int | None:
+        kind, nid = ref
+        mapping = fmap if kind == KIND_FINDING else tmap if kind == KIND_TICKET else None
+        return mapping.get(nid) if mapping is not None else None
+
+    def closeout_verify_carry(self, receipt_path: str | None = None) -> dict | None:
+        """#352 gate: if open items exist, a receipt must carry all of them.
+        Comparison uses the FORK-TIME snapshot as baseline: a subset at delete time is
+        fine (items disposed after fork); a snapshot-outsider is E_OPEN_ITEMS_ADDED_AFTER_FORK.
+        No open items ⇒ no receipt needed (backward compatible)."""
+        open_ids = self.closeout_open_ids()
+        if not open_ids["findings"] and not open_ids["tickets"]:
+            return None
+        path = receipt_path or self._default_receipt_path()
+        if not os.path.exists(path):
+            raise DpDrivenError("E_OPEN_ITEMS_UNCARRIED", f"open 项未搬运，缺 receipt: {path}")
+        with open(path, encoding="utf-8") as fh:
+            try:
+                receipt = json.loads(fh.read())
+            except json.JSONDecodeError as e:
+                raise DpDrivenError("E_OPEN_ITEMS_UNCARRIED", f"receipt 非法 JSON: {e}")
+        snap = receipt.get("source_open_at_fork") or {}
+        carried = receipt.get("carried_open") or {}
+        imap = receipt.get("id_map") or {}
+        expected = {
+            "findings": sorted(int(imap.get("finding", {}).get(str(i)))
+                               for i in snap.get("findings", [])),
+            "tickets": sorted(int(imap.get("ticket", {}).get(str(i)))
+                              for i in snap.get("tickets", [])),
+        }
+        actual = {
+            "findings": sorted(int(i) for i in carried.get("findings", [])),
+            "tickets": sorted(int(i) for i in carried.get("tickets", [])),
+        }
+        if actual != expected:
+            raise DpDrivenError("E_OPEN_ITEMS_UNCARRIED",
+                                f"receipt 搬运集合与 fork 快照映射不符: {actual} != {expected}")
+        for kind in ("findings", "tickets"):
+            if any(i not in snap.get(kind, []) for i in open_ids[kind]):
+                raise DpDrivenError("E_OPEN_ITEMS_ADDED_AFTER_FORK",
+                                    f"fork 后出现快照外的新 open {kind}: {open_ids[kind]}")
+        return receipt
+
+    def _default_receipt_path(self) -> str:
+        base = self.db_path
+        for ext in (".sqlite", ".sqlite3", ".db"):
+            if base.endswith(ext):
+                base = base[: -len(ext)]
+                break
+        return base + ".successor.json"
 
     def _default_marker_path(self) -> str:
         base = self.db_path
