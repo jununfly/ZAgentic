@@ -33,7 +33,13 @@ consults it (`claim/renew/claims list`, both `status` writers, `orchestrate --ex
 sidecar event log + `report` / `reflow-check` double-entry audit) and the **§9.1 calibration
 rollup channel** (`metrics export --anonymous` → standing intake → `metrics rollup`: pooled
 counts, distinct-fingerprint sample sizes, per-tier readiness — never writes thresholds).
-The suite in `tests/` locks every invariant.
+**#352 open-item carry**: `closeout fork --to` copies the OPEN layer-2 state into a same-directory
+sealed successor (the only copy point; `init --from` opens it without copying), a shared
+`closeout_verify_carry` gate in both `closeout check` and `delete` refuses to delete with
+uncarried open items (`E_OPEN_ITEMS_UNCARRIED` / `E_OPEN_ITEMS_ADDED_AFTER_FORK`, baseline =
+fork-time snapshot), a centralized seal guard makes every mutating command fail with
+`E_CARRY_SEALED` until the delete succeeds, and `complete-check` surfaces a non-gating derived
+`open_items` advisory. The suite in `tests/` locks every invariant.
 
 Deferred: **ratified values only** — the calibration *mechanism* is landed end-to-end
 (design §9.1, #341). What stays open is the Human act: ratifying Target values into
@@ -113,7 +119,15 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
     The corpus has three legitimate terminal states (durable-promote / extract-then-delete /
     delete-outright), a contract detail in `references/dp_driven-closeout.md`; the marker's optional
     `audit_ref` is surfaced as a non-gating provenance handle (`closeout_audit_provenance`) so a
-    later reviewer has a trail beyond mere marker existence (#348).
+    later reviewer has a trail beyond mere marker existence (#348). **Open-item carry (#352):**
+    open findings/tickets never vanish with the carrier — `closeout fork` hands them to a sealed
+    same-directory successor (guardrails excluded, they exit via promote), the shared
+    `closeout_verify_carry` gate runs in BOTH `check` and `delete` (baseline = fork-time snapshot;
+    uncarried open items ⇒ `E_OPEN_ITEMS_UNCARRIED`, snapshot-outsider ⇒ `E_OPEN_ITEMS_ADDED_AFTER_FORK`,
+    sole recovery = re-fork, never hand-editing a receipt), the successor is read-only
+    (`E_CARRY_SEALED` via one centralized guard) until delete succeeds and unseals it, and
+    `complete-check` carries a non-gating `open_items` advisory (guardrails counted there —
+    observability and gating are different consumers).
  10. **Suggestion / view ≠ state (§3.6 F3 / §4.2 / §6).** The optimizer's `suggest()` and the §6
      renderer are pure reads over the graph — greedy cohesion seed-and-grow (never exhaustive) and
      deterministic Mermaid text; both **never mutate or persist** the model. A plan-subset or a view is
@@ -180,8 +194,13 @@ clears it with no stored field touched (see [data model](references/dp_driven-da
 ```bash
 $DP closeout summary "$DB" --out docs/plans/dp-driven/login/process-summary.md  # 步 1
 $DP metrics report    "$DB" --out docs/plans/dp-driven/login/metrics.md         # 步 1b (§9 numbers into the corpus)
+# 步 1.5 (#352, optional): open finding/ticket still on the carrier → hand them to a successor
+$DP closeout fork "$DB" --to docs/plans/dp-driven/login/next.sqlite             # 唯一复制点; receipt + sealed successor
 # 步 2: Human 用 zj-docs-ontology 治理该目录 md，然后写 dp_driven.governed.json
-$DP closeout delete  "$DB" --force                                               # 步 3 (also removes the event log + the consumed marker)
+$DP closeout check  "$DB"                                                       # marker + carry gate
+$DP closeout delete "$DB" --force                                               # 步 3 (also removes the event log, the consumed marker and the receipt; unseals the successor)
+# 下一 run 接续 open 项（不复制、不解封）:
+$DP init "$NEXT" --destination "接续" --from docs/plans/dp-driven/login/next.sqlite
 ```
 
 See [closeout contract](references/dp_driven-closeout.md) for the marker schema and ordering gates.

@@ -22,6 +22,9 @@ Five entities (design §2). `status` always uses the stored three-state word tab
 | `destination` | §4.0 bootstrap: the terminal state this DP run aims at |
 | `version` | carrier schema version (string) |
 | `created_at` / `updated` | timestamps |
+| `carry_from` | #352 fork: basename of the source db this successor descends from (written at fork time) |
+| `carry_id_map` | #352 fork: **reverse** map `{finding: {successor_id: source_id}, ticket: …}` — the receipt holds the forward map; both halves are written at fork time (D2) |
+| `carry_sealed` | #352 D7: `true` from fork until the source's `closeout delete` succeeds (then flipped to `false` on the same success path). Values round-trip SQLite TEXT — read ONLY via `is_carry_sealed` (`'true'` string compare), never bare truthiness |
 
 ### `task` — layer-1 node (§2)
 

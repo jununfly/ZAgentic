@@ -17,8 +17,9 @@ So the fixed order is:
 ```
 所有 task 到终态 (§5.1)
   → 步 1: 导出 process-summary.md（结构性关系快照，sqlite 仍可读）
+  → 步 1.5（可选，#352）: 若有 open finding/ticket → closeout fork 搬进后继库
   → 步 2: Human 用 zj-docs-ontology 治理该目录那组 md（含快照）→ 写 .governed.json marker
-  → 步 3: 删 sqlite（+ sidecar）
+  → 步 3: 删 sqlite（+ sidecar + 已消费的 receipt）
 ```
 
 Between step 1 and step 3 the carrier is still present, so the ontology pass can cite the
@@ -44,9 +45,62 @@ $DP metrics report docs/plans/dp-driven/<topic>/dp_driven.sqlite \
 #         (see marker contract below)
 
 # 步 3 — teardown (guarded)
-$DP closeout check   docs/plans/dp-driven/<topic>/dp_driven.sqlite      # verifies marker
+$DP closeout check   docs/plans/dp-driven/<topic>/dp_driven.sqlite      # verifies marker + carry gate
 $DP closeout delete  docs/plans/dp-driven/<topic>/dp_driven.sqlite --force
 ```
+
+## Open-item carry (#352 — fork-on-closeout)
+
+`is_complete()` only checks plan terminality: an open finding or open ticket does NOT stop the
+closeout sequence, so before #352 the carrier could be legally deleted while live state was still
+on it — open items then survived only as prose rows in the summary/delivery pages (no status,
+no derivation, no code path reading them). The fix makes the carrier hand its open layer to a
+**successor carrier** instead of copying it into prose:
+
+```
+closeout fork --to <successor>   （唯一复制点，D6）
+  ├ 只搬 open finding/ticket（guardrail 除外 — 它走 promote 出口，D4）
+  ├ 指针端点未搬运 → 置 NULL + receipt.dropped 留痕（绝不留悬空 id，validate() 会拒）
+  ├ blocks 边 / membership 同规则重映射或丢弃
+  ├ claim / .events.jsonl / marker / receipt / 视图文件一律不跨代
+  └ successor meta 写 carry_from + 反向 carry_id_map + carry_sealed=true，receipt 落 <stem>.successor.json
+closeout delete --force          （carry gate 通过后）
+  ├ 删 carrier + sidecars + marker + receipt
+  └ 同一成功路径里把 successor 解封（carry_sealed=false，D7）
+下一 run: init --from <successor>  → 打开 + 设 destination + 校验 provenance，不复制不解封
+```
+
+### The carry gate (gating, NOT advisory)
+
+`closeout_verify_carry` runs in **both** `closeout check` and `closeout delete` (one shared
+implementation — a gate present in only one entry point is a fake-green trap): open items exist
+but no receipt / partial coverage / a ghost id in `carried_open` → `E_OPEN_ITEMS_UNCARRIED`;
+a snapshot-outsider open id at delete time → `E_OPEN_ITEMS_ADDED_AFTER_FORK`. The comparison
+baseline is the **fork-time snapshot** (`source_open_at_fork`), so items disposed after the fork
+are fine (subset ⇒ pass) — only *new* open ids fail.
+
+### The sealed window (D7)
+
+Between fork and a successful delete the successor is read-only: every mutating CLI command
+against it exits `E_CARRY_SEALED` (one centralized guard in `main`, keyed on handler name —
+per-command scattered checks are the known failure mode). Read-only commands work. `init --from`
+does not unseal. The ONLY recovery for `E_OPEN_ITEMS_ADDED_AFTER_FORK` is a **re-fork**: allowed
+exactly while the successor is still sealed AND descends from the same source (idempotent
+overwrite of receipt + successor); after delete succeeds the old db is gone, so re-fork is
+naturally impossible. Never hand-edit a receipt.
+
+### Observability (advisory, non-gating — §3.6)
+
+`complete-check` output carries a derived `open_items` field (`total` + `findings` / `tickets` /
+`guardrails` id lists). `is_complete()` semantics are untouched (§5.1); the advisory deliberately
+INCLUDES guardrails even though the carry gate excludes them — observability and gating are
+different consumers, and a guardrail is live state whose exit is promote-to-decision-record.
+
+### Version skew
+
+Existing carriers without a receipt are fully compatible: the gate only engages when open items
+exist. Runs closed before #352 are not retroactively repaired — their open items live only in the
+governed md, accepted as known legacy.
 
 ## The governed marker (step-2 handoff, mechanical gate)
 
@@ -179,8 +233,13 @@ regenerates independently.
 After `closeout delete --force`:
 
 - carrier, both sqlite sidecars, the lock sidecar and the event log are gone;
+- the consumed marker and the `<stem>.successor.json` receipt are gone too (#352: the receipt
+  points at a deleted db — keeping it would leave dangling provenance and process residue in the
+  old directory, violating ADR 0010; the successor's `meta.carry_from` / `carry_id_map` carry the
+  provenance instead);
 - `process-summary.md`, `metrics.md` and the governed md corpus remain;
-- a follow-up `open(db)` raises `FileNotFoundError` (the run is closed).
+- a follow-up `open(db)` raises `FileNotFoundError` (the run is closed);
+- if a successor exists, it is unsealed and writable (D7), ready for `init --from`.
 
 This is the "过程即燃料" payoff (§1 差异化判据 2): the DP table is consumed and discarded; only
 its referenced markdown persists.
