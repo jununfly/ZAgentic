@@ -24,7 +24,7 @@ import dp_driven_metrics
 import dp_driven_optimize
 from dp_driven_model import (
     CLAIM_PLAN, CLAIM_TICKET, DEFAULT_CLAIM_LEASE_SECONDS, DpDriven, DpDrivenError,
-    KIND_FINDING, KIND_TICKET, SETTLEMENT_AGENT, TERMINAL_STATUSES,
+    KIND_FINDING, KIND_TICKET, SETTLEMENT_AGENT, TERMINAL_STATUSES, is_carry_sealed,
 )
 
 
@@ -41,6 +41,52 @@ def _parse_ref(ref: str) -> tuple[str, int]:
 
 def _open_model(db: str) -> DpDriven:
     return DpDriven.open(db)
+
+
+# #352 D7: a forked successor is SEALED until the old run's closeout delete succeeds.
+# Centralized — every mutating handler goes through `_require_unsealed` so no command
+# can be forgotten (散写判断 is the known failure mode for this class of gate).
+_MUTATING_COMMANDS = frozenset({
+    "cmd_task_add", "cmd_task_status", "cmd_task_summary",
+    "cmd_finding_add", "cmd_finding_dispose", "cmd_finding_membership_add",
+    "cmd_finding_membership_remove",
+    "cmd_ticket_add", "cmd_ticket_assign", "cmd_ticket_status",
+    "cmd_blocks_add", "cmd_edge_remove", "cmd_external_hold",
+    "cmd_claim", "cmd_release", "cmd_renew", "cmd_settlement_run",
+})
+
+
+def _is_sealed(meta: dict) -> bool:
+    """Single sealed-state predicate lives in the model (`is_carry_sealed`); the CLI
+    only re-exports it so every consumer reads the same rule (no drift)."""
+    return is_carry_sealed(meta)
+
+
+def _require_unsealed(db: str) -> None:
+    """Fail any write against a carry-sealed successor with a stable business error."""
+    if not os.path.exists(db):
+        return
+    m = DpDriven.open(db)
+    if _is_sealed(m.data["meta"]):
+        raise DpDrivenError("E_CARRY_SEALED",
+                            "后继 carrier 在源库 closeout delete 成功前只读")
+
+
+def self_dir_successor(source_db: str, receipt: dict) -> str:
+    """The receipt stores a basename; the successor MUST be in the source's directory (D8)."""
+    return os.path.join(os.path.dirname(os.path.abspath(source_db)),
+                        receipt["successor"])
+
+
+def _unseal(db: str) -> None:
+    """#352: called after a successful closeout delete; flips the successor to writable."""
+    if not os.path.exists(db):
+        return
+    with dp_driven_lock.acquire(db):
+        m = DpDriven.open(db)
+        if _is_sealed(m.data["meta"]):
+            m.data["meta"]["carry_sealed"] = False
+            m.save()
 
 
 def _emit(obj) -> None:
@@ -70,6 +116,20 @@ def _apply_solo(args, *, pin_lease: bool = False, force_direct: bool = False) ->
 # ── subcommand handlers ─────────────────────────────────
 
 def cmd_init(args):
+    # #352 D6: `init --from <successor>` opens the EXISTING successor, sets the new
+    # destination and verifies carry provenance — it never copies a file and never unseals.
+    if getattr(args, "from_db", None):
+        with dp_driven_lock.acquire(args.db):
+            model = DpDriven.open(args.db)
+            cm = model.data["meta"].get("carry_from")
+            if not cm:
+                raise DpDrivenError("E_CARRY_PROVENANCE",
+                                    "--from 目标不是 carry 出来的后继 carrier")
+            model.data["meta"]["destination"] = args.destination
+            model.save()
+        _emit({"ok": True, "db": model.db_path, "destination": args.destination,
+               "from": args.from_db, "carry_sealed": model.data["meta"].get("carry_sealed")})
+        return
     with dp_driven_lock.acquire(args.db):
         model = DpDriven.init(args.db, destination=args.destination)
     _emit({"ok": True, "db": model.db_path, "destination": args.destination})
@@ -234,7 +294,9 @@ def cmd_validate(args):
 def cmd_complete_check(args):
     m = _open_model(args.db)
     _emit({"is_complete": m.is_complete(),
-           "plans": {p["task_id"]: p["status"] for p in m.data["plans"].values()}})
+           "plans": {p["task_id"]: p["status"] for p in m.data["plans"].values()},
+           # #352 §3.6: derived advisory, non-gating — visibility only, §5.1 untouched.
+           "open_items": m.open_items_advisory()})
 
 
 # ── claims (§4.4) ────────────────────────────────────────
@@ -314,9 +376,17 @@ def cmd_closeout_summary(args):
     _emit({"ok": True, "written": out})
 
 
+def cmd_closeout_fork(args):
+    with dp_driven_lock.acquire(args.db):
+        m = _open_model(args.db)
+        receipt = m.closeout_fork(args.to)
+    _emit({"ok": True, "receipt": receipt})
+
+
 def cmd_closeout_check(args):
     m = _open_model(args.db)
     payload = m.closeout_verify_governed(marker_path=args.marker)
+    carry = m.closeout_verify_carry(receipt_path=getattr(args, "receipt", None))
     audit = m.closeout_audit_corpus(payload)
     if not audit["consistent"] and not audit.get("corpus_absent"):
         sys.stderr.write(
@@ -327,7 +397,8 @@ def cmd_closeout_check(args):
     if not prov["handle_present"]:
         sys.stderr.write(
             "NOTE: marker 未记录 ontology 报告 audit_ref（advisory，非阻断；事后复核仅能信存在性）\n")
-    _emit({"ok": True, "marker": payload, "corpus_check": audit, "provenance": prov})
+    _emit({"ok": True, "marker": payload, "corpus_check": audit, "provenance": prov,
+           "carry": carry})
 
 
 def cmd_closeout_delete(args):
@@ -343,7 +414,12 @@ def cmd_closeout_delete(args):
                 f"WARN: governed corpus 与目录 .md 不一致: "
                 f"missing={audit['missing_on_disk']} undeclared={audit['undeclared_md']}"
                 f"（advisory，不阻断删除）\n")
-        deleted = m.closeout_delete_carrier(force=args.force, marker_path=args.marker)
+        carry = m.closeout_verify_carry(getattr(args, "receipt", None))
+        deleted = m.closeout_delete_carrier(force=args.force, marker_path=args.marker,
+                                            receipt_path=getattr(args, "receipt", None))
+        # #352: the successor is unsealed ONLY after the source carrier is really gone.
+        if carry is not None:
+            _unseal(str(self_dir_successor(args.db, carry)))
         # The §9 sidecar log is process-zone fuel too: it dies with the carrier, only after
         # the sequence gate passed (numbers already exported into the md corpus in step 1).
         events = dp_driven_metrics.default_events_path(args.db)
@@ -529,7 +605,9 @@ def build_parser() -> argparse.ArgumentParser:
     def add_db(sp): sp.add_argument("db", help="carrier sqlite path")
 
     sp = sub.add_parser("init", help="§4.0 open carrier with destination")
-    add_db(sp); sp.add_argument("--destination", required=True); sp.set_defaults(fn=cmd_init)
+    add_db(sp); sp.add_argument("--destination", required=True)
+    sp.add_argument("--from", dest="from_db", help="#352 open an existing carry successor")
+    sp.set_defaults(fn=cmd_init)
 
     sp = sub.add_parser("task")
     tsub = sp.add_subparsers(dest="sub", required=True)
@@ -675,9 +753,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("closeout"); cosub = sp.add_subparsers(dest="sub", required=True)
     cs = cosub.add_parser("summary"); add_db(cs); cs.add_argument("--out", required=True)
     cs.set_defaults(fn=cmd_closeout_summary)
+    cf = cosub.add_parser("fork"); add_db(cf); cf.add_argument("--to", required=True)
+    cf.set_defaults(fn=cmd_closeout_fork)
     cc = cosub.add_parser("check"); add_db(cc); cc.add_argument("--marker")
+    cc.add_argument("--receipt", help="#352 carry receipt path (default <db-stem>.successor.json)")
     cc.set_defaults(fn=cmd_closeout_check)
     cd = cosub.add_parser("delete"); add_db(cd); cd.add_argument("--marker"); cd.add_argument("--force", action="store_true")
+    cd.add_argument("--receipt", help="#352 carry receipt path")
     cd.set_defaults(fn=cmd_closeout_delete)
 
     return p
@@ -692,6 +774,10 @@ def main(argv=None) -> int:
         # 1 = usage, 2 = business (DpDrivenError). Map only the parse phase.
         return 1 if e.code in (2, None) else e.code
     try:
+        # #352 D7 — centralized seal guard for every mutating command (one place, no drift).
+        if args.fn.__name__ in _MUTATING_COMMANDS or (
+                args.fn is cmd_orchestrate and getattr(args, "execute", False)):
+            _require_unsealed(args.db)
         args.fn(args)
         return 0
     except FileNotFoundError as e:
