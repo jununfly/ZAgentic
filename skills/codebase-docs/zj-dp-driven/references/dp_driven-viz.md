@@ -27,7 +27,11 @@ $DP viz DB --out docs/plans/dp-driven/<topic>/dp_driven.mmd
 # R7 interactive HTML viewer (Phase-4b)
 $DP viz DB --format html                        # html to stdout
 $DP viz DB --format html --out <db>.html        # process zone, sibling of the carrier
-$DP viz DB --format html --out <db>.html --assets inline --js-path mermaid.esm.min.mjs
+$DP viz DB --format html --out <db>.html --assets inline --js-path mermaid-standalone.mjs
+# --js-path must be a SELF-CONTAINED single-file ESM (multi-chunk ESM's relative
+# imports cannot resolve under a Blob URL; read_mermaid_js rejects it early, #351):
+#   esbuild node_modules/mermaid/dist/mermaid.esm.min.mjs \
+#     --bundle --format=esm --minify --outfile=mermaid-standalone.mjs
 # --now EPOCH overrides the clock used to evaluate claim expiry (§4.4)
 ```
 
@@ -55,8 +59,10 @@ suggestion/view must never become state (§3.1/§3.6).
   instance (ticket→its owner plan; finding→lowest membership plan) so each `blocks` /
   `parent` / `derived_from` edge is drawn exactly once.
 - Edge syntax: `-->|blocks|` (依赖), `-->|parent|` (父子, never blocks — §3.2),
-  `-.->|derived_from|` (materialization forms ①②), `-.->|origin(form-③)|`
-  (finding→new task, links to the whole plan subgraph node).
+  `-.->|derived_from|` (materialization forms ①②), `-.->|origin form-③|`
+  (finding→new task, links to the whole plan subgraph node). Edge labels are static
+  constants and must stay **paren-free** — mermaid 11's `|...|` parser aborts the whole
+  graph on `(` (issue #351; locked by `test_edge_labels_paren_free`).
 
 ## classDef contract
 
@@ -93,8 +99,10 @@ model (read-only)
       <script type="application/json" id="dp-ir"> = the IR snapshot
        native JS (~70 lines)  = post-render data-id backfill → click delegation on
                                 g.node / g.cluster → card panel
-       #toolbar               = zoom −/100%/+ + hand-pan toggle; runtime translate/scale
-                                on #canvas (never baked into the HTML bytes)
+       #toolbar               = zoom −/100%/+ + hand-pan toggle; pan = runtime translate
+                                on #canvas, zoom = explicit svg width/height (vector
+                                re-rasterization — CSS scale() would magnify the already
+                                downsampled raster and blur text, issue #351)
 ```
 
 - **No second layout truth**: the viewer never re-derives the graph; it embeds `render()`

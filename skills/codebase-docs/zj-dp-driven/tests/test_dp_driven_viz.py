@@ -7,6 +7,7 @@ pure read (§3.1 suggestion/视图 ≠ 状态) and byte-deterministic. Run: pyth
 
 import copy
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -120,6 +121,17 @@ class Layer1Layer2(unittest.TestCase):
         k = self.m.add_ticket(task_id=t, derived_from_finding=f, now="t1")   # form①
         txt = viz.render(self.m)
         self.assertIn("f0_T0 -.->|derived_from| tk0_T0", txt)
+
+    def test_edge_labels_paren_free(self):
+        # issue #351: mermaid 11's `|...|` parser aborts the WHOLE graph on `(` in an
+        # edge label (got 'PS'). Edge labels are static constants — keep them paren-free
+        # (the form-③ label lost its parens; _clean() stays data-only by design).
+        f = self.m.add_finding(now="t0")
+        t = self.m.add_task("form3", derived_from_finding=f)                 # form③
+        self.m.add_ticket(task_id=t, now="t1")
+        txt = viz.render(self.m)
+        self.assertIn("f0_ORPHAN -.->|origin form-③| T0", txt)
+        self.assertNotRegex(txt, r"\|[^|\n]*[()\[\]{}]")   # no bracket chars in any label
 
 
 class OrphansAndOverlap(unittest.TestCase):

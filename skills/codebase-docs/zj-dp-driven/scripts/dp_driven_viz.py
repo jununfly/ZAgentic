@@ -227,7 +227,9 @@ def render(model: DpDriven, *, epoch: int | None = None) -> str:
     for t in tasks:
         if t.get("derived_from_finding") is not None:
             s = _canonical_mid(model, KIND_FINDING, t["derived_from_finding"])
-            lines.append(f"  {s} -.->|origin(form-③)| T{t['id']}")
+            # issue #351: edge labels are static constants — never carry `(` (mermaid 11
+            # `|...|` parser dies on PS with a whole-graph Syntax error). Kept paren-free.
+            lines.append(f"  {s} -.->|origin form-③| T{t['id']}")
 
     return "\n".join(lines) + "\n"
 

@@ -721,7 +721,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out"); sp.add_argument("--format", default="mermaid",
                     choices=("mermaid", "html"))  # html = §6 R7 interactive viewer
     sp.add_argument("--assets", default="cdn", choices=("cdn", "inline"))  # html 模式
-    sp.add_argument("--js-path", help="inline 模式的 mermaid ESM 文件路径")
+    sp.add_argument("--js-path",
+                    help="inline 模式的 mermaid ESM 文件路径（须为 esbuild --bundle "
+                         "产出的自包含单文件，多 chunk ESM 会被拒收）")
     sp.add_argument("--now", type=int, help="epoch 秒（判 claim 过期，默认当前时间）")
     sp.set_defaults(fn=cmd_viz)
 
