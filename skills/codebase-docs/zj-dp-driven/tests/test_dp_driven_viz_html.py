@@ -226,6 +226,37 @@ class HtmlViewer(unittest.TestCase):
         html = vh.render_html(m, now=1100, assets="cdn")
         self.assertIn("if (view.hand) return;", html)
 
+    # issue #351 体验缺陷：zoom 必须给 SVG 设显式宽高（viewBox 矢量重栅格化），
+    # 不得退回 CSS transform: scale()（合成层放大已降采样栅格 → 文字越放越糊）。
+    def test_html_zoom_resizes_svg_not_css_scale(self):
+        m = seeded()
+        html = vh.render_html(m, now=1100, assets="cdn")
+        self.assertIn("svg.style.width", html)
+        self.assertIn('maxWidth = "none"', html)     # mermaid 内联 max-width 会钳住放大
+        self.assertNotIn('"scale("', html)           # applyTransform 不再拼接 scale()
+        self.assertIn('canvas.style.transform = "translate("', html)   # pan 语义不变
+
+    # issue #351 Bug 2：多 chunk ESM 的相对 import 在 Blob URL（opaque origin）下
+    # 无法解析且浏览器静默失败 —— read_mermaid_js 必须提前拒收并给出 esbuild 解法。
+    def test_read_mermaid_js_rejects_chunked_esm(self):
+        d = tempfile.TemporaryDirectory()
+        p = Path(d.name) / "chunked.mjs"
+        p.write_text(
+            'import"./chunks/mermaid.esm.min/chunk-Y3FQM624.mjs";\n'
+            'export * from "./chunks/other.mjs";\n',
+            encoding="utf-8")
+        with self.assertRaises(DpDrivenError) as cm:
+            vh.read_mermaid_js(str(p))
+        self.assertEqual(cm.exception.code, "E_VIZ_ASSETS")
+        self.assertIn("esbuild", cm.exception.message)
+
+    def test_read_mermaid_js_accepts_self_contained_esm(self):
+        d = tempfile.TemporaryDirectory()
+        p = Path(d.name) / "standalone.mjs"
+        p.write_text("var x = 1;\nexport default { initialize(){}, run(){} };\n",
+                     encoding="utf-8")
+        self.assertIn("export default", vh.read_mermaid_js(str(p)))
+
 
 class HtmlCli(unittest.TestCase):
     def setUp(self):
@@ -266,6 +297,17 @@ class HtmlCli(unittest.TestCase):
     def test_assets_inline_missing_file_exit3(self):
         self.run_cli("viz", self.db, "--format", "html", "--assets", "inline",
                      "--js-path", str(Path(self.tmp.name) / "nope.mjs"), expect_code=3)
+
+    def test_assets_inline_chunked_esm_exit2(self):
+        # issue #351 Bug 2: chunked ESM must fail fast at CLI time (exit 2, esbuild
+        # remedy in the message) — not silently at browser open time.
+        p = Path(self.tmp.name) / "chunked.mjs"
+        p.write_text('export * from "./chunks/mermaid.esm.min/chunk-1.mjs";\n',
+                     encoding="utf-8")
+        proc = self.run_cli("viz", self.db, "--format", "html", "--assets", "inline",
+                            "--js-path", str(p), expect_code=2)
+        self.assertIn("E_VIZ_ASSETS", proc.stderr)
+        self.assertIn("esbuild", proc.stderr)
 
     def _fake_js(self):
         p = Path(self.tmp.name) / "mermaid.esm.min.mjs"

@@ -14,7 +14,9 @@ Architecture (选型 A，见 references/dp_driven-viz.md):
 Mermaid JS 加载两模式（离线分发诉求见 §5.4 / 决策 2）：
 * `assets="cdn"`（默认）：浏览器打开时按需取官方 ESM（仓库零体积）。
 * `assets="inline"`：把调用方提供的 mermaid ESM **文本**经 JSON 字符串内嵌，运行时用
-  Blob + 动态 import 装载 —— 完全自包含、可离线双击打开。
+  Blob + 动态 import 装载 —— 完全自包含、可离线双击打开。必须是**自包含单文件 ESM**
+  （多 chunk ESM 的相对 import 在 Blob URL 下无法解析，`read_mermaid_js` 会提前拒收，
+  issue #351）。
 
 Invariants honored:
 * **read-only + deterministic**（同 render()，§3.1）：只读派生 API；同 (model.data, now,
@@ -27,12 +29,18 @@ from __future__ import annotations
 
 import html as _html
 import json
+import re
 
 from dp_driven_model import DpDriven, DpDrivenError
 from dp_driven_viz import build_node_ir, default_html_path, render
 
 # Mermaid official CDN ESM path (v11). Only emitted in assets="cdn" mode.
 MERMAID_CDN_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+
+# issue #351: a relative-chunk ESM cannot be inlined via Blob URL (opaque origin).
+# Matches `from "./x"` / `from"./x"` / `import "./x"` — the shape multi-chunk
+# mermaid builds use for their chunk graph. Static import/export ... from only.
+_CHUNK_IMPORT_RE = re.compile(r'(?:from|import)\s*["\']\.')
 
 _STYLE = """
 :root { color-scheme: light; }
@@ -159,10 +167,23 @@ _JS = """
   var handBtn = document.getElementById("hand-toggle");
   var view = { scale: 1, tx: 0, ty: 0, hand: false };
   var MIN = 0.2, MAX = 4, STEP = 1.2;
+  var baseW = 0;   // 首次缩放时捕获的 SVG 布局宽（= 适配视口的初始宽）
 
+  // issue #351 体验缺陷：缩放不得走 CSS transform: scale() —— 合成层把已降采样
+  // （fit-width ≈0.22×）的 SVG 栅格化后放大，文字越放越糊且不重栅格化。改为给
+  // SVG 设显式 width/height（viewBox 保比例），文字随缩放矢量重栅格化；
+  // pan 仍走 #canvas 的 translate，语义不变。
   function applyTransform() {
-    canvas.style.transform = "translate(" + view.tx + "px," + view.ty + "px) "
-                             + "scale(" + view.scale + ")";
+    var svg = document.querySelector("#graph svg");
+    if (svg) {
+      if (!baseW) {
+        baseW = svg.getBoundingClientRect().width || svg.viewBox.baseVal.width;
+        svg.style.maxWidth = "none";   // mermaid 内联 max-width 会钳住放大
+      }
+      svg.style.width = Math.round(baseW * view.scale) + "px";
+      svg.style.height = "auto";       // viewBox 内在比例 → 矢量重排
+    }
+    canvas.style.transform = "translate(" + view.tx + "px," + view.ty + "px)";
     zoomLabel.textContent = Math.round(view.scale * 100) + "%";
   }
   function zoom(factor) {
@@ -305,9 +326,26 @@ def render_html(model: DpDriven, *, now: int | None = None,
 
 def read_mermaid_js(path: str) -> str:
     """Read the user-supplied mermaid ESM file. Absence propagates as
-    FileNotFoundError (CLI exit 3 — same I/O path as the carrier)."""
+    FileNotFoundError (CLI exit 3 — same I/O path as the carrier).
+
+    issue #351: the inline loader serves the text via a Blob URL, which has an
+    opaque origin — relative chunk imports (`from "./chunks/..."`) inside a
+    multi-chunk ESM (e.g. node_modules/mermaid/dist/mermaid.esm.min.mjs) can never
+    resolve, and the browser fails *silently*. Reject that shape here with the
+    remedy in the message, instead of emitting a viewer that shows nothing.
+    """
     with open(path, "r", encoding="utf-8") as fh:
-        return fh.read()
+        text = fh.read()
+    if _CHUNK_IMPORT_RE.search(text):
+        raise DpDrivenError(
+            "E_VIZ_ASSETS",
+            "mermaid ESM 含相对 chunk import（from \"./…\"）：多 chunk ESM 无法经 Blob URL "
+            "单文件内嵌（opaque origin 解析不了相对 specifier）。请先用 esbuild 打包为"
+            "自包含单文件：\n"
+            "  esbuild mermaid.esm.min.mjs --bundle --format=esm --minify "
+            "--outfile=mermaid-standalone.mjs\n"
+            "再把 --js-path 指向该单文件。")
+    return text
 
 
 def render_html_to_file(model: DpDriven, out_path: str, *, now: int | None = None,
