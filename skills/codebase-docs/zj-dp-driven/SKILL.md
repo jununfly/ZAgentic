@@ -243,3 +243,20 @@ a load→mutate→save cycle. See `tests/test_dp_driven_model.py` for each invar
   user privilege — no network, no credentials, never outside the directory.
 - **Runtime closure**: this skill reads no file outside its own directory; `scripts/` touches only
   the carrier path it is given.
+- **Investigation scope (agent-side, §5.4 companion)**: the *task scope* is the directory the
+  Human specifies (default: the current repo). The **agent's own exploratory reads**
+  (find / grep / read) are bound by it too — not just `scripts/`.
+  - **Empty-in-scope is an answer, not a trigger.** If the expected artifact is not found within
+    the scope, report "not found in scope" and stop — never auto-widen to parent or sibling
+    directories.
+  - **Widening is an explicit, Human-owned act.** Investigating another repo/directory requires
+    an explicit grant (additional directory) or an explicit user trigger phrase — never inferred
+    from an empty result.
+  - **Read radius ⊇ write radius.** Being granted to *look* elsewhere never grants *mutating*
+    another project (dispose / release / closeout / edit) — each mutation outside the scope is a
+    separate, explicit authorization.
+- **Scope line (output protocol)**: every answer to a dp-driven task opens with a single scope
+  declaration line — `Scope: <dir> | grants: none` — where `<dir>` is the Human-specified task
+  scope and `grants` lists any explicitly authorized extra directories (keep `none` otherwise).
+  Widening requires editing this line *before* investigating outside the scope; the line doubles
+  as the audit trace that the answer never drew on material beyond its declared radius.
