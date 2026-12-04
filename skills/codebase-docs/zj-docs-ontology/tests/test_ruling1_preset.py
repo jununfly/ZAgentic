@@ -320,6 +320,8 @@ class ExitCodeAllowlistTest(Ruling1Case):
                 "ORPHAN_PAGE",
                 "SLOP_HISTORY_LEAK",
                 "SLOP_STATUS_ANNOTATION",
+                "SLOP_BUILD_LEDGER",
+                "SLOP_BUILD_LEDGER_ADVISORY",
             }),
             TOOL.SIGNAL_CODES,
         )

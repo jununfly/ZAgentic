@@ -94,6 +94,28 @@ To gate a merge, pipe the report to `check_gate.py`, which applies
 `references/gate-rules.json` (ERRORs gate; signals pass unless escalated); the skill
 never auto-installs workflows (see `references/ci-snippet.yml`).
 
+### Ship standard (发布标准 / ship 态) — escalate build-ledger
+
+This is the one request shape that opts into escalation, and only this one. A plain
+`--validate` reports `SLOP_BUILD_LEDGER` (SKILL.md, the installed entry) and
+`SLOP_BUILD_LEDGER_ADVISORY` (references + map-covered design prose) as signals and
+still passes. When the Human says **发布标准 / ship 态 / release-standard**, run the
+same report and escalate **both** tiers — SKILL.md hard, refs + design-body soft-to-
+gating — at a terminal `working → shippable` handoff:
+
+```sh
+python3 skills/codebase-docs/zj-docs-ontology/scripts/docs_governance.py . --validate | \
+  python3 skills/codebase-docs/zj-docs-ontology/scripts/check_gate.py \
+    --escalate SLOP_BUILD_LEDGER --escalate SLOP_BUILD_LEDGER_ADVISORY
+```
+
+It is a one-shot gate, never a standing lint: absent the 发布标准 / ship 态 wording,
+do not escalate — build-ledger and status annotations stay advisory. A page's §10-style
+**ledger-home** section (`实现回灌` / `落地索引` / `landing index`, …) is exempt inside
+the scan, so escalating this tier never demands deleting a landing index; the fix for a
+hit is to strip the bare `#NNN` / `Phase-N` id and keep the behaviour it names, or move
+that ledger into the §10 section / an ADR / process closeout.
+
 Read [governance-contract.md](references/governance-contract.md) and
 [proposal-tool-contract.md](references/proposal-tool-contract.md) before proposing,
 interpreting a report, or wiring a gate; [kind-templates.md](references/kind-templates.md)

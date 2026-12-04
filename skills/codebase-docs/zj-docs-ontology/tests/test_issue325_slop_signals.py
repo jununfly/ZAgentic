@@ -94,10 +94,13 @@ class StatusAnnotationSignalTest(unittest.TestCase):
         self.assertEqual(8, hit["line"])
         self.assertIn("not yet wired", hit["matched"])
 
-    def test_a_design_page_stating_status_is_exempt(self) -> None:
-        """Status is the job of plan/design pages — checklist §status-annotation Scope."""
+    def test_a_design_page_stating_status_is_now_reported(self) -> None:
+        """Design is no longer exempt (Human ruling 2026-12-04, superseding #325's
+        blanket design exemption): the [定稿·已实现] markers on a design page were the
+        original 'rough' complaint, so they surface now; only plan stays exempt.
+        Advisory — the ship gate blocks solely on SLOP_BUILD_LEDGER."""
         paths = {h["path"] for h in slop(self.payload(), TOOL.SLOP_STATUS_ANNOTATION)}
-        self.assertNotIn("docs/designs/status.md", paths)
+        self.assertIn("docs/designs/status.md", paths)
 
     def test_a_clean_page_does_not_fire(self) -> None:
         paths = {h["path"] for h in slop(self.payload(), TOOL.SLOP_STATUS_ANNOTATION)}

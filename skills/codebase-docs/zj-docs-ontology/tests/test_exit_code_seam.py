@@ -66,6 +66,9 @@ EXPECTED_SIGNALS = frozenset({
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
     "SLOP_STATUS_ANNOTATION",
+    # ship-surface build-ledger: hard tier (SKILL.md) + advisory tier (refs/design).
+    "SLOP_BUILD_LEDGER",
+    "SLOP_BUILD_LEDGER_ADVISORY",
 })
 EXPECTED_PREFIX_SAMPLES = ("MAP_LINK_BROKEN", "MAP_AUTHORITY_CONFLICT", "RETIRE_TARGET_MISSING")
 

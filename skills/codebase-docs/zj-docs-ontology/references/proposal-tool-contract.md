@@ -143,6 +143,18 @@ python3 <skill>/scripts/docs_governance.py . --validate --topic T | \
   python3 <skill>/scripts/check_gate.py --escalate EXEC_CHECKLIST_NOT_DECLARED
 ```
 
+Ship-standard tier: a Human 发布标准 / ship 态 pass escalates the build-ledger codes
+(SILL.md `SLOP_BUILD_LEDGER` + refs/design `SLOP_BUILD_LEDGER_ADVISORY`); a plain
+validate run does not, so the escalation is a one-shot `working → shippable` gate,
+not a standing lint. A page's §10-style ledger-home section is exempt in the scan, so
+escalating never forces a landing index to be emptied:
+
+```sh
+python3 <skill>/scripts/docs_governance.py . --validate | \
+  python3 <skill>/scripts/check_gate.py \
+    --escalate SLOP_BUILD_LEDGER --escalate SLOP_BUILD_LEDGER_ADVISORY
+```
+
 `references/ci-snippet.yml` is a copyable workflow job showing the required
 constraints: unconditional trigger (no `paths:` on a required check — #211),
 parse the JSON rather than trust the validator's exit code, and pipe the report
