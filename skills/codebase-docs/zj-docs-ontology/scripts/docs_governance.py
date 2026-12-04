@@ -897,10 +897,120 @@ STATUS_ANNOTATION_PATTERNS = (
     r"^future:",
     r"(?:待实现|已实现|未落地|未启动|未接线)",
 )
-# Stating implementation status is the job of these kinds, so a hit there is not
-# slop (doc-slop-checklist.md §status-annotation Scope). Exemption is by doc-kind,
-# not directory, so a covered design page is read but never flagged.
-SLOP_STATUS_EXEMPT_KINDS = frozenset({"plan", "design"})
+# Stating implementation status is the job of a plan page. Design pages are NOT
+# exempt here (Human ruling 2026-12-04, superseding #325's blanket design
+# exemption): a design page's [定稿·已实现] markers were the original "粗糙"
+# complaint, so they are reported now (advisory; the ship gate blocks only on
+# SLOP_BUILD_LEDGER, never on a status hit). plan stays exempt.
+SLOP_STATUS_EXEMPT_KINDS = frozenset({"plan"})
+
+# Build-phase ledger: the "随 PR #306 落地 / Phase-4a / ~~旧~~" changelog that is
+# legitimate while a design is being written but is fuel at publish time. Kept
+# narrow (anchored phrases, not a bare "#") so a markdown heading or a path does
+# not fire. Ships as a signal, never an ERROR; a consumer escalates the SKILL.md
+# tier via gate-rules.json.
+SLOP_BUILD_LEDGER = "SLOP_BUILD_LEDGER"
+SLOP_BUILD_LEDGER_ADVISORY = "SLOP_BUILD_LEDGER_ADVISORY"
+BUILD_LEDGER_PATTERNS = (
+    r"\bPhase-\d+[a-z]?(?:-[a-z]+)?\b",
+    r"PR\s*#\d+|(?<![\w/])#\d{2,4}\b",
+    r"随[^。\n]{0,16}落地|随本\s*PR|落点见\s*§",
+    r"~~",
+)
+# A page's designated build-ledger HOME: the §10-style implementation-回灌 /
+# landing-index section. Anchors and Phase refs inside it are the intended index,
+# not fuel — exempt from build-ledger the way ADR is exempt from history-leak and
+# plan from status (each fact's one designated home). Marker vocabulary is narrow
+# and documented in governance-contract; it keys on the heading, not a line count.
+LEDGER_HOME_HEADING_RE = re.compile(
+    r"^(#{1,6})\s+.*(?:实现回灌|回灌索引|落地索引|implementation ledger|landing index)",
+    re.IGNORECASE,
+)
+_HEADING_LEVEL_RE = re.compile(r"^(#{1,6})\s")
+
+
+def _ledger_home_ranges(lines: list[str]) -> list[tuple[int, int]]:
+    """1-based inclusive [start, end] line ranges of every ledger-home section,
+    spanning from its heading down to (exclusive) the next heading of the same or
+    shallower level."""
+    ranges: list[tuple[int, int]] = []
+    n = len(lines)
+    i = 0
+    while i < n:
+        m = LEDGER_HOME_HEADING_RE.match(lines[i])
+        if m:
+            level = len(m.group(1))
+            j = i + 1
+            while j < n:
+                hm = _HEADING_LEVEL_RE.match(lines[j])
+                if hm and len(hm.group(1)) <= level:
+                    break
+                j += 1
+            ranges.append((i + 1, j))
+            i = j
+            continue
+        i += 1
+    return ranges
+
+
+def _in_ranges(lineno: int, ranges: list[tuple[int, int]]) -> bool:
+    return any(start <= lineno <= end for start, end in ranges)
+
+
+def scan_ship_surface(root: Path, reads: list[str]) -> list[dict[str, object]]:
+    """Pre-publish ship-surface build-ledger scan (independent of map coverage).
+
+    ``scan_doc_slop`` only opens map-covered pages under ``docs/``; a skill's
+    ``SKILL.md`` / ``references/*.md`` are NOT in the docs map, so the installed
+    surface — the files that actually ship to a user's machine and carry the
+    ``#NNN`` / ``Phase-N`` / ``随…落地`` / ``~~`` build ledger — is invisible to
+    every map-anchored check. This scan reads the shipped surface directly,
+    read-only, mirroring ``scan_doc_slop``'s bounded read and signal-only shape.
+
+    Two codes, not one, because ``check_gate.py`` gates by *code* and does not
+    read a surface field, and that consumer must stay unchanged:
+
+      * ``SLOP_BUILD_LEDGER`` — a SKILL.md hit (the model-invoked entry point;
+        every installed agent reads it). This is the tier a publish gate escalates.
+      * ``SLOP_BUILD_LEDGER_ADVISORY`` — a references/*.md hit (pulled on demand,
+        lower blast radius) AND any map-covered design/PRD ledger line folded in
+        by ``scan_doc_slop``. Kept out of ``escalatable_signals`` so it is
+        structurally soft: escalating the blocking code can never block refs.
+    """
+    diagnostics: list[dict[str, object]] = []
+    for path in sorted(root.rglob("*.md")):
+        if not path.is_file():
+            continue
+        rel = relative(root, path)
+        parts = rel.split("/")
+        if "skills" not in parts:
+            continue
+        if any(part in EVIDENCE_NAMES for part in parts):
+            continue
+        if "SKILL.md" in parts:
+            code = SLOP_BUILD_LEDGER
+        elif "references" in parts and path.parent.name == "references":
+            code = SLOP_BUILD_LEDGER_ADVISORY
+        else:
+            continue
+        reads.append(rel)
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            for pattern in BUILD_LEDGER_PATTERNS:
+                match = re.search(pattern, line)
+                if match:
+                    diagnostics.append({
+                        "code": code,
+                        "path": rel,
+                        "line": lineno,
+                        "matched": match.group(0)[:40],
+                        "message": (
+                            "build-phase ledger in a shipped file; strip the "
+                            "number / phase id and keep the behaviour it names"
+                        ),
+                        "signal": True,
+                    })
+                    break
+    return diagnostics
 
 
 def scan_doc_slop(
@@ -909,12 +1019,15 @@ def scan_doc_slop(
     process_names: list[str],
     reads: list[str],
 ) -> list[dict[str, object]]:
-    """Issue #325: mechanical slop signals for map-covered pages.
+    """Issue #325 (+ ship-surface follow-up): mechanical slop signals for
+    map-covered pages.
 
     Mirrors ``duplicate_fact_scan``'s bounded read: only map-covered ``.md``
     pages are opened, process-material and evidence surfaces are never touched.
-    Both classes are coarse filters carrying ``path`` / ``line`` / ``matched``;
-    neither is an ERROR and neither changes exit code on its own.
+    Three coarse-filter classes are emitted here — history leak, status
+    annotation, and (advisory) build-ledger — each carrying ``path`` / ``line`` /
+    ``matched``; none is an ERROR and none changes exit code on its own. The hard
+    build-ledger tier lives in ``scan_ship_surface`` (SKILL.md, not map-covered).
     """
     diagnostics: list[dict[str, object]] = []
     for link in links:
@@ -929,7 +1042,9 @@ def scan_doc_slop(
         reads.append(target_value)
         text = page.read_text(encoding="utf-8")
         kind = _page_doc_kind(text)
-        for lineno, line in enumerate(text.splitlines(), start=1):
+        page_lines = text.splitlines()
+        ledger_home = _ledger_home_ranges(page_lines)
+        for lineno, line in enumerate(page_lines, start=1):
             if kind != "adr":
                 for pattern in HISTORY_LEAK_PATTERNS:
                     if re.search(pattern, line, re.IGNORECASE):
@@ -945,6 +1060,28 @@ def scan_doc_slop(
                             "signal": True,
                         })
                         break
+            # Build-phase ledger is advisory on the map-covered (non-installed)
+            # surface; kept out of the status-exemption guard so it also fires on
+            # plan pages. Lines inside a page's designated ledger-home section
+            # (§10-style 实现回灌 index) are exempt — anchors there are the index,
+            # not fuel. The hard ship tier lives in scan_ship_surface.
+            if _in_ranges(lineno, ledger_home):
+                continue
+            for pattern in BUILD_LEDGER_PATTERNS:
+                match = re.search(pattern, line)
+                if match:
+                    diagnostics.append({
+                        "code": SLOP_BUILD_LEDGER_ADVISORY,
+                        "path": target_value,
+                        "line": lineno,
+                        "matched": match.group(0)[:40],
+                        "message": (
+                            "build-phase ledger in a map-covered page; advisory here "
+                            "(this surface is not installed on user machines)"
+                        ),
+                        "signal": True,
+                    })
+                    break
             if kind in SLOP_STATUS_EXEMPT_KINDS:
                 continue
             for pattern in STATUS_ANNOTATION_PATTERNS:
@@ -1515,6 +1652,12 @@ def report(
         proposal["diagnostics"].extend(  # type: ignore[index]
             scan_doc_slop(root, links, process_names, reads)
         )
+        # Ship-surface build-ledger: SKILL.md / references/*.md are not in the docs
+        # map, so the installed files that actually carry #NNN / Phase-N leaks are
+        # invisible to every map-anchored check. Read the shipped surface directly.
+        proposal["diagnostics"].extend(  # type: ignore[index]
+            scan_ship_surface(root, reads)
+        )
         retirement, retire_diagnostics = scan_retirement(root, selected, process_names)
         if retirement is not None:
             proposal["retirement"] = retirement
@@ -1589,6 +1732,8 @@ SIGNAL_CODES = frozenset({
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
     "SLOP_STATUS_ANNOTATION",
+    "SLOP_BUILD_LEDGER",
+    "SLOP_BUILD_LEDGER_ADVISORY",
 })
 # Mechanical codes emitted by the current tool (prefix families), plus the
 # explicit allowlist above. Kept as families so a new MAP_/RETIRE_ gate cannot

@@ -21,7 +21,9 @@
     "UNGOVERNED_CORPUS": "markdown under a closeout'd process dir (one carrying a .governed.json marker) resolves from no map link; this is the coverage hole UNMAPPED_PAGE's process-material exemption leaves at the durable-handoff seam (issue #336). Coarse filter: the remedy is to register, reclassify, or retire the page, never to delete it on this signal alone",
     "ORPHAN_PAGE": "a map entry declaring a non-primary role receives no inbound relation edge (issue #275 Fix 7). Fail-open by design: undeclared-role entries are the architecture layer's PAGE_ROLE_UNDECLARED concern; a consumer that requires full graph navigation may gate",
     "SLOP_HISTORY_LEAK": "a map-covered page narrates its own history (issue #325). Coarse filter: verify it is a real history leak, not a current-state sentence, before acting",
-    "SLOP_STATUS_ANNOTATION": "a durable page carries an implementation-status annotation (issue #325); exempt on plan/design. Coarse filter: verify the annotation before acting"
+    "SLOP_STATUS_ANNOTATION": "a durable page carries an implementation-status annotation (issue #325); exempt on plan only (design is reported since the 2026-12-04 ruling). Coarse filter: verify the annotation before acting",
+    "SLOP_BUILD_LEDGER": "a build-phase ledger (#NNN / Phase-N / 随…落地 / ~~) in a SKILL.md — the model-invoked entry installed on every machine. This is the hard ship tier: a publish gate escalates exactly this code. Coarse filter: strip the number/phase id and keep the behaviour it names",
+    "SLOP_BUILD_LEDGER_ADVISORY": "the same build-phase ledger in a soft surface — references/*.md (pulled on demand) or a map-covered design/PRD page (not installed). Report-only by default; the ship gate does NOT escalate this, so refs and design pages surface the list without ever blocking publish"
   },
   "never_gate_signals": {
     "PRESET_DIVERGENCE": "permitted target-repo divergence; escalating would punish legitimate customisation",

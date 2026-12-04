@@ -1,14 +1,15 @@
 # Document slop checklist
 
-Nine classes of documentation rot that a reader can spot by eye. Two of them —
-`history-leak` and `status-annotation` — are also emitted mechanically by
-`docs_governance.py --validate` as coarse-filter **signals** (`SLOP_HISTORY_LEAK`,
-`SLOP_STATUS_ANNOTATION`, issue #325): a hit names path + line + matched text, and
-by default does not change the exit code — a consumer escalates via
-`gate-rules.json`. The other seven remain a **manual audit list**: no diagnostic
-code, no exit change. The list exists because "the map is correct" and "the pages
-are healthy" are different claims — even the two signal classes are a coarse
-filter that says "look here", not "must change".
+Ten classes of documentation rot that a reader can spot by eye. Three of them —
+`history-leak`, `status-annotation`, and `build-ledger` — are also emitted
+mechanically by `docs_governance.py --validate` as coarse-filter **signals**
+(`SLOP_HISTORY_LEAK`, `SLOP_STATUS_ANNOTATION` from issue #325, plus
+`SLOP_BUILD_LEDGER` / `SLOP_BUILD_LEDGER_ADVISORY`, see `build-ledger` below):
+a hit names path + line + matched text, and by default does not change the exit
+code — a consumer escalates via `gate-rules.json`. The other seven remain a
+**manual audit list**: no diagnostic code, no exit change. The list exists because
+"the map is correct" and "the pages are healthy" are different claims — even the
+signal classes are a coarse filter that says "look here", not "must change".
 
 Run it on the pages a governance pass is about to propose changes to. A hit is
 a proposal item, never a silent rewrite: it needs its own named confirmation
@@ -42,8 +43,21 @@ and a reader cannot tell which.
 
 - **Detect:** grep for the annotation vocabulary and modal hedges attached to a feature rather than a proposal.
 - **Fix:** delete it. Shipped state belongs in the page's present-tense description; unshipped state belongs in a `plan` or `design`, not in an annotation.
-- **Scope:** every page except `plan` and `design`, where stating status is the job.
-- **Signal:** `SLOP_STATUS_ANNOTATION` — emitted by `--validate` as a coarse filter (path + line + matched text), signal-only, exempt on `plan` / `design`; escalate via `gate-rules.json` (issue #325).
+- **Scope:** every page except `plan`, where stating status is the job. `design` is **no longer exempt** (Human ruling 2026-12-04): a design page's `[定稿·已实现]` markers surface under this signal too — advisory, since only the ship-standard pass blocks, and only on the build-ledger tier.
+- **Signal:** `SLOP_STATUS_ANNOTATION` — emitted by `--validate` as a coarse filter (path + line + matched text), signal-only, exempt on `plan` only; escalate via `gate-rules.json` (issue #325; design exemption lifted 2026-12-04).
+
+## build-ledger
+
+The page reads like a changelog — "随 PR #306 落地", "Phase-4a shipped", struck-through
+old decisions, bare issue numbers like `#347`. Legitimate while a design is being
+written; fuel the moment the artifact ships. It is the *phase/PR ledger* sibling of
+`history-leak` (which narrates rename/migration past tense).
+
+- **Detect:** `Phase-\d`, `PR #NNN` or a bare `#NNN`, `随…落地`, `落点见 §`, `~~…~~`.
+- **Fix:** at a ship sweep, strip the number / phase id and keep the behaviour or decision it names; move the full ledger to the design page's §10 landing index, an `adr`, or the process closeout.
+- **Scope:** the **ship surface** — installed files (`SKILL.md`, `references/*.md`) — plus every map-covered page's prose.
+- **Tier (ship standard):** `SLOP_BUILD_LEDGER` fires on `SKILL.md` (the model-invoked entry installed on every machine → the hard gate blocks there); `SLOP_BUILD_LEDGER_ADVISORY` fires on `references/*.md` and map-covered design/PRD pages — **soft by default** (listed, never blocked) and escalated **only** on an explicit ship-standard pass. Both are signals, never an ERROR.
+- **Ledger home (exempt):** a page's designated landing-index section — a heading matching `实现回灌` / `回灌索引` / `落地索引` / `implementation ledger` / `landing index`, spanning to the next same-or-shallower heading — is the ledger's one sanctioned home; anchors and Phase refs inside it are NOT flagged, exactly as `adr` is exempt from `history-leak` and `plan` from `status-annotation`.
 
 ## hand-copied-restatement
 
