@@ -18,6 +18,13 @@ Install selected public skills through skills.sh:
 npx skills@latest add jununfly/ZAgentic
 ```
 
+In the project install picker, Codex and OpenCode are already included in
+**Universal (.agents/skills)**. To specify both agents directly:
+
+```bash
+npx skills@latest add jununfly/ZAgentic --agent codex opencode
+```
+
 Then choose the entry point that matches the repository's state:
 
 - Use [`/zj-docs-ontology`](./skills/codebase-docs/zj-docs-ontology/SKILL.md)
@@ -39,6 +46,7 @@ directories:
 | --- | --- |
 | `claude` | `~/.claude/skills` |
 | `codex` | `~/.codex/skills` |
+| `opencode` | `~/.config/opencode/skills` (or `$XDG_CONFIG_HOME/opencode/skills` if set) |
 | `workbuddy` | `~/.workbuddy/skills` |
 | `qianwen` | `~/.qwenworkcn/skills` (千问办公 / QwenWork; international edition falls back to `~/.qwenwork/skills`) |
 
@@ -46,14 +54,17 @@ directories:
 # Install into every detected platform.
 scripts/link-skills.sh
 
-# Limit installation and preview it first.
-scripts/link-skills.sh --platform codex --dry-run
+# Preview an install for Codex and OpenCode, then install both.
+scripts/link-skills.sh --platform codex,opencode --dry-run
+scripts/link-skills.sh --platform codex,opencode
 
 # Copy is the default snapshot; symlink keeps a local checkout live.
 scripts/link-skills.sh --platform codex --method copy
 scripts/link-skills.sh --platform codex --method symlink
 ```
 
+Automatic detection only picks up skill directories that already exist.
+Pass `--platform` to create the directories on a first install.
 The installer replaces a same-named target skill folder; use `--dry-run` before
 overwriting an existing installation. Reload the agent app after installation
 (e.g. reload plugins in WorkBuddy, or restart 千问办公 / QwenWork) so its

@@ -11,7 +11,7 @@ set -euo pipefail
 # Usage:
 #   link-skills.sh                          # install into every detected platform
 #   link-skills.sh --platform workbuddy     # only WorkBuddy
-#   link-skills.sh --platform claude,codex  # several (comma-separated)
+#   link-skills.sh --platform codex,opencode  # several (comma-separated)
 #   link-skills.sh --method copy            # copy instead of symlink
 #   link-skills.sh --dry-run                # show what would happen, change nothing
 #   link-skills.sh --help
@@ -19,6 +19,7 @@ set -euo pipefail
 # Supported platforms -> skill directory:
 #   claude    ~/.claude/skills
 #   codex     ~/.codex/skills
+#   opencode  ~/.config/opencode/skills (under XDG_CONFIG_HOME if set)
 #   workbuddy ~/.workbuddy/skills
 #   qianwen   ~/.qwenworkcn/skills  (千问办公 / QwenWork; international edition
 #             falls back to ~/.qwenwork/skills)
@@ -43,6 +44,7 @@ QIANWEN_DIR="$HOME/.qwenworkcn"
 PLATFORMS=(
   claude:"$HOME/.claude/skills"
   codex:"$HOME/.codex/skills"
+  opencode:"${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
   workbuddy:"$HOME/.workbuddy/skills"
   qianwen:"$QIANWEN_DIR/skills"
 )
@@ -83,7 +85,7 @@ if [[ -z "$WANT_PLATFORMS" ]]; then
     [[ -d "$dir" ]] && { ACT_NAMES+=("$name"); ACT_DIRS+=("$dir"); }
   done
   if [[ ${#ACT_DIRS[@]} -eq 0 ]]; then
-    echo "error: no agent skill directory found. Use --platform <claude|codex|workbuddy|qianwen> to pick one." >&2
+    echo "error: no agent skill directory found. Use --platform <claude|codex|opencode|workbuddy|qianwen> to pick one." >&2
     exit 1
   fi
 else
@@ -96,7 +98,7 @@ else
         ACT_NAMES+=("$name"); ACT_DIRS+=("$dir"); found=1; break
       fi
     done
-    [[ $found -eq 1 ]] || { echo "error: unknown platform '$r' (use claude|codex|workbuddy|qianwen)" >&2; exit 1; }
+    [[ $found -eq 1 ]] || { echo "error: unknown platform '$r' (use claude|codex|opencode|workbuddy|qianwen)" >&2; exit 1; }
   done
 fi
 
@@ -104,10 +106,14 @@ run() {
   if [[ $DRY_RUN -eq 1 ]]; then echo "[dry-run] $*"; else "$@"; fi
 }
 
-echo "ZAgentic skills -> installing via '$METHOD' into:"
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo "ZAgentic skills -> previewing '$METHOD' into:"
+else
+  echo "ZAgentic skills -> installing via '$METHOD' into:"
+fi
 for i in "${!ACT_NAMES[@]}"; do
   printf '  %s (%s)\n' "${ACT_NAMES[$i]}" "${ACT_DIRS[$i]}"
-  [[ -n "$WANT_PLATFORMS" ]] && mkdir -p "${ACT_DIRS[$i]}"   # create only when explicitly requested
+  [[ -n "$WANT_PLATFORMS" ]] && run mkdir -p "${ACT_DIRS[$i]}"   # create only when explicitly requested
 done
 echo
 
@@ -120,7 +126,7 @@ while IFS= read -r -d '' skill_md; do
     target="$dir/$name"
 
     # guard: never write back into the repo's own skills tree
-    if [[ "$(cd "$dir" && pwd)/" == "$REPO/"* ]]; then
+    if [[ -d "$dir" && "$(cd "$dir" && pwd)/" == "$REPO/"* ]]; then
       echo "  ! skip $name -> $dir (would write into the repo itself)" >&2
       continue
     fi
@@ -135,7 +141,7 @@ while IFS= read -r -d '' skill_md; do
     fi
 
     if [[ "$METHOD" == symlink ]]; then
-      if ln -sfn "$src" "$target" 2>/dev/null; then
+      if run ln -sfn "$src" "$target" 2>/dev/null; then
         echo "  linked $name -> $src"
       else
         run cp -r "$src" "$target"
@@ -150,5 +156,9 @@ while IFS= read -r -d '' skill_md; do
 done < <(find "$REPO/skills" "$REPO/personal" -name SKILL.md -not -path '*/node_modules/*' -print0)
 
 echo
-echo "done. installed ${total} skills across ${#ACT_DIRS[@]} platform(s)."
-echo "remember to reload the agent (e.g. /reload-plugins in WorkBuddy, or restart 千问办公/QwenWork) to pick up changes."
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo "dry run. planned ${total} skills across ${#ACT_DIRS[@]} platform(s)."
+else
+  echo "done. installed ${total} skills across ${#ACT_DIRS[@]} platform(s)."
+  echo "remember to reload the agent (e.g. /reload-plugins in WorkBuddy, or restart 千问办公/QwenWork) to pick up changes."
+fi

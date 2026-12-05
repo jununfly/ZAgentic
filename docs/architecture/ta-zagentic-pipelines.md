@@ -54,7 +54,7 @@ A Human operator on a supported host runs one of:
 | Step | Actor | What happens | Side effect |
 | --- | --- | --- | --- |
 | 1 | Human | Picks a platform and a method on a local clone. | None yet. |
-| 2 | Installer (`link-skills.sh`) | Iterates `skills/<bucket>/zj-*` and `personal/zj-*`; for each, resolves the target directory (`~/.claude/skills`, `~/.codex/skills`, `~/.workbuddy/skills`) and either copies or symlinks the skill. With `--dry-run`, prints the plan only. | Skill folders appear under the chosen target. |
+| 2 | Installer (`link-skills.sh`) | Iterates `skills/<bucket>/zj-*` and `personal/zj-*`; for each, resolves the [platform skill directory](../../README.md#local-installation) and either copies or symlinks the skill. With `--dry-run`, prints the plan only. | Skill folders appear under the chosen target. |
 | 3 | Agent platform | On its next startup or plugin scan, the platform enumerates the skill folders. | The skills become invokable. |
 | 4 | Human | Runs `scripts/validate-plugin.sh` whenever the layout or a skill is changed. | None yet. |
 | 5 | Validator orchestrator | Runs the official plugin validator if available; otherwise runs `scripts/validate-zagentic-plugin.py`. | Prints pass/fail and exits. |
