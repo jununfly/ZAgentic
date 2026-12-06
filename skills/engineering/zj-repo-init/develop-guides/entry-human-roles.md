@@ -41,6 +41,8 @@ Role 集可以增删改，但只有两条合法路径：
 - AI 产出必须经 Human 验收；审查重点放在最高杠杆处（需求、架构、验收、签核）。
 - 保持主动参与：避免低努力交互（原样复制提示、自动接受编辑）——它们损害对代码的理解。
 - 保留徒手能力：关键路径定期不用 AI 独立实现一次，维持判断力。
+- 保留问题定义、方案选择与优先级排序权；外部输入先证据化（复现、日志、RCA），由 Human 判断是否值得实现——降低的是生成成本，不是判断成本（来自 openai/codex `docs/contributing.md`）。
+- 签核时核对 required check 聚合结果为 `success`，并确认分支保护只依赖这一个版本化聚合入口（来自 openai/codex 的 CI 聚合配置 `blocking-ci.yml`）。
 - **量化基线与失败回滚**（来自 ECC 的测试规则文件）：覆盖率基线 80%，
   测试分 unit / integration / E2E 三类且全部要求；TDD 六步 MANDATORY
   （RED → FAIL → GREEN → PASS → REFACTOR → coverage 80%+）。
