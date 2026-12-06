@@ -15,6 +15,16 @@ source: zagentic
 本 skill 是 ZAgentic **开发维护者专用**工具。它改进 ZAgentic 自身的模板体系，普通用户安装
 `skills/` 时**不会**得到它（见 C3 维护者树裁决）。
 
+## 运行前提（必须满足）
+
+**从 ZAgentic 仓库根目录运行**（CWD = repo root）。本 skill 通过相对 CWD 的路径读取源仓文档
+（A1 共识 / A2 筛选标准 / develop-guides 模板 / evidence 页）；这些路径**不会**从安装目录
+（`~/.codex/skills` / `~/.workbuddy/skills` / `~/.claude/skills`）解析。
+
+- 安装态下 skill 本体只带 `SKILL.md` + `references/`，**不带**源仓文档副本——避免第二真相源。
+- 路径基准以 CWD 为首，符合 `design.skill-runtime-closure`；不从安装位置反推源仓。
+- 若 CWD 不是 ZAgentic 仓库根，先 `cd` 到仓库根再调用；否则权威文档读取会失败。
+
 ## 它做什么
 
 从 Human 指定的 GitHub 项目中提炼工程最佳实践与 Human-Role-PlayBook，经 Human 复核后
