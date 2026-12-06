@@ -58,8 +58,8 @@ doc-kind: doc-map
 - [designs/zj-docs-architecture-skill-design.md](designs/zj-docs-architecture-skill-design.md) — zj-docs-architecture skill 设计文档（页面级权威绑定与 doc-map 契约的检查器）; authority-id: `design.docs-architecture-skill`
 - [designs/zj-docs-metrics-skill-design.md](designs/zj-docs-metrics-skill-design.md) — zj-docs-metrics skill 设计文档（文档健康度度量与审计阈值）; authority-id: `design.docs-metrics-skill`
 - [designs/zj-repo-init-skill-design.md](designs/zj-repo-init-skill-design.md) — zj-repo-init skill 设计文档（prompt-driven 协作入口配置：三 surfaces / 目标仓库协议 seam / 三 tracker adapter / doc-map 硬前置）; authority-id: `design.repo-init-skill`
-- [designs/human-coding-with-ai-best-practices.md](designs/human-coding-with-ai-best-practices.md) — Human coding with AI 第一性原理共识（六条原理 / 工作单元七段概念模型 / 量化与定性度量 / 示例；self-verifying-step 判据 + 生命周期分层；是递归循环的改进对象）; authority-id: `design.human-coding-with-ai-best-practices`
-- [designs/human-coding-with-ai-best-practices-screening-criteria.md](designs/human-coding-with-ai-best-practices-screening-criteria.md) — 蒸馏候选项目筛选标准（六维度 + A/B/C/D 分级 + f(x,y) 复合判定器 + 三递归改进循环 + 生成环境/流程诊断取证 + 与 capability-fit 边界声明）; authority-id: `design.human-coding-with-ai-screening-criteria`
+- [designs/human-coding-with-ai-best-practices.md](designs/human-coding-with-ai-best-practices.md) — Human coding with AI 第一性原理共识（六条原理 / 工作单元七段概念模型 / 量化与定性度量 / 示例；self-verifying-step 判据 + 生命周期分层 + CI 闸门防假绿实例；是递归循环的改进对象）; authority-id: `design.human-coding-with-ai-best-practices`
+- [designs/human-coding-with-ai-best-practices-screening-criteria.md](designs/human-coding-with-ai-best-practices-screening-criteria.md) — 蒸馏候选项目筛选标准（六维度 + A/B/C/D 分级 + f(x,y) 复合判定器 + 三递归改进循环 + D3 强证据门槛/外链权威页证据边界 + 生成环境/流程诊断取证 + 与 capability-fit 边界声明）; authority-id: `design.human-coding-with-ai-screening-criteria`
 
 ### Reference（共享规则单一权威，authority: primary）
 - [skill-conventions/skill-conventions.json](skill-conventions/skill-conventions.json) — 命名语法核心与 doc-kind/authority 值域由谁单一拥有？; authority-id: `reference.skill-conventions`

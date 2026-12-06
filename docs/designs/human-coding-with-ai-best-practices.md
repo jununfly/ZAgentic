@@ -147,6 +147,8 @@ docs/agreements/<name>/topicN-xxx.md 需要时的原子细分
 避免常驻上下文被未成熟内容稀释。本仓有自己的桶约定（六公共 bucket），此处只取"分层 +
 晋升门槛"的原理，不照搬外部 bucket 名。
 
+**CI 闸门防假绿作为具体实例**（来自蒸馏循环 3，openai/codex）：把全部 blocking checks 收进一个版本化聚合 check，分支保护只 require 它；聚合 job 用 `always()` 保证依赖失败时仍上报失败，并对 `needs.<job>.result` 显式断言 `success`；PR 的 required checks 跑在 synthetic merge commit 上。理由：GitHub 在依赖失败时默认 skip 下游 job，required check 显示成功即假绿——约束必须被 harness 确定性执行，不能靠配置者的注意力。这是原理 4 的实例，不新增原理。
+
 ## 3. 度量方法
 
 ### 3.1 原则
