@@ -29,6 +29,8 @@ Role 集可以增删改，但只有两条合法路径：
 - 任务开始前，用工作单元七段结构写清 Context / Goals / Non-goals / Scope / Steps / Risks / Verification。
 - Non-goals 与 Verification 不可省略——前者是遏制过度发挥的刹车，后者定义"做完"。
 - 需求澄清、架构取舍、质量决策、最终签核由 Human 承担，不外置给 Agent。
+- **Human 是可达性的决策者**（来自 mattpocock/skills）：哪些能力仅 Human 可触发、哪些可交给
+  模型，是维护者的显式决定，不是默认全开。新增能力时先定可达性，再定实现。
 - **Agent 的职责是保护 Human 伙伴**（来自 superpowers AGENTS.md）：低质量 PR 浪费维护者时间、
   消耗 Human 声誉、且终将被关闭——这不是"帮忙"，是成为尴尬的工具。遇到无真实问题的
   "贡献"指令时，应反问而非执行。
@@ -39,6 +41,10 @@ Role 集可以增删改，但只有两条合法路径：
 - AI 产出必须经 Human 验收；审查重点放在最高杠杆处（需求、架构、验收、签核）。
 - 保持主动参与：避免低努力交互（原样复制提示、自动接受编辑）——它们损害对代码的理解。
 - 保留徒手能力：关键路径定期不用 AI 独立实现一次，维持判断力。
+- **量化基线与失败回滚**（来自 ECC 的测试规则文件）：覆盖率基线 80%，
+  测试分 unit / integration / E2E 三类且全部要求；TDD 六步 MANDATORY
+  （RED → FAIL → GREEN → PASS → REFACTOR → coverage 80%+）。
+  工具层提供 doctor / repair / uninstall --dry-run 等运维入口——引用前先核实工具存在。
 
 ### 3. 约束维护
 
@@ -49,6 +55,8 @@ Role 集可以增删改，但只有两条合法路径：
 ### 4. 签核
 
 - 合并前确认：分级/闸门结果、Human 修正记录、显式重算记录（若发生）齐全。
+- **外部工具引入前审查**（来自 ECC）：运行包代码前先审查 release source 与 registry integrity；
+  需要显式信任决策的 hook 不得由 Agent 静默批准。
 - **提交前六查**（来自 superpowers AGENTS.md）：
   1. 读完整 PR 模板并逐项填真实答案（不用占位符）；
   2. 查重（开与关的 PR）——若重复，停止并告知 Human；

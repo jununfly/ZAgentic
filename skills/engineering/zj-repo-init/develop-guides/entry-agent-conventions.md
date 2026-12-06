@@ -31,6 +31,42 @@
 
 这些是强制流程，不是建议。技能在相关时机自动触发，无需人工记起。
 
+### 1.2 上下文分层与机械约束（来自 ECC）
+
+按"是否常驻上下文"对工程约定分层，不把所有规则塞进同一份文档：
+
+| 类别 | 加载时机 | 承载内容 |
+| --- | --- | --- |
+| Skills | 任务需要时 | 可复用工作流 |
+| Agents | 隔离上下文 | 独立视角的工作（规划/实现/审查） |
+| Rules | 总是加载 | 项目级强制标准——因此选择性安装 |
+| Hooks | harness 事件触发 | 约束在模型上下文外执行 |
+| Instincts | 相关时召回 | 从真实会话习得的模式 |
+
+原则："Optimize the context window. Persist everything else." 能写成 hook / linter /
+结构测试的约束，不写进 prompt——与原理 4 一致。
+
+### 1.3 Skill 生命周期与可达性（来自 mattpocock/skills）
+
+工程约定按生命周期分层，并按"谁能触发"分类：
+
+| 生命周期 | 含义 | 是否进 manifest |
+| --- | --- | --- |
+| promoted | 日常使用，有维护承诺 | 是：README + plugin manifest 双登记 |
+| in-progress | beta，公开征求意见 | 否 |
+| misc | 保留但少用，不推广 | 否 |
+| deprecated | 不再使用 | 否 |
+
+**变更同步义务**：改一个 skill 的行为，须同步它的文档页（What it does / When to reach for it /
+Common questions / It's working if）与路由页。路由页若列出已不存在的 skill，就是"说谎的路由"，
+比没有路由更糟。
+
+**可达性分类**：user-invoked（仅 Human 可达，显式 disable-model-invocation）vs model-invoked
+（模型与 Human 都可触发）。可达性是设计决定，不默认所有能力都给模型。
+
+**fresh context 子 agent**：派 subagent 时明确用新上下文窗口——某些 harness 默认 fork 父对话，
+而继承父上下文正是 subagent 要逃离的东西。
+
 ## 2. Issue tracker 协议
 
 > 本仓库使用的 tracker 类型与具体命令，由 zj-repo-init 在预置时写入。下方是形状，具体值按目标仓库协议填。

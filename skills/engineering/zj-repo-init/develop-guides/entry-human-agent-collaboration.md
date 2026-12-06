@@ -40,11 +40,17 @@
 > 概念对齐：`self-verifying-step`（执行期）/ `tracker-ticket`（对外协作期）/ `run-ticket`
 > （run 内编排期）是同一份工作在三个阶段的形态，不是同义词——详见 ZJ-CONTEXT 各定义。
 
+**文档同步判据**（来自 mattpocock/skills）：一次行为变更若没有同步对应的说明页与入口索引，
+视为未完成。验收时核对：文档页的四段（What it does / When to reach for it /
+Common questions / It's working if）与路由入口是否仍准确。索引失效比索引缺失更危险。
+
 ## 3. 阶段闸门
 
 - **写前**：Human 确认工作单元与 Agent 草案；未确认不写。
 - **写中**：增量验证，不大批量生成后才检查方向。
 - **写后**：Human 验收——对照 Verification 段逐条核对，不以"看起来对"为准。
+  结果不是代码本身，而是**证据链**：plan、失败的测试、通过的测试、审查发现、最终验证
+  （来自 ECC README）。缺任一环不算完成。
 - **失败回滚**：连续三次修同一问题未果 → 回滚到稳定提交，换思路重来。
 
 ## 4. 决策记录
@@ -54,6 +60,9 @@
 - 判断人、时间、当时依据（Human 判断也是"某时间点的判断"，不是绝对真理）；
 - 修正对象标注（是改 Agent 的输入、规则，还是改 Human 自己的先前判断）；
 - 后续若被证明有误，回溯只改判据、不追责。
+- **信任边界显式化**（来自 ECC）：外部工具引入前审查 release source 与 registry integrity；
+  Codex hooks 等需要显式 trust decision 的机制不得静默批准；生成知识只在 human-inspected、
+  受版本控制的范围内分享，经 Human review 后才晋升为受治理文档。
 - **生成环境披露**：PR / tracker-ticket 须记录 model+version、harness+version、已装插件清单、
   以及"批准该 diff 的 Human 伙伴"——来自 superpowers 的 PR 模板强制字段。
   目的是让贡献可按产生它的环境被复核，不隐藏 agent 来源。
