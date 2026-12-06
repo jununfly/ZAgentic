@@ -20,4 +20,4 @@
 ## 未决（E1 另一半）
 
 旧 `docs/agreements/agent-workflow/` 的迁移形态（吸收进 develop-guides 后，删旧路径 vs 留兼容层）
-仍未裁决，归 E1 ticket，本 finding 不处理。
+仍未裁决，归 E1 run-ticket，本 finding 不处理。

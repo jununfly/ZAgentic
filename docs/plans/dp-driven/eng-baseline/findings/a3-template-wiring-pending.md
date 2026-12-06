@@ -10,7 +10,7 @@ develop-guides 模板四份已落盘于 `skills/engineering/zj-repo-init/`：
 
 三份 topic 均声明"是循环 3 的改进对象"。closure lint 0 ERROR/0 WARN，dangling 0。
 
-## 待接线（归 E2 ticket，勿遗漏）
+## 待接线（归 E2 run-ticket，勿遗漏）
 
 **模板已存在但 `zj-repo-init/SKILL.md` 尚未写入它**。E2 必须完成：
 
@@ -23,7 +23,7 @@ develop-guides 模板四份已落盘于 `skills/engineering/zj-repo-init/`：
 **注意**：A3 不越界改 SKILL.md——E2 还要同时处理"吸收 agent-workflow""豁免 map 前置"等一整套
 改动，现在改一半会制造新的不一致。本 finding 是接线凭证，不是延期借口。
 
-## 待裁决（归 E1 ticket）
+## 待裁决（归 E1 run-ticket）
 
 旧 `docs/agreements/agent-workflow/` 的迁移形态：吸收进 develop-guides 后，**删旧路径 vs 留兼容层**。
 E1 仍未裁决。模板源落位已裁决（finding #9：随 zj-repo-init 自带）。
