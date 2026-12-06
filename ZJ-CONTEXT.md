@@ -26,8 +26,9 @@ _Avoid_: sync, update, refresh（这些暗示存在增量机制，实际没有�
 **Pair Decision entry**:
 The `## Decision` record in a merge wave pair task's context-md (zj-dp-driven
 corpus), holding the strategy (`strict-align` / `absorb` / `adopt` / `replace` /
-`reject`), the source path, and the base path. `zj-merge-skill-pair` consumes
-exactly this record; a strategy not written here did not happen.
+`reject`), the source path, and the base path. `zj-merge-skill-pair`
+(maintainer-only, lives in `maintainer/`) consumes exactly this record; a strategy
+not written here did not happen.
 _Avoid_: roadmap decision, node decisions, decision note
 
 **Seam**:

@@ -18,10 +18,13 @@ A **flow** is a path through the skills. Most paths run along one **main flow**,
 `zj-guide` is user-only, so it chooses a route for the Human; it does not
 silently invoke another user-only skill. The other user-only routes are
 `zj-caveman`, `zj-composer`, `zj-debrief`, `zj-docs-ontology`, `zj-dry-run`,
-`zj-implement`, `zj-improve-codebase-architecture`,
-`zj-merge-skill-pair`, `zj-merge-skills-wave`, `zj-repo-init`,
+`zj-implement`, `zj-improve-codebase-architecture`, `zj-repo-init`,
 `zj-show-me`, `zj-steelman`, `zj-teach`, `zj-to-questionnaire`, `zj-to-spec`,
 `zj-to-tickets`, `zj-triage`, and `zj-wait-what`.
+
+The merge skills (`zj-merge-skill-pair`, `zj-merge-skills-wave`) are maintainer-only
+and live in the `maintainer/` tree — not part of the public install, so they are
+not routes here.
 
 All other public skills remain model-invoked or reference-capable: the agent
 may reach them when their descriptions match, while the Human may still name
@@ -158,7 +161,7 @@ Two model-invoked references that run *beneath* the other skills — each the si
 ## Skill maintenance and broad repository closeout
 
 - **`/zj-write-a-skill`** — create a new skill or add its bundled resources. Pair it with **`/zj-writing-for-agents`**, the reference for editing skills, `AGENTS.md`, `CLAUDE.md`, or pointer-reached documents.
-- **`/zj-merge-skills-wave`** — plan a multi-skill adoption from another collection; **`/zj-merge-skill-pair`** executes one approved pair as the atomic merge unit.
+- **`/zj-merge-skills-wave`** + **`/zj-merge-skill-pair`** — plan a multi-skill adoption and execute one approved pair as the atomic merge unit. **Maintainer-only**: these live in `maintainer/`, not in the public install; the maintainer install entry is the way to reach them.
 - **`/zj-neat-freak`** — reconcile docs, rules, authorized memory, and workspace residue with actual code and runtime state. Use `/zj-docs-ontology` first when the primary question is the documentation taxonomy, map, authority, or lifecycle.
 
 These routes maintain the skill system itself; ordinary feature work stays on

@@ -107,6 +107,13 @@ source: zagentic
 - 不生成代码，只产出文档类 diff。
 - 不把 subjective 判断写成确定性语气（A1 原理 3）。
 
+## References（本 skill 自带）
+
+- `references/criteria-application.md` — A2 判定标准到六步流程的应用映射 + 与 capability-fit
+  的模式复用边界；操作前先读。
+- `references/decision-record-template.md` — 每个候选项目的决策记录模板（含运行总结/改进策略）。
+- `references/capability-fit-boundary.md` — 与 capability-fit 边界的详版对照与混用检测清单。
+
 ## Source map
 
 - 共识：`docs/designs/human-coding-with-ai-best-practices.md`
