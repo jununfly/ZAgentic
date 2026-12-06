@@ -46,4 +46,22 @@ named maintainer skill directories. Reload the agent after installation.
 
 24 source files × 3 copies, per-file sha256 identical to the repo tree.
 `link-skills.sh --dry-run` confirms the ordinary installer does not include any
-maintainer skill. Evidence corpus: `docs/plans/dp-driven/eng-baseline/findings/c2-maintainer-install-evidence.md`.
+maintainer skill. Verified 2026-12-06 (commit `e5d6fdc`); the process-zone
+evidence corpus was cleaned after closeout per ADR 0010.
+
+## Moving skills between `skills/` and `maintainer/` (sync checklist)
+
+A move touches **nine** sites — the eighth and ninth are easy to miss:
+
+1. Top-level `README.md` skill catalog (add/remove entries);
+2. `<bucket>/README.md` of the affected public bucket;
+3. `zj-guide/SKILL.md` route list (user-only routes) and its maintenance section;
+4. `scripts/zagentic-skills-list` (regenerate via `scripts/list-skills.sh`);
+5. `.claude-plugin` / plugin manifests if they enumerate skills;
+6. frontmatter `source` / `disable-model-invocation` stay with the skill itself;
+7. internal relative paths in the moved skill (closure-lint only scans `skills/`,
+   so a move into `maintainer/` loses automated checking — verify by hand);
+8. **bucket count** in `docs/architecture/ta-zagentic-overview.md`
+   (`rule.bucket-inventory-consistent` fails otherwise — observed 22→20);
+9. **long-lived docs must not cite the moved path under `docs/plans/`**
+   (`rule.plan-material-temporary`, ADR 0010 — dangling-refs ERROR on link form).

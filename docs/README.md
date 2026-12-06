@@ -88,6 +88,7 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 - [0013](zj-adr/0013-two-references-not-one-baseline.md) — 治理基线为何取「canonical preset + HEAD 快照」两个参照系而非单一 baseline（issue #264）？
 
 ### Agreement（方法论 SSOT，authority: primary）
+- [agreements/develop-guides-baseline-entry.md](agreements/develop-guides-baseline-entry.md) — Baseline 预置唯一入口：zj-repo-init（不得另起独立预置脚本）; authority-id: `agreement.develop-guides-baseline-entry`
 - [agreements/open-source-capability-fit-decision-model.md](agreements/open-source-capability-fit-decision-model.md) — 开源能力契合决策模型; authority-id: `agreement.open-source-capability-fit-decision-model`
 - [agreements/product-project-graphical-cross-comparison-model.md](agreements/product-project-graphical-cross-comparison-model.md) — 产品项目图式横比模型（以固定场景集对齐多项目结构差异）; authority-id: `agreement.product-project-graphical-cross-comparison-model`
 

@@ -2,7 +2,7 @@
 doc-kind: design
 authority: primary
 authority-id: design.repo-init-skill
-model-elements: [entity.design]
+model-elements: [entity.design, entity.contract]
 ---
 
 # zj-repo-init 设计文档（与实现对齐 · prompt-driven 配置模块）
