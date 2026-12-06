@@ -141,6 +141,9 @@ def discover_skill_manifests(plugin_root: Path, errors: list[str]) -> list[Path]
     expected_parents = {
         *(public_root / bucket for bucket in PUBLIC_BUCKETS),
         personal_root,
+        # C3 maintainer tree: same two-level layout, outside the public plugin
+        # scope (never enters `manifests`; validated for layout consistency only).
+        plugin_root / "maintainer",
     }
     for skill_md in plugin_root.rglob("SKILL.md"):
         if ".git" in skill_md.parts:

@@ -302,6 +302,14 @@
       "traces": [
         "docs/README.md"
       ]
+    },
+    {
+      "id": "rule.baseline-entry-repo-init",
+      "statement": "engineering baseline（develop-guides 模板）预置到目标仓库的唯一入口是 zj-repo-init，不得另起独立预置脚本；安装通道分离（link-skills vs link-maintainer-skills）不构成预置入口",
+      "traces": [
+        "docs/agreements/develop-guides-baseline-entry.md",
+        "docs/designs/zj-repo-init-skill-design.md"
+      ]
     }
   ],
   "pages": [
@@ -545,6 +553,44 @@
       "path": "docs/designs/zj-dp-driven-skill-design.md",
       "elements": [
         "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-docs-architecture-skill-design.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-docs-metrics-skill-design.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-repo-init-skill-design.md",
+      "elements": [
+        "entity.design",
+        "entity.contract"
+      ]
+    },
+    {
+      "path": "docs/designs/human-coding-with-ai-best-practices.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/human-coding-with-ai-best-practices-screening-criteria.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides-baseline-entry.md",
+      "elements": [
+        "entity.agreement",
+        "rule.baseline-entry-repo-init"
       ]
     }
   ]

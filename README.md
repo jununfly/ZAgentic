@@ -59,6 +59,23 @@ overwriting an existing installation. Reload the agent app after installation
 (e.g. reload plugins in WorkBuddy, or restart 千问办公 / QwenWork) so its
 scanner sees the new skills.
 
+### Maintainer-only skills
+
+The root-level `maintainer/` tree holds skills for ZAgentic's own maintainers
+(`zj-best-practices-distill`, `zj-merge-skill-pair`, `zj-merge-skills-wave`).
+They are **not** installed by `link-skills.sh` and are absent from every public
+catalog. Maintainers install them explicitly with the companion script:
+
+```bash
+# Preview, then install into every detected platform (same platform table above).
+scripts/link-maintainer-skills.sh --dry-run
+scripts/link-maintainer-skills.sh
+```
+
+The two installers are deliberately separate so the ordinary install path stays
+unchanged. See [`maintainer/README.md`](./maintainer/README.md) for the tree's
+contents and boundary rules.
+
 ### Refresh or remove a local installation
 
 [`scripts/zagentic-skills-list`](./scripts/zagentic-skills-list) is the
@@ -143,8 +160,6 @@ expects, and it accepts either `python3` or `python` on `PATH`.
 - [zj-dry-run](./skills/engineering/zj-dry-run/SKILL.md) — Rehearse a ticketed plan before implementation.
 - [zj-implement](./skills/engineering/zj-implement/SKILL.md) — Implement a spec or ticket with TDD and review checkpoints.
 - [zj-improve-codebase-architecture](./skills/engineering/zj-improve-codebase-architecture/SKILL.md) — Find codebase-deepening opportunities and turn a chosen one into work.
-- [zj-merge-skill-pair](./skills/engineering/zj-merge-skill-pair/SKILL.md) — Execute one approved skill-pair merge as an atomic commit.
-- [zj-merge-skills-wave](./skills/engineering/zj-merge-skills-wave/SKILL.md) — Plan a multi-skill merge wave from another collection.
 - [zj-resolving-merge-conflicts](./skills/engineering/zj-resolving-merge-conflicts/SKILL.md) — Resolve an in-progress merge or rebase by each side's intent.
 - [zj-leader](./skills/engineering/zj-leader/SKILL.md) — Turn a one-line idea into an agent-runnable `/goal` brief.
 - [zj-repo-init](./skills/engineering/zj-repo-init/SKILL.md) — Configure tracker, triage vocabulary, and Agent entrypoints after a document map is selected.

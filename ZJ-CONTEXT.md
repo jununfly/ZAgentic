@@ -26,8 +26,9 @@ _Avoid_: sync, update, refresh（这些暗示存在增量机制，实际没有�
 **Pair Decision entry**:
 The `## Decision` record in a merge wave pair task's context-md (zj-dp-driven
 corpus), holding the strategy (`strict-align` / `absorb` / `adopt` / `replace` /
-`reject`), the source path, and the base path. `zj-merge-skill-pair` consumes
-exactly this record; a strategy not written here did not happen.
+`reject`), the source path, and the base path. `zj-merge-skill-pair`
+(maintainer-only, lives in `maintainer/`) consumes exactly this record; a strategy
+not written here did not happen.
 _Avoid_: roadmap decision, node decisions, decision note
 
 **Seam**:
@@ -352,7 +353,7 @@ _Avoid_: risk review, human risk sign-off, rendered risk table
 **Activation**:
 A bounded, task-agnostic request carrying a fresh `activation_id`, stable Agent
 profile, and explicit project scope through one discovery and at most one claim.
-It is routing context; it does not select a Work Item by name or imply that
+It is routing context; it does not name a specific execution target or imply that
 execution succeeded.
 _Avoid_: task prompt, retry, execution attempt
 
@@ -360,20 +361,25 @@ _Avoid_: task prompt, retry, execution attempt
 The stable identity and capability/permission set an Agent supplies to one
 activation, including its `agent_id`, `device_id`, capabilities, permissions,
 and review ability.
-_Avoid_: model identity, repository owner, Work Item assignment
-
-**Work Item**:
-The coordination-plane unit an activation may discover and claim, carrying an
-objective, acceptance conditions, and the lifecycle state needed for one
-bounded handoff. It is separate from the Issue
-tracker Issue.
-_Avoid_: ticket, execution attempt
+_Avoid_: model identity, repository owner, assignment
 
 **Activation receipt**:
 The structured result returned by the activation runner. It is the source for
 activation status, handoff, next action, evidence, and event-recording state;
 only a `claimed` receipt authorizes continuation of its handoff.
 _Avoid_: repository summary, inferred claim, completion report
+
+**Self-verifying step / self-verifying-step / 自验证步骤**:
+The smallest execution unit that carries its own test cycle and is worth a fresh
+reviewer's gate (superpowers `writing-plans`, introduced into ZAgentic via the
+first distillation round). "Self-verifying" is the primary attribute: the unit
+brings its own checkable result, so a reviewer with no prior context can judge it
+independently. Lives in a short-lived plan document; may carry exact file paths
+because the plan is consumed immediately. Each step is one action with a checkable
+result.
+_Distinction from `Review gate`_: a Review gate is the act of judging; a
+self-verifying-step is the unit that supplies its own evidence for that judgement.
+_Avoid_: tracker-ticket, run-ticket, implementation step (a step, not a tracked unit)
 
 ### Research architecture
 
@@ -709,12 +715,14 @@ _Avoid_: constraint (use `guardrail`; `kind: constraint` already means a context
 non-functional constraint, and `RC` the relation constraint — three distinct objects); durable
 status write (a guardrail stays `未完成`=active, not a stored "done")
 
-**Ticket / 工单**:
-An atomic action node bound to a github/gitlab issue or a local md. Single-owner (one task-plan
-at a time; `task_id = NULL` means it is in the pool); globally unique, so its completion
-radiates over `blocks` edges to every downstream. A "shared ticket" is a modeling smell — it
-should be a shared **finding**.
-_Avoid_: finding, subtask, card
+**Run ticket / run-ticket**:
+An atomic action node **inside a dp-driven run**, held in the sqlite carrier (process state).
+Single-owner (one task-plan at a time; `task_id = NULL` means it is in the pool); globally
+unique, so its completion radiates over `blocks` edges to every downstream. Deleted at
+closeout — never a durable deliverable. A "shared run-ticket" is a modeling smell — it should
+be a shared **finding**.
+_Avoid_: tracker-ticket, self-verifying-step, finding, subtask, card
+_Note_: CLI identifiers keep `ticket` (`ticket:0`, `--task`); only the concept name changed.
 
 **Task / Task-plan / 任务 / 任务规划**:
 A `task` is a layer-1 (coarse) state node; its 1:1 `task-plan` is a region of the single global
@@ -824,14 +832,15 @@ _Avoid_: backlog manager, backlog backend, issue host
 **Issue**:
 A single tracked unit of work inside an **Issue tracker** — a bug, task,
 spec, or slice. The domain-internal abstract noun. Stays an Issue in the
-agent's reasoning even after it becomes a **Ticket** in the tracker.
-_Avoid_: backlog item, story, work item
+agent's reasoning even after it becomes a **tracker-ticket** in the tracker.
+_Avoid_: backlog item, story
 
-**Ticket**:
+**Tracker ticket / tracker-ticket**:
 The concrete record of an **Issue** in an external **Issue tracker** — a
 GitHub issue, a Linear ticket, a Jira ticket. `zj-to-tickets` is the act of
-writing an **Issue** out to a tracker so it becomes a **Ticket**.
-_Avoid_: issue record, issue row (these are the same thing, just less specific)
+writing an **Issue** out to a tracker so it becomes a **tracker-ticket**.
+Long-lived; descriptions avoid specific file paths because they go stale.
+_Avoid_: run-ticket, self-verifying-step, issue record, issue row (the last two are the same thing, just less specific)
 
 **Triage role**:
 A canonical state-machine label applied to an **Issue** during triage

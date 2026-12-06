@@ -57,6 +57,9 @@ doc-kind: doc-map
 - [designs/zj-dp-driven-skill-design.md](designs/zj-dp-driven-skill-design.md) — zj-dp-driven 基准设计页（把复杂任务当作动态规划在部分可观测状态图上的一次运行：两层嵌套状态图 / 编排调度循环 / memoization 双路径 / 状态单一源 / 两段式收摊 / 验证方向种子）; authority-id: `design.dp-driven-skill`
 - [designs/zj-docs-architecture-skill-design.md](designs/zj-docs-architecture-skill-design.md) — zj-docs-architecture skill 设计文档（页面级权威绑定与 doc-map 契约的检查器）; authority-id: `design.docs-architecture-skill`
 - [designs/zj-docs-metrics-skill-design.md](designs/zj-docs-metrics-skill-design.md) — zj-docs-metrics skill 设计文档（文档健康度度量与审计阈值）; authority-id: `design.docs-metrics-skill`
+- [designs/zj-repo-init-skill-design.md](designs/zj-repo-init-skill-design.md) — zj-repo-init skill 设计文档（prompt-driven 协作入口配置：三 surfaces / 目标仓库协议 seam / 三 tracker adapter / doc-map 硬前置）; authority-id: `design.repo-init-skill`
+- [designs/human-coding-with-ai-best-practices.md](designs/human-coding-with-ai-best-practices.md) — Human coding with AI 第一性原理共识（六条原理 / 工作单元七段概念模型 / 量化与定性度量 / 示例；self-verifying-step 判据 + 生命周期分层；是递归循环的改进对象）; authority-id: `design.human-coding-with-ai-best-practices`
+- [designs/human-coding-with-ai-best-practices-screening-criteria.md](designs/human-coding-with-ai-best-practices-screening-criteria.md) — 蒸馏候选项目筛选标准（六维度 + A/B/C/D 分级 + f(x,y) 复合判定器 + 三递归改进循环 + 生成环境/流程诊断取证 + 与 capability-fit 边界声明）; authority-id: `design.human-coding-with-ai-screening-criteria`
 
 ### Reference（共享规则单一权威，authority: primary）
 - [skill-conventions/skill-conventions.json](skill-conventions/skill-conventions.json) — 命名语法核心与 doc-kind/authority 值域由谁单一拥有？; authority-id: `reference.skill-conventions`
@@ -85,6 +88,7 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 - [0013](zj-adr/0013-two-references-not-one-baseline.md) — 治理基线为何取「canonical preset + HEAD 快照」两个参照系而非单一 baseline（issue #264）？
 
 ### Agreement（方法论 SSOT，authority: primary）
+- [agreements/develop-guides-baseline-entry.md](agreements/develop-guides-baseline-entry.md) — Baseline 预置唯一入口：zj-repo-init（不得另起独立预置脚本）; authority-id: `agreement.develop-guides-baseline-entry`
 - [agreements/open-source-capability-fit-decision-model.md](agreements/open-source-capability-fit-decision-model.md) — 开源能力契合决策模型; authority-id: `agreement.open-source-capability-fit-decision-model`
 - [agreements/product-project-graphical-cross-comparison-model.md](agreements/product-project-graphical-cross-comparison-model.md) — 产品项目图式横比模型（以固定场景集对齐多项目结构差异）; authority-id: `agreement.product-project-graphical-cross-comparison-model`
 
@@ -100,6 +104,8 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 
 ## 证据面（EvidenceSurface）
 `skills-outputs/` 是 skill 运行产出的临时证据缓存，按 ADR 0010 永不入库（gitignored）；现行输出落在 gitignored 的 `tmp/skills-outputs/`。
+
+`docs/evidences/` 则是**已入库的客观证据综述**（如 `docs/evidences/human-coding-with-ai-best-practices-evidence.md`）：提炼外部学术/权威来源、带证据分级与出处，供共识/设计文档引用；它不是权威页、不设 `authority-id`、不进 Design 索引——`doc-kind: reference`。与临时缓存的分界是前者持久入 git、后者 gitignored。
 
 三个不可变 golden 夹具归各自 skill 所有：`controlled-quality-v1` → `skills/research/zj-research/tests/golden/`、`code-research-quality-v1` → `skills/research/zj-code-research/tests/golden/`、`multi-device-agent-context` → `skills/research/zj-tech-research-report/tests/golden/`。它们由 `research-compiler-contract.yml` 与契约测试钉死，须永不静默删除。ui-agent-skills 证据包的结论已纳入 ADR 0008。
 
