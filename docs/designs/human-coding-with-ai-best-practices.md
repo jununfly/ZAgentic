@@ -11,7 +11,7 @@ model-elements: [entity.design]
 > **第一性原理共识**。它是 `design.`（设计权威）页，给出概念模型、度量方法与示例；客观证据与来源
 > 在 [`docs/evidences/human-coding-with-ai-best-practices-evidence.md`](../evidences/human-coding-with-ai-best-practices-evidence.md)，
 > 本页不重复证据细节。本文语言遵循简单、直接、无歧义、非口语的原则。
-> **对应 dp-driven ticket A1**（初稿，待 Human accept）。
+> **对应 dp-driven run-ticket A1**（初稿，待 Human accept）。
 
 ## 1. 核心主题与第一性原理
 
@@ -122,8 +122,8 @@ AI 提升初始完成度但损害代码理解；低努力交互（复制粘贴�
 | 结构段 | ZAgentic 对应 |
 | --- | --- |
 | Context / Background | `zj-code-research` 的检索结果、`ZJ-CONTEXT.md` 术语、ADR |
-| Goals / Non-goals / Scope | `zj-to-spec`、`zj-to-tickets` 产出的规格与工单 |
-| Implementation Steps | `zj-to-tickets` 产出的阻塞边与工单清单；dp-driven 的 ticket 图 |
+| Goals / Non-goals / Scope | `zj-to-spec`、`zj-to-tickets` 产出的规格与 tracker-ticket |
+| Implementation Steps | `zj-to-tickets` 产出的阻塞边与 tracker-ticket 清单；dp-driven 的 run-ticket 图 |
 | Risks & Edge Cases | `zj-tech-design-review` 的评审维度、ADR 的"被拒方案" |
 | Verification / Test Plan | `zj-tdd` 的红-绿循环、`zj-dry-run` 的发布前验证 |
 
@@ -257,7 +257,7 @@ docs/agreements/<name>/topicN-xxx.md 需要时的原子细分
 - [筛选标准（A2）](./human-coding-with-ai-best-practices-screening-criteria.md)：本页六条原理派生出
   六个筛选维度；本页是共识，A2 是判定仪器。二者是**双向关系**：本页 → 派生 → A2；A2 的递归
   循环 2/3 → 回改 → 本页。
-- develop-guides 模板（计划中，A3 ticket）：本页概念模型将落入该模板的 Human part 与协作 part；
+- develop-guides 模板（计划中，A3 run-ticket）：本页概念模型将落入该模板的 Human part 与协作 part；
   创建时须按 A2 §5.4 的三循环链路对齐（循环 3 会经 develop-guides 回改本页）。
 
 ### 5.1 本页是递归循环的改进对象

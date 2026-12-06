@@ -29,6 +29,17 @@
 
 缺任一段即不完整，不进入执行。Non-goals 与 Verification 最不可省。
 
+**Implementation Steps 的原子性判据**（来自 superpowers `self-verifying-step`）：
+
+- 每项自带完整测试周期，可被新 reviewer 独立把关；
+- 每项写明验证步骤（命令 + 预期结果）；
+- **路径粒度按载体寿命决定**：短寿命执行计划可写精确路径，长期发布到 tracker 的
+  tracker-ticket 不写具体路径（会 stale）；
+- 不支持"实现完整功能"这类无法独立验证的条目。
+
+> 概念对齐：`self-verifying-step`（执行期）/ `tracker-ticket`（对外协作期）/ `run-ticket`
+> （run 内编排期）是同一份工作在三个阶段的形态，不是同义词——详见 ZJ-CONTEXT 各定义。
+
 ## 3. 阶段闸门
 
 - **写前**：Human 确认工作单元与 Agent 草案；未确认不写。
@@ -43,6 +54,9 @@
 - 判断人、时间、当时依据（Human 判断也是"某时间点的判断"，不是绝对真理）；
 - 修正对象标注（是改 Agent 的输入、规则，还是改 Human 自己的先前判断）；
 - 后续若被证明有误，回溯只改判据、不追责。
+- **生成环境披露**：PR / tracker-ticket 须记录 model+version、harness+version、已装插件清单、
+  以及"批准该 diff 的 Human 伙伴"——来自 superpowers 的 PR 模板强制字段。
+  目的是让贡献可按产生它的环境被复核，不隐藏 agent 来源。
 
 ## 5. 上下文与注意力管理
 
