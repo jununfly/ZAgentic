@@ -1,0 +1,462 @@
+{
+  "repository": "/Users/bilibili/Documents/workspace/github/jununfly/ZAgentic",
+  "mode": "read-only-proposal",
+  "object_of_governance": {
+    "object": "docs/plans/dp-driven/eng-baseline",
+    "source": "declared",
+    "declared_by_default": false,
+    "declaration": "docs/plans/dp-driven/eng-baseline",
+    "exists": true
+  },
+  "pass_topic": null,
+  "capability_boundary": {
+    "covers": "governance layer: doc-kind vocabulary, authority bindings, lifecycle categories, map integrity, drift validation, safe migration proposals; ontology design layer (Module D): entity/attribute/relation/rule modelling with decomposition and recomposition of a docs system",
+    "does_not_cover": [
+      "ontologies whose declared object is not a documentation system (e.g. a database schema, a runtime data model) — domain-specific capabilities own those"
+    ],
+    "alternatives": [
+      "a domain-specific ontology capability, selected by the Human when the declared object is not a documentation system"
+    ]
+  },
+  "map": "docs/README.md",
+  "map_origin": "explicit-pointer",
+  "inventory": {
+    "long_lived": {
+      "prds": [
+        "docs/prds/codebase-docs-capability.md"
+      ],
+      "architecture": [
+        "docs/architecture/README.md",
+        "docs/architecture/ta-skill-bucket-boundary.md",
+        "docs/architecture/ta-skill-bucket-codebase-docs.md",
+        "docs/architecture/ta-skill-bucket-engineering.md",
+        "docs/architecture/ta-skill-bucket-misc.md",
+        "docs/architecture/ta-skill-bucket-productivity.md",
+        "docs/architecture/ta-skill-bucket-research.md",
+        "docs/architecture/ta-skill-bucket-ui.md",
+        "docs/architecture/ta-zagentic-layers.md",
+        "docs/architecture/ta-zagentic-overview.md",
+        "docs/architecture/ta-zagentic-personal-tree.md",
+        "docs/architecture/ta-zagentic-pipelines.md"
+      ],
+      "agreements": [
+        "docs/agreements/open-source-capability-fit-decision-model.md",
+        "docs/agreements/product-project-graphical-cross-comparison-model.md"
+      ],
+      "designs": [
+        "docs/designs/human-coding-with-ai-best-practices-screening-criteria.md",
+        "docs/designs/human-coding-with-ai-best-practices.md",
+        "docs/designs/zj-composer-plan-product-form.md",
+        "docs/designs/zj-cross-stage-skills.md",
+        "docs/designs/zj-discuss/architecture.md",
+        "docs/designs/zj-discuss/design.md",
+        "docs/designs/zj-discuss/product.md",
+        "docs/designs/zj-docs-architecture-skill-design.md",
+        "docs/designs/zj-docs-convention-distillation-playbook.md",
+        "docs/designs/zj-docs-metrics-skill-design.md",
+        "docs/designs/zj-docs-ontology-skill-design.md",
+        "docs/designs/zj-dp-driven-skill-design.md",
+        "docs/designs/zj-repo-init-skill-design.md",
+        "docs/designs/zj-skill-frontmatter-schema.md",
+        "docs/designs/zj-skill-runtime-closure.md"
+      ],
+      "zj-adr": [
+        "docs/zj-adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md",
+        "docs/zj-adr/0002-stage-skill-pair-key-decisions.md",
+        "docs/zj-adr/0003-khazix-wave-absorb-key-decisions.md",
+        "docs/zj-adr/0004-research-report-improvement-scope.md",
+        "docs/zj-adr/0005-composer-authority-and-plan-contract.md",
+        "docs/zj-adr/0006-ui-public-bucket-addition.md",
+        "docs/zj-adr/0007-unified-ontology-module-g-and-p.md",
+        "docs/zj-adr/0008-ui-agent-skills-graduation-verdict.md",
+        "docs/zj-adr/0009-ui-agent-skills-discussion-retirement.md",
+        "docs/zj-adr/0010-local-file-persistence-convention.md",
+        "docs/zj-adr/0011-docs-governance-quality-contract-and-rejected-defaults.md",
+        "docs/zj-adr/0012-scene-anchored-cross-project-alignment.md",
+        "docs/zj-adr/0013-two-references-not-one-baseline.md",
+        "docs/zj-adr/0014-open-item-carry-fork-on-closeout.md"
+      ],
+      "ontology": [
+        "docs/ontology/ONTOLOGY.md",
+        "docs/ontology/extract.py",
+        "docs/ontology/graph.json",
+        "docs/ontology/model.json",
+        "docs/ontology/ontology.schema.json",
+        "docs/ontology/tests/test_ontology.py",
+        "docs/ontology/validate.py"
+      ]
+    },
+    "process_material": {
+      "plans": [
+        "docs/plans/dp-driven/eng-baseline/context/task-a-guides.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-b-distill-skill.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-c-maintainer-install.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-d-first-run.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-e-repo-init-extension.md",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.events.jsonl",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.mmd",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.sqlite",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.sqlite.lock",
+        "docs/plans/dp-driven/eng-baseline/findings/a1-reference-corpus.md",
+        "docs/plans/dp-driven/eng-baseline/findings/a2-review-deferred-e-to-h.md",
+        "docs/plans/dp-driven/eng-baseline/findings/a3-template-wiring-pending.md",
+        "docs/plans/dp-driven/eng-baseline/findings/agent-workflow-migration-verdict.md",
+        "docs/plans/dp-driven/eng-baseline/findings/b3-maintainer-install-verification.md",
+        "docs/plans/dp-driven/eng-baseline/findings/baseline-entry-guardrail.md",
+        "docs/plans/dp-driven/eng-baseline/findings/c1-maintainer-tree-migration-checklist.md",
+        "docs/plans/dp-driven/eng-baseline/findings/c2-maintainer-install-evidence.md",
+        "docs/plans/dp-driven/eng-baseline/findings/d1-candidate-discovery.md",
+        "docs/plans/dp-driven/eng-baseline/findings/develop-guides-template-location.md",
+        "docs/plans/dp-driven/eng-baseline/findings/maintainer-tree-validation-gap.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round1-superpowers-decision.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round1-superpowers-diff-proposal.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round2-ecc-decision.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round2-ecc-diff-proposal.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round3-mattpocock-decision.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round3-mattpocock-diff-proposal.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c1-c2.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c3.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part1.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part2.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part3.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part4.md",
+        "docs/plans/dp-driven/eng-baseline/findings/work-item-removal-verdict.md",
+        "docs/plans/dp-driven/eng-baseline/metrics.md",
+        "docs/plans/dp-driven/eng-baseline/process-summary.md",
+        "docs/plans/zj-dp-driven/fork-on-closeout-bp/metrics.md",
+        "docs/plans/zj-dp-driven/fork-on-closeout-bp/process-summary.md"
+      ],
+      "zj-retros": [
+        "docs/zj-retros/2026-11-27-retro.md"
+      ]
+    },
+    "target_defined_categories": [
+      "evidences",
+      "skill-conventions"
+    ],
+    "evidence_surfaces": [],
+    "root_entries": [
+      "ZJ-CONTEXT.md"
+    ]
+  },
+  "canonical_preset": {
+    "available": true,
+    "path": "/Users/bilibili/Documents/workspace/github/jununfly/ZAgentic/skills/codebase-docs/zj-docs-ontology/references/canonical-preset.json",
+    "schema_version": "canonical-preset/v1",
+    "long_lived_categories": [
+      "methods",
+      "prds",
+      "architecture",
+      "agreements",
+      "designs",
+      "testing",
+      "benchmarks",
+      "references",
+      "zj-adr",
+      "ontology"
+    ],
+    "process_categories": [
+      "plans",
+      "zj-retros"
+    ]
+  },
+  "baseline": "head-roster",
+  "bootstrap": null,
+  "diagnostics": [],
+  "proposed_actions": [
+    {
+      "action": "review-process-material",
+      "targets": [
+        "docs/plans/dp-driven/eng-baseline/context/task-a-guides.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-b-distill-skill.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-c-maintainer-install.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-d-first-run.md",
+        "docs/plans/dp-driven/eng-baseline/context/task-e-repo-init-extension.md",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.events.jsonl",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.mmd",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.sqlite",
+        "docs/plans/dp-driven/eng-baseline/dp_driven.sqlite.lock",
+        "docs/plans/dp-driven/eng-baseline/findings/a1-reference-corpus.md",
+        "docs/plans/dp-driven/eng-baseline/findings/a2-review-deferred-e-to-h.md",
+        "docs/plans/dp-driven/eng-baseline/findings/a3-template-wiring-pending.md",
+        "docs/plans/dp-driven/eng-baseline/findings/agent-workflow-migration-verdict.md",
+        "docs/plans/dp-driven/eng-baseline/findings/b3-maintainer-install-verification.md",
+        "docs/plans/dp-driven/eng-baseline/findings/baseline-entry-guardrail.md",
+        "docs/plans/dp-driven/eng-baseline/findings/c1-maintainer-tree-migration-checklist.md",
+        "docs/plans/dp-driven/eng-baseline/findings/c2-maintainer-install-evidence.md",
+        "docs/plans/dp-driven/eng-baseline/findings/d1-candidate-discovery.md",
+        "docs/plans/dp-driven/eng-baseline/findings/develop-guides-template-location.md",
+        "docs/plans/dp-driven/eng-baseline/findings/maintainer-tree-validation-gap.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round1-superpowers-decision.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round1-superpowers-diff-proposal.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round2-ecc-decision.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round2-ecc-diff-proposal.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round3-mattpocock-decision.md",
+        "docs/plans/dp-driven/eng-baseline/findings/round3-mattpocock-diff-proposal.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c1-c2.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c3.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part1.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part2.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part3.md",
+        "docs/plans/dp-driven/eng-baseline/findings/scoping-decisions-c4-part4.md",
+        "docs/plans/dp-driven/eng-baseline/findings/work-item-removal-verdict.md",
+        "docs/plans/dp-driven/eng-baseline/metrics.md",
+        "docs/plans/dp-driven/eng-baseline/process-summary.md",
+        "docs/plans/zj-dp-driven/fork-on-closeout-bp/metrics.md",
+        "docs/plans/zj-dp-driven/fork-on-closeout-bp/process-summary.md",
+        "docs/zj-retros/2026-11-27-retro.md"
+      ],
+      "confirmation": "Human confirms any durable extraction and each deletion candidate"
+    }
+  ],
+  "mutations": [],
+  "read_paths": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "docs/README.md"
+  ],
+  "architecture_witness": {
+    "status": "not-declared",
+    "artifact": null,
+    "exists": false,
+    "fingerprint": null,
+    "expected_fingerprint": null
+  },
+  "checklist": {
+    "topic": null,
+    "status": null
+  },
+  "graph_snapshot": {
+    "schema_version": "graph-snapshot/v1",
+    "nodes": [
+      {
+        "path": "docs/architecture/README.md",
+        "role": "primary",
+        "authority-id": "architecture.map.zagentic"
+      },
+      {
+        "path": "docs/architecture/ta-zagentic-overview.md",
+        "role": "primary",
+        "authority-id": "architecture.overview.zagentic"
+      },
+      {
+        "path": "docs/architecture/ta-zagentic-layers.md",
+        "role": "primary",
+        "authority-id": "architecture.layers.zagentic"
+      },
+      {
+        "path": "docs/architecture/ta-zagentic-pipelines.md",
+        "role": "primary",
+        "authority-id": "architecture.flow.install-and-docs-governance"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-boundary.md",
+        "role": "primary",
+        "authority-id": "architecture.cross-cutting.bucket-discipline"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-engineering.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.bucket.engineering"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-codebase-docs.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.bucket.codebase-docs"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-productivity.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.bucket.productivity"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-misc.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.bucket.misc"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-research.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.bucket.research"
+      },
+      {
+        "path": "docs/architecture/ta-skill-bucket-ui.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.bucket.ui"
+      },
+      {
+        "path": "docs/architecture/ta-zagentic-personal-tree.md",
+        "role": "primary",
+        "authority-id": "architecture.subsystem.personal-tree"
+      },
+      {
+        "path": "docs/designs/zj-cross-stage-skills.md",
+        "role": null,
+        "authority-id": "design.cross-stage-checkpoints"
+      },
+      {
+        "path": "docs/designs/zj-skill-frontmatter-schema.md",
+        "role": null,
+        "authority-id": "design.skill-frontmatter-schema"
+      },
+      {
+        "path": "docs/designs/zj-discuss/product.md",
+        "role": null,
+        "authority-id": "design.zj-discuss-product"
+      },
+      {
+        "path": "docs/designs/zj-discuss/architecture.md",
+        "role": null,
+        "authority-id": "design.zj-discuss-architecture"
+      },
+      {
+        "path": "docs/designs/zj-discuss/design.md",
+        "role": null,
+        "authority-id": "design.zj-discuss-spec"
+      },
+      {
+        "path": "docs/designs/zj-composer-plan-product-form.md",
+        "role": null,
+        "authority-id": "design.composer-plan-product-form"
+      },
+      {
+        "path": "docs/designs/zj-skill-runtime-closure.md",
+        "role": null,
+        "authority-id": "design.skill-runtime-closure"
+      },
+      {
+        "path": "docs/designs/zj-docs-convention-distillation-playbook.md",
+        "role": null,
+        "authority-id": "design.docs-convention-distillation"
+      },
+      {
+        "path": "docs/designs/zj-docs-ontology-skill-design.md",
+        "role": null,
+        "authority-id": "design.docs-ontology-skill"
+      },
+      {
+        "path": "docs/designs/zj-dp-driven-skill-design.md",
+        "role": null,
+        "authority-id": "design.dp-driven-skill"
+      },
+      {
+        "path": "docs/designs/zj-docs-architecture-skill-design.md",
+        "role": null,
+        "authority-id": "design.docs-architecture-skill"
+      },
+      {
+        "path": "docs/designs/zj-docs-metrics-skill-design.md",
+        "role": null,
+        "authority-id": "design.docs-metrics-skill"
+      },
+      {
+        "path": "docs/designs/zj-repo-init-skill-design.md",
+        "role": null,
+        "authority-id": "design.repo-init-skill"
+      },
+      {
+        "path": "docs/designs/human-coding-with-ai-best-practices.md",
+        "role": null,
+        "authority-id": "design.human-coding-with-ai-best-practices"
+      },
+      {
+        "path": "docs/designs/human-coding-with-ai-best-practices-screening-criteria.md",
+        "role": null,
+        "authority-id": "design.human-coding-with-ai-screening-criteria"
+      },
+      {
+        "path": "docs/skill-conventions/skill-conventions.json",
+        "role": null,
+        "authority-id": "reference.skill-conventions"
+      },
+      {
+        "path": "docs/zj-adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0002-stage-skill-pair-key-decisions.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0003-khazix-wave-absorb-key-decisions.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0004-research-report-improvement-scope.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0005-composer-authority-and-plan-contract.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0006-ui-public-bucket-addition.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0007-unified-ontology-module-g-and-p.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0008-ui-agent-skills-graduation-verdict.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0009-ui-agent-skills-discussion-retirement.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0010-local-file-persistence-convention.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0011-docs-governance-quality-contract-and-rejected-defaults.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0012-scene-anchored-cross-project-alignment.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/zj-adr/0013-two-references-not-one-baseline.md",
+        "role": null,
+        "authority-id": null
+      },
+      {
+        "path": "docs/agreements/open-source-capability-fit-decision-model.md",
+        "role": null,
+        "authority-id": "agreement.open-source-capability-fit-decision-model"
+      },
+      {
+        "path": "docs/agreements/product-project-graphical-cross-comparison-model.md",
+        "role": null,
+        "authority-id": "agreement.product-project-graphical-cross-comparison-model"
+      },
+      {
+        "path": "docs/prds/codebase-docs-capability.md",
+        "role": null,
+        "authority-id": null
+      }
+    ],
+    "edges": [],
+    "constraints": [
+      "authority-1:1: one authority-id binds to exactly one page (MAP_AUTHORITY_CONFLICT)",
+      "relation-vocabulary: closed set derived-from|supersedes|supports (MAP_RELATION_TYPE_INVALID)",
+      "edge-target: resolves to a map authority-id or an existing page (MAP_RELATION_DANGLING)",
+      "derived-only: nodes and edges come from the map; the snapshot is never a second declaration source"
+    ]
+  }
+}
