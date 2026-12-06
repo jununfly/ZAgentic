@@ -15,9 +15,11 @@ in it — if the extraction regresses, this goes red, not the user's terminal.
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import subprocess
+import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -86,6 +88,46 @@ class HelpContract(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         for name in script_platforms():
             self.assertIn(name, proc.stderr, f"error message lost platform {name!r}")
+
+
+class LocalInstallation(unittest.TestCase):
+    def setUp(self):
+        sandbox = tempfile.TemporaryDirectory()
+        self.addCleanup(sandbox.cleanup)
+        self.home = pathlib.Path(sandbox.name)
+        self.env = dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME="")
+
+    def install(self, *args):
+        proc = subprocess.run(
+            ["bash", str(SCRIPT), *args], env=self.env,
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_explicit_codex_and_opencode_install_to_default_locations(self):
+        self.install("--platform", "codex,opencode")
+        source = REPO / "skills" / "engineering" / "zj-guide" / "SKILL.md"
+        for skills_dir in (".codex/skills", ".config/opencode/skills"):
+            installed = self.home / skills_dir / "zj-guide" / "SKILL.md"
+            self.assertEqual(installed.read_bytes(), source.read_bytes())
+
+    def test_opencode_is_detected_in_xdg_config_home(self):
+        config = self.home / "custom config"
+        self.env["XDG_CONFIG_HOME"] = str(config)
+        skills_dir = config / "opencode" / "skills"
+        skills_dir.mkdir(parents=True)
+        self.install()
+        self.assertTrue((skills_dir / "zj-guide" / "SKILL.md").is_file())
+        self.assertFalse((self.home / ".config").exists())
+
+    def test_preview_leaves_missing_and_existing_install_locations_untouched(self):
+        opencode = self.home / ".config" / "opencode" / "skills"
+        opencode.mkdir(parents=True)
+        for method in ("copy", "symlink"):
+            with self.subTest(method=method):
+                self.install("--platform", "codex,opencode", "--method", method, "--dry-run")
+                self.assertFalse((self.home / ".codex").exists())
+                self.assertEqual(list(opencode.iterdir()), [])
 
 
 if __name__ == "__main__":
