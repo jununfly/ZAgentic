@@ -24,3 +24,21 @@ new domain term to `ZJ-CONTEXT.md` before merge.
 For a skill-pair workflow, use `zj-steelman` before grilling, `zj-dry-run`
 before commit, and `zj-debrief` after completion (`codebase-docs/`). See
 `docs/designs/zj-cross-stage-skills.md` for their complementarity matrix.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub issues via the `gh` CLI (repo `jununfly/ZAgentic`); PRs are not a triage surface. See `docs/agreements/agent-workflow/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical roles map to same-name GitHub labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agreements/agent-workflow/triage-labels.md`.
+
+### Documentation and agreements
+
+`docs/README.md`. See `docs/agreements/agent-workflow/domain-docs.md`.
+
+### Develop guides
+
+Human/Agent roles, engineering conventions, and collaboration protocol; a living document maintained continuously. See `docs/agreements/develop-guides.md`.
