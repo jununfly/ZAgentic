@@ -1,3 +1,10 @@
+---
+doc-kind: agreement
+authority: primary
+authority-id: agreement.agent-workflow.domain-docs
+model-elements: [entity.agreement]
+---
+
 # Documentation Entry Points
 
 How skills should enter the documentation system selected by

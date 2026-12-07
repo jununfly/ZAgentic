@@ -694,8 +694,8 @@ findings — the input to each orchestration decision. A view, never a stored en
 _Avoid_: backlog, todo list, work queue (it is computed, not a queue)
 
 **Finding / 发现**:
-An atomic, non-coupled observation (a conclusion, an idea, a new problem, a new or
-previously-missed detail) — raw material, not necessarily already-actionable. May belong to
+An atomic, non-coupled observation (a conclusion, an idea, a new problem, or a detail absent
+from the current model) — raw material, not necessarily already-actionable. May belong to
 0..n task-plans (multi-owner = the overlapping-subproblem landing point). `已完成` means
 **dispositioned once**, not "turned into a ticket".
 Carries a discriminator `kind ∈ {observation, guardrail}` (default observation): an observation
@@ -1168,12 +1168,10 @@ _Avoid_: 与 native/adapted/unsupported/unknown 混用, 压成单一标量, 一�
 
 ## Flagged ambiguities
 
-- "ticket" was previously `_Avoid_` in the issue-triage glossary — resolved:
-  **Ticket** is now a distinct concept (the external-tracker carrier),
-  not a synonym. The old `_Avoid_` rule is retired as of 1-4-5.
-- "backlog" was previously used to mean both the *tool* hosting issues and
-  the *body of work* inside it — resolved: the tool is the **Issue tracker**;
-  "backlog" is no longer used as a domain term.
+- **Ticket** is a distinct concept: the external-tracker carrier, not a synonym of
+  finding or backlog. It is not listed under `_Avoid_` in the issue-triage glossary.
+- The tool hosting issues is the **Issue tracker**; the work inside it is not a separate
+  domain term. **backlog** is not used as a domain term.
 - "backlog backend" / "backlog manager" — resolved: collapsed into
   **Issue tracker**.
 - A↔B relationship (this repo vs. any source skills collection) is
@@ -1195,15 +1193,14 @@ _Avoid_: 与 native/adapted/unsupported/unknown 混用, 压成单一标量, 一�
 - `G` — resolved by symbol avoidance: in the capability-fit model `G = R − C` is the
   **capability gap**. The cross-comparison graph is written `Graph_i`, never
   `G_i`, so the two never share a symbol domain.
-- `constraint` / `C` — resolved by renaming (2026-11-08): the cross-comparison
-  agreement's in-graph relation constraint was renamed to `RC` (field
-  `relation-constraints`, ID `RC::`) and its review conditions to `CHK-01`…
-  `CHK-10`, so the bare single-letter `C` now refers only to the capability-fit
-  model's `C = Compose(...)`. `kind: constraint` on a **context entry** keeps
+- `constraint` / `C` — the cross-comparison agreement writes the in-graph relation
+  constraint as `RC` (field `relation-constraints`, ID `RC::`) and review conditions as
+  `CHK-01`…`CHK-10`. The bare `C` refers only to the capability-fit model's
+  `C = Compose(...)` in that agreement. `kind: constraint` on a **context entry** keeps
   its name (non-functional condition: data residency, latency, license) because
   `constraints` is an established field name in UI contracts. The ontology's
-  `constrains` relation and `Contract.gate` attribute remain doc-artifact-layer
-  senses; no scope-based disambiguation is needed inside the agreement anymore.
+  `constrains` relation and `Contract.gate` attribute remain doc-artifact-layer senses;
+  the agreement needs no scope-based disambiguation for these tokens.
 
 ## Retros
 

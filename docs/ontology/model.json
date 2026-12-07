@@ -592,6 +592,54 @@
         "entity.agreement",
         "rule.baseline-entry-repo-init"
       ]
+    },
+    {
+      "path": "docs/zj-adr/0014-open-item-carry-fork-on-closeout.md",
+      "elements": [
+        "entity.adr"
+      ]
+    },
+    {
+      "path": "docs/agreements/agent-workflow/issue-tracker.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/agent-workflow/triage-labels.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/agent-workflow/domain-docs.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides/entry-agent-conventions.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides/entry-human-agent-collaboration.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides/entry-human-roles.md",
+      "elements": [
+        "entity.agreement"
+      ]
     }
   ]
 }

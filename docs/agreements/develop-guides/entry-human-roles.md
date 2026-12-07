@@ -1,3 +1,10 @@
+---
+doc-kind: agreement
+authority: primary
+authority-id: agreement.develop-guides.human-roles
+model-elements: [entity.agreement]
+---
+
 # Human roles（Human 角色与 PlayBook）
 
 > **落位**：`docs/agreements/develop-guides/entry-human-roles.md`。
