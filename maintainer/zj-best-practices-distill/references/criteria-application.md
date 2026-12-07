@@ -1,7 +1,7 @@
 # 筛选标准应用指南 (zj-best-practices-distill)
 
 > 本文件是 A2 筛选标准的**应用映射**，不是标准副本。
-> 判定逻辑的权威真源是 `docs/designs/human-coding-with-ai-best-practices-screening-criteria.md`
+> 判定逻辑的权威真源是 `docs/designs/engineering-best-practice/human-coding-with-ai-best-practices-screening-criteria.md`
 > （SSOT，仅 ZAgentic 源仓维护、不随 skill 安装）。任何与 SSOT 的分歧一律回到 SSOT。
 > 本指南把 SSOT 的判定映射到本 skill 六步流程的操作，并说明与 capability-fit 的复用边界。
 

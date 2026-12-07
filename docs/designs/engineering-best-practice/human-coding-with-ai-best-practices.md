@@ -9,7 +9,7 @@ model-elements: [entity.design]
 
 > **本页性质**：这是 ZAgentic 对"Human coding with AI 方式开发维护代码项目的最佳实践是什么"的
 > **第一性原理共识**。它是 `design.`（设计权威）页，给出概念模型、度量方法与示例；客观证据与来源
-> 在 [`docs/evidences/human-coding-with-ai-best-practices-evidence.md`](../evidences/human-coding-with-ai-best-practices-evidence.md)，
+> 在 [`docs/evidences/human-coding-with-ai-best-practices-evidence.md`](../../evidences/human-coding-with-ai-best-practices-evidence.md)，
 > 本页不重复证据细节。本文语言遵循简单、直接、无歧义、非口语的原则。
 > **对应 dp-driven run-ticket A1**（初稿，待 Human accept）。
 
@@ -259,7 +259,7 @@ docs/agreements/<name>/topicN-xxx.md 需要时的原子细分
 
 ## 5. 与本仓其他权威的关系
 
-- 客观证据：[`docs/evidences/human-coding-with-ai-best-practices-evidence.md`](../evidences/human-coding-with-ai-best-practices-evidence.md)
+- 客观证据：[`docs/evidences/human-coding-with-ai-best-practices-evidence.md`](../../evidences/human-coding-with-ai-best-practices-evidence.md)
   —— 本页第一性原理的证据来源。
 - ADR 0011：文档质量契约落在治理层而非运行时。本页是共识，不构成机械门禁。
 - ADR 0010：本地落盘使用相对路径与隔离目录。工作单元的 Scope 段遵守此约定。
@@ -283,7 +283,7 @@ A2 §5.4 定义三个递归改进循环。**循环 2**（维护者学到更好�
 
 ## Source map
 
-- 证据页：[human-coding-with-ai-best-practices-evidence.md](../evidences/human-coding-with-ai-best-practices-evidence.md)
+- 证据页：[human-coding-with-ai-best-practices-evidence.md](../../evidences/human-coding-with-ai-best-practices-evidence.md)
 - 外部实践参考：得物技术《AI编程实践：从Claude Code实践到团队协作的优化思考》
   https://tech.dewu.com/article?id=202
 - 外部实践参考：知乎《Claude Code开发规范与团队协作指南梳理》

@@ -35,9 +35,9 @@ source: zagentic
 
 本 skill 不复制方法论定义。以下三页是单一真相源：
 
-1. **共识文档**：`docs/designs/human-coding-with-ai-best-practices.md`
+1. **共识文档**：`docs/designs/engineering-best-practice/human-coding-with-ai-best-practices.md`
    —— 六条第一性原理、工作单元七段结构、度量方法；**是递归循环 2/3 的改进对象**。
-2. **筛选标准**：`docs/designs/human-coding-with-ai-best-practices-screening-criteria.md`
+2. **筛选标准**：`docs/designs/engineering-best-practice/human-coding-with-ai-best-practices-screening-criteria.md`
    —— 六维度、A/B/C/D 分级、f(x,y) 复合判定器、三递归循环、与 capability-fit 的边界声明。
 3. **模板载体**：`skills/engineering/zj-repo-init/develop-guides.md` 与
    `develop-guides/entry-*.md` —— 蒸馏产物的合并目标。
@@ -126,8 +126,8 @@ source: zagentic
 
 ## Source map
 
-- 共识：`docs/designs/human-coding-with-ai-best-practices.md`
-- 筛选标准：`docs/designs/human-coding-with-ai-best-practices-screening-criteria.md`
+- 共识：`docs/designs/engineering-best-practice/human-coding-with-ai-best-practices.md`
+- 筛选标准：`docs/designs/engineering-best-practice/human-coding-with-ai-best-practices-screening-criteria.md`
 - 模板：`skills/engineering/zj-repo-init/develop-guides.md` 与 `develop-guides/`
 - 交叉判定：`skills/research/zj-open-source-capability-fit/SKILL.md`（仅边界声明）
 - 证据页：`docs/evidences/human-coding-with-ai-best-practices-evidence.md`

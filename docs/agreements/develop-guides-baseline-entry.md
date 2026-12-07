@@ -17,7 +17,7 @@ model-elements: [entity.agreement, rule.baseline-entry-repo-init]
 1. **必须**通过 `zj-repo-init` 预置 engineering baseline；不得另起独立的 baseline 安装/预置脚本。
 2. `zj-repo-init` 的写入面从三 surfaces 扩为四 surfaces（+ engineering baseline：最佳实践 +
    Human-Role-PlayBook）；第四 surface 逐次询问、不设默认、Human 拒绝则不写。
-3. `design.repo-init-skill`（`docs/designs/zj-repo-init-skill-design.md`）须与本约定同步：
+3. `design.repo-init-skill`（`docs/designs/engineering-best-practice/zj-repo-init-skill-design.md`）须与本约定同步：
    §2 interface 表含第四行、§5 不变式与 §7 边界反映第四 surface。
 4. develop-guides 模板随 `zj-repo-init` 自带分发；普通用户的安装路径只覆盖 `skills/`，
    维护者树（`maintainer/`）另走 `scripts/link-maintainer-skills.sh`——这是**安装通道**的分离，
@@ -32,4 +32,4 @@ model-elements: [entity.agreement, rule.baseline-entry-repo-init]
 
 - 权威来源：zj 口述 2026-12-05（scoping C3/C4）。
 - 落地证据：`skills/engineering/zj-repo-init/SKILL.md` §Process；
-  `docs/designs/zj-repo-init-skill-design.md` §2/§3/§5。
+  `docs/designs/engineering-best-practice/zj-repo-init-skill-design.md` §2/§3/§5。

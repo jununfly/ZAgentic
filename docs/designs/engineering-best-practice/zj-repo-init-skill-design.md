@@ -142,19 +142,19 @@ fetch the ticket"各一条明确答复、以及一个 PR-as-surface flag（local
 
 ## Source map
 
-- [SKILL.md](../../skills/engineering/zj-repo-init/SKILL.md) — 四阶段控制流、写入优先级、全部不变式的权威出处。
-- [issue-tracker-github.md](../../skills/engineering/zj-repo-init/issue-tracker-github.md) — GitHub adapter：gh 动词、共享编号空间、PR flag。
-- [issue-tracker-gitlab.md](../../skills/engineering/zj-repo-init/issue-tracker-gitlab.md) — GitLab adapter：glab/note、分离编号、MR flag。
-- [issue-tracker-local.md](../../skills/engineering/zj-repo-init/issue-tracker-local.md) — local adapter：`.scratch/` 布局、路径 fetch、无 PR 概念。
-- [triage-labels.md](../../skills/engineering/zj-repo-init/triage-labels.md) — 五个 canonical role → 实际 label 的映射模板。
-- [domain.md](../../skills/engineering/zj-repo-init/domain.md) — 文档入口协议模板（源文件名为 `domain.md`，写入目标仓库时为 `domain-docs.md`）。
-- [develop-guides.md](../../skills/engineering/zj-repo-init/develop-guides.md) — develop-guides 手册模板（常驻 Agent memory 的极简入口；条件性第四 surface）。
-- [entry-human-roles.md](../../skills/engineering/zj-repo-init/develop-guides/entry-human-roles.md) — Human part：Role 集（初版只系统维护者）+ PlayBook + 双途径扩展。
-- [entry-agent-conventions.md](../../skills/engineering/zj-repo-init/develop-guides/entry-agent-conventions.md) — Agent part：工程纪律 + 吸收 agent-workflow 三协议 + tracker/triage 槽位。
-- [entry-human-agent-collaboration.md](../../skills/engineering/zj-repo-init/develop-guides/entry-human-agent-collaboration.md) — 协作 part：分工 + 工作单元七段 + 阶段闸门 + 决策记录。
-- [agents/openai.yaml](../../skills/engineering/zj-repo-init/agents/openai.yaml) — 平台 interface 声明：`allow_implicit_invocation: false`，与 SKILL.md 的 `disable-model-invocation: true` 一致。
+- [SKILL.md](../../../skills/engineering/zj-repo-init/SKILL.md) — 四阶段控制流、写入优先级、全部不变式的权威出处。
+- [issue-tracker-github.md](../../../skills/engineering/zj-repo-init/issue-tracker-github.md) — GitHub adapter：gh 动词、共享编号空间、PR flag。
+- [issue-tracker-gitlab.md](../../../skills/engineering/zj-repo-init/issue-tracker-gitlab.md) — GitLab adapter：glab/note、分离编号、MR flag。
+- [issue-tracker-local.md](../../../skills/engineering/zj-repo-init/issue-tracker-local.md) — local adapter：`.scratch/` 布局、路径 fetch、无 PR 概念。
+- [triage-labels.md](../../../skills/engineering/zj-repo-init/triage-labels.md) — 五个 canonical role → 实际 label 的映射模板。
+- [domain.md](../../../skills/engineering/zj-repo-init/domain.md) — 文档入口协议模板（源文件名为 `domain.md`，写入目标仓库时为 `domain-docs.md`）。
+- [develop-guides.md](../../../skills/engineering/zj-repo-init/develop-guides.md) — develop-guides 手册模板（常驻 Agent memory 的极简入口；条件性第四 surface）。
+- [entry-human-roles.md](../../../skills/engineering/zj-repo-init/develop-guides/entry-human-roles.md) — Human part：Role 集（初版只系统维护者）+ PlayBook + 双途径扩展。
+- [entry-agent-conventions.md](../../../skills/engineering/zj-repo-init/develop-guides/entry-agent-conventions.md) — Agent part：工程纪律 + 吸收 agent-workflow 三协议 + tracker/triage 槽位。
+- [entry-human-agent-collaboration.md](../../../skills/engineering/zj-repo-init/develop-guides/entry-human-agent-collaboration.md) — 协作 part：分工 + 工作单元七段 + 阶段闸门 + 决策记录。
+- [agents/openai.yaml](../../../skills/engineering/zj-repo-init/agents/openai.yaml) — 平台 interface 声明：`allow_implicit_invocation: false`，与 SKILL.md 的 `disable-model-invocation: true` 一致。
 
 ## Related authority
 
-- [ADR 0001 — Explicit `/zj-repo-init` pointer only for hard dependencies](../zj-adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md) — hard/soft dependency 切分；本 skill 的消费者边界由它定义。
-- [Skill runtime closure](zj-skill-runtime-closure.md) — `design.skill-runtime-closure`：bare `docs/...`（目标仓）与 `../docs/...`（源仓）的分界；本 skill 是前者范例。
+- [ADR 0001 — Explicit `/zj-repo-init` pointer only for hard dependencies](../../zj-adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md) — hard/soft dependency 切分；本 skill 的消费者边界由它定义。
+- [Skill runtime closure](../zj-skill-runtime-closure.md) — `design.skill-runtime-closure`：bare `docs/...`（目标仓）与 `../docs/...`（源仓）的分界；本 skill 是前者范例。
