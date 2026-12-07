@@ -142,6 +142,54 @@ users》，martinfowler.com，2026-04-02（工程经验总结，非对照实验�
 4. **本页只取证、不裁决**：任何"该不该采用某实践"的判断留给
    A1 共识文档 → A2 筛选标准 → f(x,y) 判定 → Human 的链路；本页不参与任何一层裁决。
 
+## 8. 蒸馏样本证据：zh-google-styleguide（2026-12-07）
+
+> 本节归置 `zj-best-practices-distill` 一轮蒸馏的一手证据。发布物
+> （`skills/engineering/zj-repo-init/develop-guides*` 模板）只写规则本身，**不携带来源与证据标注**
+> ——标注属污染源。分级与 Human 复核留在过程区决策记录（按 ADR 0010，closeout 清理），
+> 本节只提供可复核的一手锚点；本节不参与裁决（见 §7.4）。
+
+- 仓库：https://github.com/zh-google-styleguide/zh-google-styleguide
+- 固定版本：`c1f8ac9138bce1b829fdffcfa03e8df44584ef22`（2025-03-15，浅克隆 `git rev-parse HEAD`）
+- 取证方式：`git clone --depth 1` + `git ls-files` 全量清单 + 仓内文件行级阅读；SHA 与过程记录机械比对一致。
+- 判定链路产出：B（选择性蒸馏），Human 两次确认；判定规则见 A2，本节不复述。
+
+### 8.1 D1 判断成本治理（强）
+
+33 组「定义 / 优点 / 缺点 / 结论」结构集中在 **2 个文件**：
+
+- `google-python-styleguide/python_language_rules.rst:4-37`（19 组；Lint 节：定义 pylint → 优点「发现疏忽」→ 缺点「不完美，需绕过/抑制/改进」→ 结论「必须用，且抑制注释可搜索、可重新评判」）。
+- `google-cpp-styleguide/others.rst:7-33`（14 组；右值引用节：定义 → 优点 `:19-25` → 缺点 `:27-29` → 结论 `:31-33`）。
+
+逐文件 Bash grep 复核：其余 60 个文件为 0；全仓 优点 / 缺点 / 结论 = 33 / 33 / 33。
+`google-java-styleguide/introduction.rst:3-5,23-24`：只写硬性规则，避免无法明确执行的建议；示例不具规范性。
+
+### 8.2 D2 早期质量约束（弱）
+
+- `README.rst:18-24,42`：8 份中文指南是项目唯一内容，Sphinx 生成 HTML / CHM / PDF。
+- `.readthedocs.yaml:17-35`：固定 OS 与 Python 版本、pdf/epub 输出、requirements 固定。
+- `Makefile:121-130`：`linkcheck` / `doctest` 可手动执行。
+- 限制：`.readthedocs.yaml:23` 的 `fail_on_warning` 被注释掉；无「同类问题第二次出现 → 改规范」的仓内证据。故只作弱证据。
+
+### 8.3 D4 机械约束（弱）
+
+- `git ls-files` 全清单无 `.github/`、`.husky/`、`.githooks/`、linter 配置与结构测试（单模式 Bash grep 交叉复核 NONE）。
+- 工具倡导只在规范正文：`google-cpp-styleguide/magic.rst:66-77`（cpplint + NOLINT/NOLINTNEXTLINE）、`google-python-styleguide/python_language_rules.rst:20-37`（pylint disable + 可搜索抑制注释）、`google-typescript-styleguide/type_system.rst:402-416`（tslint 抑制 + 文档说明合理性）、`google-typescript-styleguide/consistency.rst:48-52`（能自动化则自动化）。
+- 边界：被评审对象正文中的工具倡导 ≠ 本项目自身机械约束；故弱证据，不写成 hook / linter 已落地。
+
+### 8.4 D6 Human-Role 明确（强）
+
+- `google-typescript-styleguide/consistency.rst:11`：场景化问题由当事人自决，默认回答「不管了」。
+- 同文件 `:27`：语义等价写法只选一种，避免代码审查中的无意义争辩。
+- 同文件 `:48-52`：审查员着力提高代码质量而非强制推行规则；能自动化则自动化；无关紧要问题直接无视。
+- `google-typescript-styleguide/type_system.rst:33,40`：类型记号由代码审查员决定；作者可自由决定是否标注返回类型，审查员仅对复杂类型要求澄清，项目内部可另行规定。
+- 边界：这些是**被翻译的 Google 规范正文**里的作者 / 审查员 / 工具角色，不是本仓维护流程的角色约定；Human 复核时明确接受此文档级证据口径。
+
+### 8.5 未采纳维度
+
+- D3 客观度量：全仓 `grep -R -n -E '基准测试|效率提升|覆盖率|统计指标|量化指标|性能基线'` 零命中（单模式 Bash grep 交叉复核）；无 benchmark、无前后对比数据。
+- D5 上下文纪律：`git ls-files` 无 AGENTS.md / CLAUDE.md；无分层手册与晋升门槛；非 Agent 消费型仓库，天然不适用。
+
 ## Source map
 
 - 原始检索语料（含全部链接与摘要）随本次 dp-driven run 存于过程区（按 ADR 0010 临时、closeout 时不持久化），
