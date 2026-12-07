@@ -190,6 +190,57 @@ users》，martinfowler.com，2026-04-02（工程经验总结，非对照实验�
 - D3 客观度量：全仓 `grep -R -n -E '基准测试|效率提升|覆盖率|统计指标|量化指标|性能基线'` 零命中（单模式 Bash grep 交叉复核）；无 benchmark、无前后对比数据。
 - D5 上下文纪律：`git ls-files` 无 AGENTS.md / CLAUDE.md；无分层手册与晋升门槛；非 Agent 消费型仓库，天然不适用。
 
+## 9. 蒸馏样本证据：xai-org/grok-build（2026-12-07）
+
+> 本节归置 `zj-best-practices-distill` 一轮蒸馏的一手证据。发布物只写规则本身，不携带来源与
+> 证据标注；分级与 Human 复核留在过程区决策记录（按 ADR 0010 临时、closeout 清理），
+> 本节只提供可复核的一手锚点，不参与裁决（见 §7.4）。
+
+- 仓库：https://github.com/xai-org/grok-build
+- 固定版本：`2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8`（2026-09-29T16:57:09Z，"Synced from monorepo"）
+- 上游锚点：`SOURCE_REV:1` = `559751fdcec02d413e4c57c8832ab275e4f44980`（上游 monorepo commit，非本仓 commit）
+- 取证方式：`git clone --depth 1` + `git ls-files` 全清单 + 逐文件行级阅读；`rev-parse HEAD` 与 `show -s --format=%H` 双命令复核一致。
+- 判定链路产出：A（直接蒸馏），Human 确认；其中 D3 判弱并裁定只记录、不入库。
+
+### 9.1 D1 判断成本治理（强）
+
+- `crates/codegen/xai-grok-pager/docs/user-guide/19-plan-mode.md:14-16,65-95`：计划审批关口、逐行评论与"请求修改"回路；plan.md 含 Context、关键路径与 verification 段。
+- `crates/codegen/xai-grok-agent/templates/prompt.md:4-9,18`：破坏性与共享系统动作须确认；授权只在其声明范围内有效；完成声明须有工具输出支撑。
+
+### 9.2 D2 早期质量约束（强）
+
+- `README.md:108-111` 与 `Cargo.toml:1`：根 Cargo.toml 是生成物，改动指向 per-crate Cargo.toml。
+- `Cargo.toml:468-485`：lint 注释记录"旧分支通过自己的 CI，合并后破 main CI"→ 调整 lint 规则并标注与 lint 配置同步。
+- `clippy.toml:3-4,9-54`：最近配置不合并，需显式复制；bans 每条带 reason（TLS 策略、Windows canonicalize、子进程作用域、home 路径统一）。
+
+### 9.3 D3 客观度量（弱）
+
+- `crates/codegen/xai-grok-pager-pty-harness/benches/pty_bench.rs:19-25,65-75`：给出本地单场景、写基线、CI 比基线三组命令。
+- `.../src/results.rs:86`：`DEFAULT_REGRESSION_THRESHOLD = 0.15`（p99 增长 >15% 失败）；`.../benches/pty_baselines/README.md:21-30`：改性能基线须更新并在 PR 附输出。
+- 边界：`git ls-files` 交叉复核该目录只有 README，无 `<platform>.json` 基线值，也无门禁输出数值。按 §3 D3 强证据门槛只能判弱；不进发布物。
+
+### 9.4 D4 机械约束（强）
+
+- `clippy.toml:40-54`：11 条 disallowed-methods，由 cargo clippy 强制；TODO 与 allow-invalid 注明例外条件。
+- 84 个 crate 的 `lib.rs` 含 `#![deny(clippy::indexing_slicing)]`（机械计数）。
+- `crates/codegen/xai-grok-hooks/examples/README.md:32`：系统提示已劝阻的递归 grep 仍做硬阻断——"prompt is advisory — this hook makes it a hard, deterministic block"。
+- `crates/codegen/xai-grok-sandbox/tests/fixtures/violations/README.md`：真实 Seatbelt 捕获 + negative cases 驱动结构测试。
+
+### 9.5 D5 上下文纪律（强）
+
+- `crates/codegen/xai-grok-agent/templates/prompt.md:23-42`：注入的是有界的生成索引，禁止直读索引；写入只允许 `topics/` 与 `observations/_inbox/` 下的 Markdown；历史笔记是记录而非规则。
+- `crates/codegen/xai-grok-pager/docs/user-guide/13-memory.md:239-245,405,428`：`/dream` 晋升门槛 `min_hours=24`、`min_sessions=5`，`soft_threshold_tokens=4000`；旧工作区记忆附 staleness note。
+
+### 9.6 D6 Human-Role 明确（强）
+
+- `crates/codegen/xai-grok-agent/templates/prompt.md:4-8`：授权范围、引用文本不是指令、不得代发。
+- `crates/codegen/xai-grok-pager/docs/user-guide/22-permissions-and-safety.md:33-40,104-115,123-136,199,330-332`：权限模式、管理员用 `requirements.toml` 锁定 always-approve、deny > ask > allow、复合命令分段匹配。
+
+### 9.7 未采纳维度
+
+- D3 客观度量：见 §9.3，门禁脚本与阈值存在但无基线数值，按 Human 裁定只记录、不蒸馏。
+- 公共镜像的边界：`git ls-files` 无 `.github/`、CODEOWNERS、AGENTS.md / CLAUDE.md（双链复核 0 命中）；证据取产品自身机制与仓内配置，不外推为公共仓的 PR 流程。
+
 ## Source map
 
 - 原始检索语料（含全部链接与摘要）随本次 dp-driven run 存于过程区（按 ADR 0010 临时、closeout 时不持久化），
