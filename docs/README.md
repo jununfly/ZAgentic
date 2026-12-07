@@ -58,8 +58,8 @@ doc-kind: doc-map
 - [designs/zj-docs-architecture-skill-design.md](designs/zj-docs-architecture-skill-design.md) — zj-docs-architecture skill 设计文档（页面级权威绑定与 doc-map 契约的检查器）; authority-id: `design.docs-architecture-skill`
 - [designs/zj-docs-metrics-skill-design.md](designs/zj-docs-metrics-skill-design.md) — zj-docs-metrics skill 设计文档（文档健康度度量与审计阈值）; authority-id: `design.docs-metrics-skill`
 - [designs/zj-repo-init-skill-design.md](designs/zj-repo-init-skill-design.md) — zj-repo-init skill 设计文档（prompt-driven 协作入口配置：三 surfaces / 目标仓库协议 seam / 三 tracker adapter / doc-map 硬前置）; authority-id: `design.repo-init-skill`
-- [designs/human-coding-with-ai-best-practices.md](designs/human-coding-with-ai-best-practices.md) — Human coding with AI 第一性原理共识（六条原理 / 工作单元七段概念模型 / 量化与定性度量 / 示例；self-verifying-step 判据 + 生命周期分层；是递归循环的改进对象）; authority-id: `design.human-coding-with-ai-best-practices`
-- [designs/human-coding-with-ai-best-practices-screening-criteria.md](designs/human-coding-with-ai-best-practices-screening-criteria.md) — 蒸馏候选项目筛选标准（六维度 + A/B/C/D 分级 + f(x,y) 复合判定器 + 三递归改进循环 + 生成环境/流程诊断取证 + 与 capability-fit 边界声明）; authority-id: `design.human-coding-with-ai-screening-criteria`
+- [designs/human-coding-with-ai-best-practices.md](designs/human-coding-with-ai-best-practices.md) — Human coding with AI 第一性原理共识（六条原理 / 工作单元七段概念模型 / 量化与定性度量 / 示例；self-verifying-step 判据 + 生命周期分层 + CI 闸门防假绿实例；是递归循环的改进对象）; authority-id: `design.human-coding-with-ai-best-practices`
+- [designs/human-coding-with-ai-best-practices-screening-criteria.md](designs/human-coding-with-ai-best-practices-screening-criteria.md) — 蒸馏候选项目筛选标准（六维度 + A/B/C/D 分级 + f(x,y) 复合判定器 + 三递归改进循环 + D3 强证据门槛/外链权威页证据边界 + 生成环境/流程诊断取证 + 与 capability-fit 边界声明）; authority-id: `design.human-coding-with-ai-screening-criteria`
 
 ### Reference（共享规则单一权威，authority: primary）
 - [skill-conventions/skill-conventions.json](skill-conventions/skill-conventions.json) — 命名语法核心与 doc-kind/authority 值域由谁单一拥有？; authority-id: `reference.skill-conventions`
@@ -86,11 +86,19 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 - [0011](zj-adr/0011-docs-governance-quality-contract-and-rejected-defaults.md) — 文档质量契约落在治理层而非运行时、被拒默认值显式记录？
 - [0012](zj-adr/0012-scene-anchored-cross-project-alignment.md) — 跨项目对齐单位为何从节点语义等价改为固定场景集（场景锚定）？
 - [0013](zj-adr/0013-two-references-not-one-baseline.md) — 治理基线为何取「canonical preset + HEAD 快照」两个参照系而非单一 baseline（issue #264）？
+- [0014](zj-adr/0014-open-item-carry-fork-on-closeout.md) — open finding/ticket 为何用 fork-on-closeout 跨 run 接续而非跨 run 台账文档（issue #352）？
 
 ### Agreement（方法论 SSOT，authority: primary）
 - [agreements/develop-guides-baseline-entry.md](agreements/develop-guides-baseline-entry.md) — Baseline 预置唯一入口：zj-repo-init（不得另起独立预置脚本）; authority-id: `agreement.develop-guides-baseline-entry`
 - [agreements/open-source-capability-fit-decision-model.md](agreements/open-source-capability-fit-decision-model.md) — 开源能力契合决策模型; authority-id: `agreement.open-source-capability-fit-decision-model`
 - [agreements/product-project-graphical-cross-comparison-model.md](agreements/product-project-graphical-cross-comparison-model.md) — 产品项目图式横比模型（以固定场景集对齐多项目结构差异）; authority-id: `agreement.product-project-graphical-cross-comparison-model`
+- [agreements/agent-workflow/issue-tracker.md](agreements/agent-workflow/issue-tracker.md) — 本仓 issue tracker 的具体命令与约定？; authority-id: `agreement.agent-workflow.issue-tracker`
+- [agreements/agent-workflow/triage-labels.md](agreements/agent-workflow/triage-labels.md) — 五个 canonical triage role 映射到哪些实际 label？; authority-id: `agreement.agent-workflow.triage-labels`
+- [agreements/agent-workflow/domain-docs.md](agreements/agent-workflow/domain-docs.md) — skill 如何进入文档系统、先读哪个 map？; authority-id: `agreement.agent-workflow.domain-docs`
+- [agreements/develop-guides.md](agreements/develop-guides.md) — 常驻手册的入口与不可推断事实是什么？; authority-id: `agreement.develop-guides`
+- [agreements/develop-guides/entry-agent-conventions.md](agreements/develop-guides/entry-agent-conventions.md) — Agent 必须遵守的工程约束与 issue 协议？; authority-id: `agreement.develop-guides.agent-conventions`
+- [agreements/develop-guides/entry-human-agent-collaboration.md](agreements/develop-guides/entry-human-agent-collaboration.md) — Human 与 Agent 如何分工、交接、验收？; authority-id: `agreement.develop-guides.human-agent-collaboration`
+- [agreements/develop-guides/entry-human-roles.md](agreements/develop-guides/entry-human-roles.md) — Human 以什么 Role 参与、follow 什么 PlayBook？; authority-id: `agreement.develop-guides.human-roles`
 
 ### CapabilitySpec（产品/能力边界，authority: supporting）
 - [prds/codebase-docs-capability.md](prds/codebase-docs-capability.md) — 单代码库文档治理技能的能力边界；当前技能行为仍为准

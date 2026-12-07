@@ -1,3 +1,10 @@
+---
+doc-kind: agreement
+authority: primary
+authority-id: agreement.develop-guides.agent-conventions
+model-elements: [entity.agreement]
+---
+
 # Agent conventions（Agent 工程约束）
 
 > **落位**：`docs/agreements/develop-guides/entry-agent-conventions.md`。

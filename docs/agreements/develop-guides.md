@@ -1,3 +1,10 @@
+---
+doc-kind: agreement
+authority: primary
+authority-id: agreement.develop-guides
+model-elements: [entity.agreement]
+---
+
 # Develop guides（手册）
 
 > **落位**：`docs/agreements/develop-guides.md`。

@@ -20,6 +20,7 @@
 
 - <示例：测试命令是 `npm run test:ci`，不是 `npm test`——后者不跑集成测试>
 - <示例：部署必须带 `--region=cn`，否则边缘代理会吃掉鉴权头>
+- required check 的版本化清单与分支保护入口：<由 zj-repo-init 预置时填写路径>——ruleset 只 require 聚合 check，新增检查先挂进聚合器再启用。
 
 ## 使用规则
 

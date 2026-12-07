@@ -48,7 +48,7 @@ Human owns the decision, migration confirmations and deletion approvals. This fi
 - 不规定所有 codebase 的 `research/`、`evaluation/`、`artifacts/` 或 `evidence/` 目录。证据面由目标仓库发现；具体托管、创建或迁移由该仓库的 Human 在治理任务中决定。
 - 不把代码、测试、fixture、原始 benchmark profile、日志、一次性评测输出或 Git history 复制为长期文档事实。
 - 不由 Plan 完成、Issue 关闭或其他事件自动触发 closeout。治理仅由 Human 显式请求启动。
-- 不自动裁决矛盾的权威断言、不接受 ADR、不把推断写成已实现能力，且不在没有二次确认时删除过程材料。
+- 不自动裁决矛盾的权威断言、不接受 ADR、推断内容不作为能力事实收录；过程材料仅在二次确认后删除。
 - 不在本版本实现跨项目共享知识炼制、工具选型、GitHub 知识发布或现有 `skills-outputs/` 的实际迁移。
 
 ## Design

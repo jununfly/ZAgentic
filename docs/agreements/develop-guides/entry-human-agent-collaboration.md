@@ -1,3 +1,10 @@
+---
+doc-kind: agreement
+authority: primary
+authority-id: agreement.develop-guides.human-agent-collaboration
+model-elements: [entity.agreement]
+---
+
 # Human–Agent collaboration（协作约定）
 
 > **落位**：`docs/agreements/develop-guides/entry-human-agent-collaboration.md`。

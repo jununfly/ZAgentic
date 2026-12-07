@@ -72,6 +72,8 @@ users》，martinfowler.com，2026-04-02（工程经验总结，非对照实验�
 **Harnessability**：强类型语言天然有类型检查传感器；清晰模块边界才谈得上架构约束；
 绿地项目应从第一天把 harnessability 设计进去，遗留系统最需要却最难建。
 
+**工程实例（openai/codex，固定版本 `4a7cc49a2350e06aed1fcda8125a043bc18ed36b`）**：该仓把 blocking checks 收进单一版本化 `required` 聚合 job（配置见 blocking-ci.yml），聚合 job 用 `always()` 防止依赖失败时下游被 skip 而让 required check 显示成功；另有 `Bazel result` job 对 `needs.bazel.result` 显式断言 `success`，并声明 required checks 跑在 GitHub synthetic merge commit 上（workflows/README.md）。这是「Computational 传感器 + 防假绿」在 CI 层的实例，属一手仓库配置证据，不是效果实验；它证明机制存在，不证明效率提升。
+
 ## 4. 上下文文件：手写、极小、只写不可推断信息（最反直觉、证据最硬的一条）
 
 **ETH Zurich + LogicStar.ai（Gloaguen et al. 2026，arXiv:2602.11988）**——首个严格实证研究，

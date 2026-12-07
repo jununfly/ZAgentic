@@ -46,6 +46,10 @@
 原则："Optimize the context window. Persist everything else." 能写成 hook / linter /
 结构测试的约束，不写进 prompt——与原理 4 一致。
 
+**上下文文件的作用域下沉**：不为整个仓库写一份大 `AGENTS.md`；只在不变量真正适用的最窄目录放小文件，每条只写不可从代码推断的事实（例：某模块「测试不得用 sleep/timeout 同步，等显式信号或可观察状态」；某模块「改 raw event 时 writer、reducer、fixture 同时改，禁止跨二进制兼容层」）。指针页只指向外部权威，不复述规范正文。
+
+**机械约束必须自带修复路径**：结构测试与 linter 报错不只写「禁止 X」，还要写「改走 Y」；禁用 API 的配置项附 reason 与例外条件。否则 Agent 只能猜替代方案，判断成本又回到人身上。
+
 ### 1.3 Skill 生命周期与可达性（来自 mattpocock/skills）
 
 工程约定按生命周期分层，并按"谁能触发"分类：
@@ -67,6 +71,18 @@ Common questions / It's working if）与路由页。路由页若列出已不存�
 **fresh context 子 agent**：派 subagent 时明确用新上下文窗口——某些 harness 默认 fork 父对话，
 而继承父上下文正是 subagent 要逃离的东西。
 
+### 1.4 CI 闸门与防假绿（来自 openai/codex）
+
+| 触发时机 | 强制动作 |
+| --- | --- |
+| 配置合并闸门 | 把所有 blocking checks 收进一个版本化的聚合 job；聚合 job 用 `always()` 保证依赖失败时仍上报失败，分支保护只 require 这一个 check |
+| 复用 workflow / 嵌套 job | 对 `needs.<job>.result` 显式断言 `success`，不把「job 被跳过」当成通过 |
+| PR 触发 required checks | 跑在 GitHub 的 synthetic merge commit 上，覆盖已入目标分支的内容与冲突 |
+| CI job 结束 | `git status --porcelain` 必须为空；生成物须落隔离目录，不留脏工作区 |
+| 设计 CI 分层 | PR 只放快检（fmt / 小矩阵 lint / 单平台测试），重矩阵放合后；同一检查能用单一构建系统表达时，优先把 PR 版放进该系统 |
+
+**理由**：GitHub 在依赖失败时默认 skip 下游 job；若 required check 被 skip，保护规则会显示成功——这是结构性假绿，须在闸门层消除。
+
 ## 2. Issue tracker 协议
 
 > 本仓库使用的 tracker 类型与具体命令，由 zj-repo-init 在预置时写入。下方是形状，具体值按目标仓库协议填。
@@ -76,6 +92,7 @@ Common questions / It's working if）与路由页。路由页若列出已不存�
 - **读取工单**：<命令模板，如 `gh issue view <n> --comments`>
 - **发布 spec/tickets**：按依赖顺序发布；阻塞边用 tracker 的原生关系表达，或写入工单文本。
 - **PR/MR 是否算请求面**：<是/否——由 zj-triage 读取>
+- **Bug 报告字段（即接收标准）**：复现步骤 / 期望与实际行为 / 版本与环境 / 日志与诊断信息（脱敏）/ 根因分析或修复思路（若已有）。缺字段的工单先退回补充，不进入 Agent 执行。
 
 ## 3. Triage 角色与标签
 
