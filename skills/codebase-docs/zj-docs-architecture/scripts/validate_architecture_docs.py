@@ -14,7 +14,13 @@ from typing import Iterable
 
 POINTER_RE = re.compile(r"(?im)^\s*docs-map:\s*([^\s`]+)\s*$")
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)")
-INLINE_PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+(?:\.[A-Za-z0-9_-]+)?)`")
+# A Source map inline code is a path candidate only when it has the shape of a
+# relative path: at least one "/" plus a non-empty final segment. This keeps
+# real multi-segment entries while excluding descriptive inline code — function
+# names, authority-ids, bare filenames and directory tokens are prose, not
+# paths. Deliberately NOT gated on a known extension: this repository has a
+# valid extensionless target, so an extension rule would drop a real entry.
+INLINE_PATH_RE = re.compile(r"`((?=[A-Za-z0-9_./-]+/)[A-Za-z0-9_./-]*[A-Za-z0-9_.-])`")
 AUTHORITY_RE = re.compile(r"authority-id:\s*`?([A-Za-z0-9._-]+)`?", re.I)
 # issue #275 Fix 4 (L4): the contract entry is the map entry's explicit role
 # declaration. The lookbehind keeps `page-role:` (a page-side residue) from

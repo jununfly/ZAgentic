@@ -19,8 +19,12 @@ import sys
 from pathlib import Path
 
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)")
-INLINE_PATH_RE = re.compile(r"`([^`\n]+)`")
-HEADING_RE = re.compile(r"(?m)^##\s+(.+)$")
+# F8 / T7: aligned with the architecture validator's path-candidate shape —
+# a "/" plus a non-empty final segment. Descriptive inline code (function
+# names, authority-ids, bare filenames, directory tokens) is prose, never a
+# path. No shared code: this skill keeps its zero cross-skill-import boundary.
+INLINE_PATH_RE = re.compile(r"`((?=[A-Za-z0-9_./-]+/)[A-Za-z0-9_./-]*[A-Za-z0-9_.-])`")
+HEADING_RE = re.compile(r"^(#{2,6})\s+(.+?)\s*$", re.M)
 EVIDENCE_NAMES = {"artifacts", "evidence", "evaluations", "fixtures", "skills-outputs", "test-results"}
 PROCESS = ("plans", "zj-retros")
 
@@ -39,7 +43,11 @@ def relative(root: Path, path: Path) -> str:
 def resolve(root: Path, value: str, base: Path) -> Path | None:
     if value.startswith(("http://", "https://", "mailto:", "#")):
         return None
-    candidate = (base / value.split("#", 1)[0]).resolve()
+    value = value.split("#", 1)[0]
+    # T7: match architecture's path_from — an absolute value is resolved as-is
+    # rather than joined under the page directory (pathlib's "/" join would
+    # otherwise silently discard the base).
+    candidate = Path(value).resolve() if value.startswith("/") else (base / value).resolve()
     try:
         candidate.relative_to(root.resolve())
     except ValueError:
@@ -54,7 +62,7 @@ def source_map_targets(root: Path, page: Path) -> list[Path]:
     headings = list(HEADING_RE.finditer(text))
     section = None
     for i, match in enumerate(headings):
-        if match.group(1).strip().lower() == "source map":
+        if match.group(2).strip().lower() == "source map":
             end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
             section = text[match.end():end]
             break

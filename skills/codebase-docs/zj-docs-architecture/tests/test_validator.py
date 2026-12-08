@@ -224,6 +224,41 @@ def mutated_fixture(name: str = EXTERNAL):
         yield repo
 
 
+class InlinePathShapeTest(unittest.TestCase):
+    """T7 / ticket:8 — Source map inline code is a path candidate only when it
+    looks like a path. Descriptive symbols (function names, authority-ids, bare
+    filenames, trailing-slash directory tokens) are prose, never paths.
+    """
+
+    DESCRIPTIVE = (
+        ".scratch/",
+        "domain.md",
+        "domain-docs.md",
+        "build_node_ir",
+        "build_rollup",
+        "ratified_drift",
+        "design.human-coding-with-ai-best-practices",
+        "design.human-coding-with-ai-screening-criteria",
+    )
+
+    PATHS = (
+        "../designs/foo.md",
+        "../../personal/zj-edit-article/agents",
+        "./SKILL.md",
+        "docs/agreements/foo.md",
+    )
+
+    def test_descriptive_symbols_are_not_path_candidates(self) -> None:
+        for value in self.DESCRIPTIVE:
+            with self.subTest(value=value):
+                self.assertEqual([], VALIDATOR.INLINE_PATH_RE.findall(f"`{value}`"))
+
+    def test_real_relative_paths_are_still_candidates(self) -> None:
+        for value in self.PATHS:
+            with self.subTest(value=value):
+                self.assertEqual([value], VALIDATOR.INLINE_PATH_RE.findall(f"`{value}`"))
+
+
 SOURCE_MAP_PAGE = "handbook/architecture/subsystems/ta-billing-engine.md"
 PAGE_RELATIVE = "../../../src/billing/engine.rs"
 ROOT_RELATIVE = "src/billing/engine.rs"

@@ -130,6 +130,36 @@ class OrphanTest(TempRepoTest):
         self.assertIn(TOOL.MAP_ONLY, self.codes())
 
 
+class SourceMapShapeTest(TempRepoTest):
+    """T7 / F8 — the metrics reader's Source map parsing is aligned with the
+    architecture validator's three divergences (path shape, "/" form, section
+    depth) without importing across skills. Regression lock only."""
+
+    def test_descriptive_inline_symbols_are_not_path_candidates(self) -> None:
+        for value in (".scratch/", "domain.md", "build_node_ir", "design.x-y"):
+            with self.subTest(value=value):
+                self.assertEqual([], TOOL.INLINE_PATH_RE.findall(f"`{value}`"))
+
+    def test_real_relative_paths_are_still_candidates(self) -> None:
+        for value in ("../../src/x.py", "./SKILL.md", "docs/a/b.md"):
+            with self.subTest(value=value):
+                self.assertEqual([value], TOOL.INLINE_PATH_RE.findall(f"`{value}`"))
+
+    def test_section_depth_h3_is_recognized(self) -> None:
+        write(self.root / "docs" / "prds" / "a.md", "# A\n\n### Source map\n\n- [s](../../src/s.py)\n")
+        write(self.root / "src" / "s.py", "x = 1\n")
+        self.assertEqual(
+            [(self.root / "src" / "s.py").resolve()],
+            TOOL.source_map_targets(self.root, self.root / "docs" / "prds" / "a.md"),
+        )
+
+    def test_absolute_form_resolves_like_architecture(self) -> None:
+        source = write(self.root / "src" / "s.py", "x = 1\n")
+        # An absolute value inside the repo root must resolve in place, not be
+        # joined under the page directory and lost.
+        self.assertEqual(source.resolve(), TOOL.resolve(self.root, source.as_posix(), self.root / "docs"))
+
+
 class OnlyReadsTest(TempRepoTest):
     def test_the_tool_never_writes(self) -> None:
         write(self.root / "docs" / "prds" / "big.md", "# x\n" * 30)
