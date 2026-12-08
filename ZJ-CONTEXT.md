@@ -37,6 +37,10 @@ cover, the spec must declare, and the commit message must call out. Seams are
 "the only thing TDD should aim for" (per 1-3-1's absorption of B's `tdd`).
 _Avoid_: boundary, interface, contract (in this specific engineering sense)
 
+**Dimension judged weak / 维度判弱**:
+某维度在筛选标准 §3 的强证据门槛未满足但仍有正向证据；与 §4.1「弱证据」（无仓内锚点或只有结论无方法）不同口径。判弱仍计入正向维度用于分级，但条目只记录、不进 develop-guides 模板。
+_Avoid_: 弱证据, weak evidence
+
 
 ### Codebase documentation
 
