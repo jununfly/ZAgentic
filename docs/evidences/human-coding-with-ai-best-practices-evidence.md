@@ -292,6 +292,60 @@ users》，martinfowler.com，2026-04-02（工程经验总结，非对照实验�
 
 - D3 客观度量：见 §10.3。指标定义与归档数值只记录；无可复现命令与门禁输出，按 Human 裁定不进发布物。
 
+## 11. 蒸馏样本证据：Mark7766/ai-working-ok（2026-12-08）
+
+> 本节归置 `zj-best-practices-distill` 一轮蒸馏的一手证据。发布物只写规则本身，不携带来源与
+> 证据标注；分级与 Human 复核留在过程区决策记录（按 ADR 0010 临时、closeout 清理），
+> 本节只提供可复核的一手锚点，不参与裁决（见 §7.4）。
+
+- 仓库：https://github.com/Mark7766/ai-working-ok
+- 固定版本：`28d42d558f27faa20ac0dbc418f8ae0eaedcf8cb`（2026-07-26T00:44:39+08:00，"chore(memory): Act 阶段 — 记录 TASK-003 首次发版 v1.0.0"）
+- 取证方式：`git clone --depth 1` + `find` 全清单 + 逐文件行级阅读；`rev-parse HEAD` 与 `show -s --format=%H` 双命令复核一致。
+- 判定链路产出：B（选择性蒸馏），Human 确认；只蒸 D1/D2，其余维度只记录。
+
+### 11.1 D1 判断成本治理（强）
+
+- `AGENTS.md:15-34`：Plan 阶段强制读 8 个规范/记忆文件，Act 阶段强制回写 task-history、按需更新 decisions-log 与 project-memory，事实过时的常驻文件同步更新。
+- `.github/agent/work-standards.md:13-29`：任务启动写目标、产出、标准、时间；收尾执行 Act 并在输出中包含「记忆更新」小节。
+- `.codex/skills/ai-working-ok/verification.md:9-26`：通用验收清单（目标达成、质量检查、PDCA Act），另有 7 类场景专属清单。
+- `.github/agent/memory/decisions-log.md:9-38`：ADR 模板含日期、状态、决策者、背景、方案对比、决策、理由、影响。
+
+### 11.2 D2 早期质量约束（强）
+
+- `AGENTS.md:97-103`：模板优先、占位符由安装流程替换、已安装文件首行版本标记、语义版本与 Upgrade 保留项目定制。
+- `.github/workflows/ci.yml:22-70`：shell 语法与可执行位、版本标记存在、根目录无占位符泄漏、临时项目安装后运行 verify.sh。
+- `.github/workflows/memory-check.yml`：核心文件变更但记忆未更新时发 PR 评论提醒。
+
+### 11.3 D3 客观度量（弱）
+
+- `.github/agent/work-standards.md:94-105`：来源 A/B/C/D 分级，核心结论至少 A/B 级，C/D 标注待验证，关键数据给具体数值。
+- `.codex/skills/ai-working-ok/verification.md:78`：数据分析额外验证要求数据来源和处理步骤可复现。
+- 边界：全仓 benchmark / baseline / p95 / 通过率 / 效率提升等量化关键词零命中（跨 md/yml/sh 交叉复核）；仅有 16KB 包体积、30 条记录上限等规模数，无实测结果与门禁输出。
+
+### 11.4 D4 机械约束（弱）
+
+- `.github/workflows/ci.yml:35,56,68` 共三处 `exit 1`：可执行位、版本标记、占位符泄漏；其余步骤为安装完整性验证。
+- `.github/workflows/memory-check.yml` 只创建 PR 评论，明确写明可忽略提醒，不阻断合并。
+- 根 `AGENTS.md` 的 Plan/Act 强制步骤、七场景工作流与验收清单均为文字约定，无 hook / linter / 结构测试强制执行。
+
+### 11.5 D5 上下文纪律（弱，含反例）
+
+- 正向部分：三层记忆按寿命分工（`AGENTS.md:105-116`），`task-history.md:5` 限制最近 30 条、超出归档。
+- 反例：`AGENTS.md:15-23` 要求每次任务读完 8 个文件；根 `AGENTS.md` 139 行、SKILL.md 421 行、workflows 257 行、work-standards 241 行等合计约 2609 行，且无按需加载或晋升门槛。此形态与 A1 原理 5 相悖，明确不蒸馏。
+
+### 11.6 D6 Human-Role 明确（弱）
+
+- `.github/agent/system-prompt.md:101-120` 的「角色切换」是 Agent 侧模式（研究员 / 分析师 / 撰稿人 / 方案设计师），不是 Human 角色划分。
+- `.github/agent/workflows.md:16,58,87` 存在「与用户确认假设 / 目标 / 大纲」关口；`.github/agent/memory/decisions-log.md:16-18` 有决策者字段。
+- 边界：未见 Human 审查 / 否决 / 亲自动手的 PlayBook，也无保持 Human 理解力的机制，故只判弱。
+
+### 11.7 未采纳维度
+
+- D3 来源分级与 SMART：属分析规范，无实测数值支撑，不进模板。
+- D4 CI 形态检查：模板已有更强的 CI 聚合与防假绿条款，低价值重复。
+- D5 强制加载大上下文：与 A1 原理 5 直接冲突，作为反例记录。
+- D6 Agent 角色切换：非 Human Role，不进 PlayBook；Role 集不动。
+
 ## Source map
 
 - 原始检索语料（含全部链接与摘要）随本次 dp-driven run 存于过程区（按 ADR 0010 临时、closeout 时不持久化），
