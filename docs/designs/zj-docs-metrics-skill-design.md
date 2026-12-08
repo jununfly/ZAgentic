@@ -175,8 +175,8 @@ targets：LINK_RE.findall(section) + INLINE_PATH_RE.findall(section)
    按 value 去重 → resolve(root, value, page.parent) → 只保留 target.is_file()
 ```
 
-- **[现状更正]（2026-11 refresh）** 旧声称「本 skill 不定义第二套 mapping 语法」是对**意图**的描述，非现状：本 skill 实际自带一份 `## Source map` 解析（`source_map_targets`，`docs_metrics.py:50`–`:72`），与 architecture 的 `source_paths()`（`validate_architecture_docs.py:264`–`:266`）是**两份平行实现**：inline 正则口径不同——本 skill 的 `INLINE_PATH_RE` 匹配任意反引号内容（`docs_metrics.py:22`）vs architecture 只认带扩展名的路径形态（`validate_architecture_docs.py:17`）；本 skill 用 `HEADING_RE` 重扫标题定位段，architecture 用 `section()` helper；`/` 前缀处理不同（见 §4.2）。因本 skill 零跨 skill import，architecture #67 这类改 base 的 breaking change 有 `LinkBaseTest` 守自家，却无任何测试拉住本 skill 的 freshness 不失准。
-- 同时认 markdown 链接 `[..](..)`（`LINK_RE`）与行内反引号内容（`INLINE_PATH_RE`）两种声明形式（注：与 architecture 的 inline 口径**已分叉**，见上）。
+- **[现状更正]（2026-11 refresh；2026-12-08 T7 对齐更新）** 旧声称「本 skill 不定义第二套 mapping 语法」是对**意图**的描述，非现状：本 skill 实际自带一份 `## Source map` 解析（`source_map_targets`），与 architecture 的 `source_paths()` 是**两份平行实现**、不共享代码。曾有三处口径分叉，已于 2026-12-08 由 T7 收口对齐：① inline 正则——两边 `INLINE_PATH_RE` 同为「含 `/` + 末段非空」的路径形态，描述性 inline code（函数名、authority-id、裸文件名、目录 token）不再当路径；② `/` 前缀——`resolve()` 对绝对值改为就地解析，与 architecture 的 `path_from()` 一致；③ section 定位——`HEADING_RE` 认 h2–h6，与 architecture 的 `section()` helper 对齐。四处分叉回归测试锁在 `tests/test_docs_metrics.py::SourceMapShapeTest` 与 architecture 的 `InlinePathShapeTest`。因本 skill 维持零跨 skill import，两边靠 fixture 对齐而非共享代码防止漂移。
+- 同时认 markdown 链接 `[..](..)`（`LINK_RE`）与行内反引号内容（`INLINE_PATH_RE`）两种声明形式（注：与 architecture 的 inline 口径**已对齐**，见上）。
 - 漂移判定：`newest_source = max(mtime(t) for t in targets)`；`page_time = mtime(page)`；
   当 `newest_source - page_time > max_age` → outlier，detail 报「最新源比页面新 N 天」。
 - **无 `## Source map` 段的页直接跳过**（`:131`–`:132`，`targets` 空 → `continue`）：没声明源就无法断言新鲜度

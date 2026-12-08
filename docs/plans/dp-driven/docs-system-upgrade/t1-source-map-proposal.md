@@ -2,10 +2,10 @@
 
 > 状态：**三项裁决全部执行**：裁决 1（A 类 3 处改页落地）、裁决 2（B 类 8 处归 T7、不改页）、
 > 裁决 3（CI step 已挂 `closure-lint` job 末尾）。
-> ⚠️ **当前 CI 是红灯**：B 类 8 处未清，新 step 实跑 exit 1（74 项 1 fail）——这是有意的缺陷态红，
-> 解锁条件是 T7 收口 `INLINE_PATH_RE`；在那之前 PR 会被 required check BLOCKED。
+> ✅ **红灯已解（2026-12-08 T7）**：`ticket:8` 收口 architecture 与 metrics 两侧 `INLINE_PATH_RE`，
+> B 类 8 处误报清零；新 step 实跑 76 项 exit 0（原 74 + 新增 2 项形态回归），缺陷态红→修复后绿双向验证成立。
 > 关联 carrier：T1 的 `ticket:3`（修复提案，已完成）+ `ticket:4`（CI 方案，已完成）；
-> 执行票 `ticket:10` 依赖 `ticket:8`（T7 解析收口），故执行阶段在本轮不启动。
+> `ticket:8`（T7 解析收口，已完成）+ F8 finding 已处置；执行票 `ticket:10` 已解除阻塞，可执行。
 > 事实基础：2026-12-08 实跑 `VALIDATOR.source_paths()` 于本仓 `docs/**/*.md`，
 > 改页前 `checked=167, unresolved=11`；改页后 `checked=167, unresolved=8`（B 类原样保留）。
 
@@ -93,7 +93,7 @@ A3 从「目录」改指 `SKILL.md`：validator 的 `target.exists()` 对目录�
 1. ✅ 缺陷态红（已实测）：接入后本地实跑该命令 `Ran 74 tests ... FAILED (failures=1)`，
    **真实 exit code = 1**（注意管道 `| tail` 会吞掉退出码，必须用裸命令取码）；
    失败项正是 `test_this_repository_source_maps_are_actually_resolved`，B 类 8 处全部列出。
-2. ⏳ 修复后绿：待 T7 收口 `INLINE_PATH_RE` 后，该 step 必须 exit 0——这是解锁 CI 的唯一条件。
+2. ✅ 修复后绿（已验证）：T7 收口 `INLINE_PATH_RE` 后，该 step 实跑 76 项 exit 0——解锁条件已满足。
 3. `checked > 0` 断言不能被跳过（测试内已有 `assertGreater`），防止零命中假绿。
 
 **红灯期间的影响**：`closure-lint` 是 required context，红灯期间所有 PR 会被 BLOCKED。
@@ -110,7 +110,7 @@ A3 从「目录」改指 `SKILL.md`：validator 的 `target.exists()` 对目录�
 |---|---|---|
 | A 类改页走 ontology L2 | 属 docs 治理动作，需 Human 显式请求启动（guardrail G7） | ✅ 裁决 1 已给显式授权，3 处已改；ontology 4/4 + dangling 0 ERROR 复核通过 |
 | B 类归 T7 | 若 T7 决定「只做 fixture 对齐、不共享代码」，误报仍在 | ✅ 裁决 2 确认归 T7、不改页；收口方案仍由 T7 决策项定 |
-| CI 接入顺序 | 先接 CI 后修漂移 → required check 红、全仓 PR 阻塞 | ⚠️ 裁决 3 明确先挂，红灯窗口已如实记录；当前无 open PR，解锁靠 T7 |
+| CI 接入顺序 | 先接 CI 后修漂移 → required check 红、全仓 PR 阻塞 | ✅ 裁决 3 先挂、红灯窗口已如实记录；T7 收口后已转绿（76 项 exit 0） |
 | required context 变更 | 备选方案改 protection 易触发 #211 类假绿 | 推荐方案不改 protection |
 
 ## 下一步
@@ -118,5 +118,7 @@ A3 从「目录」改指 `SKILL.md`：validator 的 `target.exists()` 对目录�
 - ✅ **裁决 1（已执行）**：A 类 3 处改页，`unresolved` 11→8。
 - ✅ **裁决 2（已确认）**：B 类 8 处归 T7、不改页；处置方 `ticket:8`。
 - ✅ **裁决 3（已执行）**：CI step 挂 `closure-lint` job 末尾；真实 exit 1 已实测（缺陷态红）。
-- ⏳ **解锁 CI**：T7 收口 `INLINE_PATH_RE`（B 类 8 处）→ 该 step 转绿；T1 执行票 `ticket:10` 同步收口。
-- T1 提案票 `ticket:3`/`ticket:4` 已完成；`ticket:10` 仍被 `ticket:8` 阻塞。
+- ✅ **解锁 CI（T7 已执行）**：architecture 与 metrics 两侧 `INLINE_PATH_RE` 收口为「含 `/` + 末段非空」路径形态，
+  `/` 前缀与 section 深度同步对齐；B 类 8 处清零，该 step 实跑 76 项 exit 0。决策按「fixture 对齐、不共享代码」
+  落地——metrics 保持零跨 skill import，靠形态回归测试锁住两边一致。
+- T1 提案票 `ticket:3`/`ticket:4` 已完成；`ticket:8`（T7）已完成；`ticket:10` 已解除阻塞、待执行。
