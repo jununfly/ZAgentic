@@ -52,6 +52,14 @@ jobs:
         run: python3 -m unittest discover -s scripts -p 'test_validate_plugin.py' -v
       - name: Verify ADR 0006 dated bucket counts are not read as live
         run: python3 -m unittest tests.test_adr_0006_bucket_counts -v
+      - name: Verify architecture source-map targets resolve
+        # #67 control: every Source map entry must resolve from the page's own
+        # directory. Run inside this unfiltered required job so the check can
+        # never be skipped by a path filter (#211/#212). Pure stdlib, no new
+        # deps. Known-red until T7 narrows INLINE_PATH_RE (8 descriptive
+        # inline-code symbols are currently misparsed as paths) — see
+        # docs/plans/dp-driven/docs-system-upgrade/t1-source-map-proposal.md.
+        run: python3 -m unittest discover -s skills/codebase-docs/zj-docs-architecture/tests -p 'test_validator.py' -v
 
   docs-dangling-refs:
     runs-on: ubuntu-latest
