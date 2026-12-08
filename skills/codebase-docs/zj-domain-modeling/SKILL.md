@@ -65,6 +65,17 @@ When a term is resolved, update `ZJ-CONTEXT.md` right there. Don't batch these u
 
 `ZJ-CONTEXT.md` should be totally devoid of implementation details. Do not treat `ZJ-CONTEXT.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
 
+### Audit vocabulary drift (signal, never a gate)
+
+Run `python3 scripts/check_domain_terms.py --root <project-root>` (or `--json`)
+to surface terms defined in the canonical glossary shape — a bold `**Term**:`
+heading followed by an `_Avoid_:` line — outside `ZJ-CONTEXT.md`. A hit means a
+Human should decide whether to register the term or retire the local
+definition. This is an audit signal only: findings never change the exit code
+(always 0 on a completed scan), never emit an ERROR, and are never wired into a
+CI gate. A missing glossary is a usage error (exit 2), not a clean pass. The
+checker reads only markdown under the given root and writes nothing.
+
 ### Offer ADRs sparingly
 
 Only offer to create an ADR when all three are true:
