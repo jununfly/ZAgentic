@@ -241,6 +241,57 @@ users》，martinfowler.com，2026-04-02（工程经验总结，非对照实验�
 - D3 客观度量：见 §9.3，门禁脚本与阈值存在但无基线数值，按 Human 裁定只记录、不蒸馏。
 - 公共镜像的边界：`git ls-files` 无 `.github/`、CODEOWNERS、AGENTS.md / CLAUDE.md（双链复核 0 命中）；证据取产品自身机制与仓内配置，不外推为公共仓的 PR 流程。
 
+## 10. 蒸馏样本证据：xerrors/Yuxi（2026-12-08）
+
+> 本节归置 `zj-best-practices-distill` 一轮蒸馏的一手证据。发布物只写规则本身，不携带来源与
+> 证据标注；分级与 Human 复核留在过程区决策记录（按 ADR 0010 临时、closeout 清理），
+> 本节只提供可复核的一手锚点，不参与裁决（见 §7.4）。
+
+- 仓库：https://github.com/xerrors/Yuxi
+- 固定版本：`eaee97be12026a6f59eb00b6792862b3bcc83b1f`（2026-12-05T21:54:20+08:00，"chore(abridge): 升级默认接入至 0.5.5 (#1239)"）
+- 取证方式：`git clone --depth 1` + `find` 全清单 + 逐文件行级阅读；`rev-parse HEAD` 与 `log -1 --format=%H` 双命令复核一致。
+- 判定链路产出：A（直接蒸馏），Human 确认；D3 判弱并裁定只记录、不入库。
+
+### 10.1 D1 判断成本治理（强）
+
+- `docs/develop-guides/contributing.md:101-113`：独立审阅的触发边界（权限、隔离、凭据、持久数据、迁移、事务、队列恢复、外部副作用、公开兼容、模型可执行操作、削弱合并与测试保障）与五项审阅问题。
+- `docs/develop-guides/decisions/README.md:5-13,31-45`：四态生命周期、Owner、统一字段与「旧能力不存在 / 重新引入条件」。
+- `.github/PULL_REQUEST_TEMPLATE.md:18-23`：验证与风险段要求写明实际检查、重要未验证范围、高风险反例与回滚步骤。
+
+### 10.2 D2 早期质量约束（强）
+
+- `docs/develop-guides/engineering-trust.md:3-45`：把实现视为待证伪候选；主张在语义 Owner 处闭合；证据等级六层；每个 guard 一条能恢复目标缺陷的代表负例。
+- `.github/workflows/ci.yml:69-75`：`required` job 用 `if: always()` 汇总全部 needs 再检查。
+- `docs/develop-guides/testing-guidelines.md:109-123`：按改动面选择提交前检查与扩大验证的条件；`:28,61-75` 给出覆盖取舍与「覆盖率不作为增长目标」。
+
+### 10.3 D3 客观度量（弱）
+
+- `docs/intro/evaluation.md:14-24,60`：定义 `recall@K` / `f1@K` / `answer_correctness` / `overall_score`，并要求同数据集、同配置比较；明确没有通用及格线。
+- `docs/develop-guides/decisions/archived/0.7.3/14-frontend-ux/2026-09-08-performance-and-bundle-optimization.md:33`：构建观测基线 4595→944 KB、1226→653 KB、1992→112 KB、1463→1258 KB。
+- 边界：数值存在但标注为「非固定 oracle」，且没有命令与结果配对、不是 PR 阻塞门禁。按 §3 D3 强证据门槛判弱；Human 裁定只记录、不蒸馏。
+
+### 10.4 D4 机械约束（强）
+
+- `scripts/ci/gate.py:60-95`：只接受必需 job `success`；`skipped` 仅对明确未选择的检查允许；失败、取消、缺失、意外跳过一律拒绝。
+- `scripts/ci/verify_engineering_contracts.py:68-72,780-801`：分层 AGENTS 字符预算 5000 / 2400 / 1000 / 3200，检查单 H1、链接有效与超限；`trust.yml` 同时运行其负向控制 unittest。
+- `backend/pyproject.toml`、`frontend/eslint.config.js`、`.github/workflows/` 14 个 workflow（含 codeql、dependency-audit、system-tests 等）。
+
+### 10.5 D5 上下文纪律（强）
+
+- 分层文件行数：根 `AGENTS.md` 56 行、`backend/AGENTS.md` 41 行、`docs/AGENTS.md` 9 行；根文件 `AGENTS.md:5-11` 规定按任务范围加载，子树规则只补充、不回抄。
+- `docs/AGENTS.md` 末段：工程契约检查限制各层 AGENTS 字符数，超限先移走专题说明；确需调整预算须同步更新决策与检查器。
+- `docs/develop-guides/decisions/README.md:49-51`：决策记忆只保留非平凡 why，不复制推理流水账到多处。
+
+### 10.6 D6 Human-Role 明确（强）
+
+- 根 `AGENTS.md:32-40`：完成报告、HTTP 200、日志关键词、mock 调用次数均不是最终事实；实际执行命令、结果与未执行原因写入 PR，未验证不能写成通过。
+- `docs/develop-guides/contributing.md:143`：Agent 创建 PR 前先展示拟提交标题与完整正文，得到明确确认；确认不跳过测试、敏感信息检查或 CI。
+- 同文件 `:190`：AI 辅助贡献和人工贡献使用相同 Review、测试和 PR 要求，贡献者对最终代码、文档、安全性和验证结果负责。
+
+### 10.7 未采纳维度
+
+- D3 客观度量：见 §10.3。指标定义与归档数值只记录；无可复现命令与门禁输出，按 Human 裁定不进发布物。
+
 ## Source map
 
 - 原始检索语料（含全部链接与摘要）随本次 dp-driven run 存于过程区（按 ADR 0010 临时、closeout 时不持久化），
