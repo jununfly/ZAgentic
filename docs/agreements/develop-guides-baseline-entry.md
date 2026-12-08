@@ -31,5 +31,5 @@ model-elements: [entity.agreement, rule.baseline-entry-repo-init]
 ## Source map
 
 - 权威来源：zj 口述 2026-12-05（scoping C3/C4）。
-- 落地证据：`skills/engineering/zj-repo-init/SKILL.md` §Process；
-  `docs/designs/engineering-best-practice/zj-repo-init-skill-design.md` §2/§3/§5。
+- 落地证据：`../../skills/engineering/zj-repo-init/SKILL.md` §Process；
+  `../designs/engineering-best-practice/zj-repo-init-skill-design.md` §2/§3/§5。

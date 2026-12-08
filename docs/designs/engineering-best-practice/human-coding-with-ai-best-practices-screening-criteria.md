@@ -447,7 +447,7 @@ f 的可靠性靠三个递归循环随时间推进，不靠单次判定保证（
 
 - 共识依据：[human-coding-with-ai-best-practices.md](./human-coding-with-ai-best-practices.md)
 - 证据来源：[human-coding-with-ai-best-practices-evidence.md](../../evidences/human-coding-with-ai-best-practices-evidence.md)
-- 模式参照：`skills/research/zj-open-source-capability-fit/`（仅模式，不复用判定逻辑）
+- 模式参照：`../../../skills/research/zj-open-source-capability-fit/SKILL.md`（仅模式，不复用判定逻辑）
 
 ## Related authority
 
