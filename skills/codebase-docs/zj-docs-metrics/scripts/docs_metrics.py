@@ -55,18 +55,33 @@ def resolve(root: Path, value: str, base: Path) -> Path | None:
     return candidate
 
 
+def section_body(text: str, title: str) -> str:
+    """Level-aware section slice, matching the architecture validator's
+    section(). T7: the old next-heading logic truncated at any h3 under the
+    h2 Source map, dropping targets declared below it. A section ends only at
+    a heading of the same or higher level. No shared code: this skill keeps
+    its zero cross-skill-import boundary.
+    """
+    matches = list(HEADING_RE.finditer(text))
+    for index, match in enumerate(matches):
+        if match.group(2).strip().lower() != title.lower():
+            continue
+        level = len(match.group(1))
+        end = len(text)
+        for later in matches[index + 1:]:
+            if len(later.group(1)) <= level:
+                end = later.start()
+                break
+        return text[match.end():end]
+    return ""
+
+
 def source_map_targets(root: Path, page: Path) -> list[Path]:
     """Paths declared under the page's `## Source map` section, resolved from
     the page's directory (the architecture layer's one base)."""
     text = page.read_text(encoding="utf-8")
-    headings = list(HEADING_RE.finditer(text))
-    section = None
-    for i, match in enumerate(headings):
-        if match.group(2).strip().lower() == "source map":
-            end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
-            section = text[match.end():end]
-            break
-    if section is None:
+    section = section_body(text, "Source map")
+    if not section:
         return []
     targets: list[Path] = []
     seen: set[str] = set()

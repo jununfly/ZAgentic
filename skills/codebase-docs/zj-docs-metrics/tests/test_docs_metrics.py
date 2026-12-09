@@ -153,6 +153,24 @@ class SourceMapShapeTest(TempRepoTest):
             TOOL.source_map_targets(self.root, self.root / "docs" / "prds" / "a.md"),
         )
 
+    def test_h3_subheading_does_not_truncate_source_map(self) -> None:
+        # T7 section-location parity: architecture's section() ends at a
+        # heading of the same or higher level, so an h3 under an h2 Source map
+        # stays inside the section. The old next-heading logic dropped it.
+        write(
+            self.root / "docs" / "prds" / "a.md",
+            "# A\n\n## Source map\n\n- [first](../../src/first.py)\n\n### Notes\n\n- [second](../../src/second.py)\n\n## Next section\n\n- [ignored](../../src/ignored.py)\n",
+        )
+        for name in ("first", "second", "ignored"):
+            write(self.root / "src" / f"{name}.py", "x = 1\n")
+        self.assertEqual(
+            [
+                (self.root / "src" / "first.py").resolve(),
+                (self.root / "src" / "second.py").resolve(),
+            ],
+            TOOL.source_map_targets(self.root, self.root / "docs" / "prds" / "a.md"),
+        )
+
     def test_absolute_form_resolves_like_architecture(self) -> None:
         source = write(self.root / "src" / "s.py", "x = 1\n")
         # An absolute value inside the repo root must resolve in place, not be
