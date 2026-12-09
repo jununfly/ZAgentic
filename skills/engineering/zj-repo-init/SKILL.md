@@ -79,7 +79,9 @@ in place. It must point to:
 
 ### Develop guides
 
-[one line: what it is + that it is maintained continuously]. See `docs/agreements/develop-guides.md`.
+Read `docs/agreements/develop-guides.md` at three triggers: before writing code
+(roles and conventions), at task closeout (handoff and acceptance), and when
+creating or editing a skill.
 ```
 
 Omit the `### Develop guides` block when the Human declined the baseline.
