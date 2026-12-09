@@ -600,6 +600,12 @@
       ]
     },
     {
+      "path": "docs/zj-adr/0015-debrief-neat-freak-merge.md",
+      "elements": [
+        "entity.adr"
+      ]
+    },
+    {
       "path": "docs/agreements/agent-workflow/issue-tracker.md",
       "elements": [
         "entity.agreement"

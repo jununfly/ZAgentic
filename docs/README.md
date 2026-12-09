@@ -87,6 +87,7 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 - [0012](zj-adr/0012-scene-anchored-cross-project-alignment.md) — 跨项目对齐单位为何从节点语义等价改为固定场景集（场景锚定）？
 - [0013](zj-adr/0013-two-references-not-one-baseline.md) — 治理基线为何取「canonical preset + HEAD 快照」两个参照系而非单一 baseline（issue #264）？
 - [0014](zj-adr/0014-open-item-carry-fork-on-closeout.md) — open finding/ticket 为何用 fork-on-closeout 跨 run 接续而非跨 run 台账文档（issue #352）？
+- [0015](zj-adr/0015-debrief-neat-freak-merge.md) — debrief 为何并入 neat-freak、C1 正交裁决为何被推翻（accepted）？
 
 ### Agreement（方法论 SSOT，authority: primary）
 - [agreements/develop-guides-baseline-entry.md](agreements/develop-guides-baseline-entry.md) — Baseline 预置唯一入口：zj-repo-init（不得另起独立预置脚本）; authority-id: `agreement.develop-guides-baseline-entry`
@@ -106,7 +107,7 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 ## 过程材料（ProcessMaterial）
 | 问题 | 位置 | 生命周期 |
 | --- | --- | --- |
-| 已完成会话揭示了什么？ | `docs/zj-retros/`（由 `zj-debrief` 惰性创建） | 待持久抽取、权威审计、显式确认删除 |
+| 已完成会话揭示了什么？ | `docs/debriefs/`（由 `zj-debrief` 惰性创建） | 待持久抽取、权威审计、显式确认删除 |
 | 哪些跨仓工单已就绪？ | `.scratch/knowledge-compounding-slice1/`（已退役，见 `6c5781b`） | 该 roadmap 关闭前为本地执行源 |
 | 活跃执行计划的生命周期？ | 按 ADR 0010，`docs/plans/` 下页面为临时过程材料，持久文档不引用；由治理 pass 逐项审阅 | 关联 issue 全部关闭并完成抽取后才进入退役 |
 

@@ -6,6 +6,10 @@
 > 2026-12-09 裁决撤销**，carrier 保留历史遗留未动，详见「已撤销项」段；**T11 已于
 > 2026-12-09 执行完成**（tk9 + f13/f14/f15 处置，见 T11 判定材料段）。
 > T4/T5/T9/T10 带 Human 决策闸门，仍未入 carrier；T8 收尾依赖上述任务完成后才建。
+> **2026-12-09 裁决已收敛**（详见「Human 裁决结果」段）：T4/T5 纳入（本轮立 task + 闸门，
+> 设计后续定）；T9 = debrief+neat-freak 合并（翻案 ADR 草稿 0015 待签）；T10 三项全做；
+> 候选 4 仍改 `debriefs/`；signal 码同改 `DEBRIEF_NOT_EXTRACTED`（归入候选 4 切片）；
+> 执行顺序 = 候选 4 → T9（用顺序化解「T9 合并令候选 4 失去对象」的冲突）。
 > T1 本轮只出只读提案：`t1-source-map-proposal.md`（11 处分两类：3 改页 / 8 归 T7）。
 > 下方候选表保留原始草案供追溯，carrier 现状以 `dp_driven.sqlite` 为准。
 > 改法：直接在这份 md 上增删改、调序号、改依赖；然后告诉我"按 draft 重建"。
@@ -128,7 +132,7 @@
 | `zj-domain-modeling` | 28 | 54 | skill 目录名 + 装机三副本 + 桶 README + 顶层 README + guide 路由 + ADR 0002/0004 正文 |
 | `ZJ-CONTEXT.md` | 79 | 185 | 根级文件名；`ZJ-CONTEXT-MAP.md` 另有 14/18；写进 AGENTS.md、capability spec、本体 model.json 的规则 statement、6+ skill 的 SKILL.md/references/scripts |
 | `docs/zj-adr/` | 37 | 84 | `zj-adr/` 泛引用 46/160；本体 schema/ONTOLOGY/model.json 14 条 ADR path；check-adrs.py；doc-map 14 条索引；历史 ADR 正文引用 |
-| `docs/zj-retros/` → `docs/debriefs/`（候选 4，zj 2026-12-08 追加） | 19 tracked（另 9 tmp 产物为可再生，不改） | — | **不止目录名**：doc-kind 封闭词表 `retro`→`debrief` 两处（`skill-conventions.json`、`canonical-preset.json`）；本体 ONTOLOGY.md §96 与 capability spec §115 的 17 值词表；3 处机器常量（metrics 的 `PROCESS` 元组、domain-modeling 的 `PROCESS_PREFIXES`、closure 检查脚本的抑制清单）；doc-map/README/architecture 索引；ADR 0013 历史正文（加注不替换） |
+| `docs/zj-retros/` → `docs/debriefs/`（候选 4，zj 2026-12-08 追加） | 实测 0 tracked（目录惰性创建，从未在仓库落地）；仅 ontology fixture 1 份随改名迁移 | — | **不止目录名**：doc-kind 封闭词表 `retro`→`debrief` 两处（`skill-conventions.json`、`canonical-preset.json`）；本体 ONTOLOGY.md §96 与 capability spec §115 的 17 值词表；3 处机器常量（metrics 的 `PROCESS` 元组、domain-modeling 的 `PROCESS_PREFIXES`、closure 检查脚本的抑制清单）；doc-map/README/architecture 索引；ADR 0013 历史正文（加注不替换） |
 | 机器硬编码文件 | — | 18 | ontology.extract/schema/model、check-adrs、check-private-naming、2 个 validator、根 tests 4 份、skill 运行时 12 份 |
 
 **治理约束（不是单纯文本替换）**：
@@ -191,17 +195,26 @@
 - **T8 ← 所有纳入的 task**：收尾必须等实质工作完成。
 - T2 / T3 相互独立，可并行；T4 / T5 各有一个 Human 决策闸门。（T6 已撤销，见「已撤销项」）
 
-## 待 Human 决策（请逐项勾选）
+## Human 裁决结果（2026-12-09 zj 拍板，原「待 Human 决策」段已收敛）
 
-1. **T4 / T5 是否纳入本轮？** 两项都是"新建"，诊断报告明确标注需先决策。若纳入，需指定决策人/时点；若不纳入，本轮只做 A + D + 收尾。
-2. **T1 的 11 处修复走"只读提案 → 你确认 → 执行"还是本轮只出提案？** 能力 spec 要求迁移两阶段，默认只出提案。
-3. **（已撤销，2026-12-09）T6 删除后是否保留别名触发？** T6 整体撤销，本项随之关闭——无删除、无 alias、无三副本重装。依据见「已撤销项」段。（保留编号以维持后续项与 T10 判定材料的交叉引用稳定）
-4. **T7 的解析收口是否接受"metrics 调用 architecture 实现"（引入跨 skill import）？** 现状 metrics 是组内唯一零跨 skill import 的技能；若不接受，退化为 fixture 对齐 + 文档声明，不共享代码。
-5. **T9 裁决**（新增）：维持现状 / debrief+neat-freak 合并 / 两者并入 ontology？后两项需推翻 capability spec C1 与正交裁决并写 ADR。
-6. **T10 裁决**（新增，候选 4 待 zj 2026-12-08 追加）：三项重命名是否一起做？建议分 3 个独立 commit、ADR 旧路径只加注、skill 改名走 git mv + 重装副本。**候选 4**：`docs/zj-retros/`→`docs/debriefs/`（推荐名；与 doc-kind `retro`→`debrief` 同批，`RETRO_NOT_EXTRACTED` signal 码是否同改需一并裁决）。四项各自独立 commit；若只做其中几项，请指明。
-7. **T11 确认**（新增）：已按你的指令加入。执行时若 T10 也做，AGENTS.md 改动合并为一个 commit。
-8. **增减任务**：直接改上表，或告诉我加/删哪几个。
-9. **T10 候选 4 的绑定子项：signal 码是否随改名**？（zj 2026-12-08 要求单独挂出，避免跟丢）若候选 4 通过，`RETRO_NOT_EXTRACTED` 是否同改为 `DEBRIEF_NOT_EXTRACTED`？这是 breaking change：消费面含 `SIGNAL_CODES` 白名单、gate 规则的 never-gate 登记、两处 signal 集合 pin 测试、escalation 拒绝名单。不改则 signal 名与 doc-kind 词表永久错位；改则须同步全部消费者。**与候选 4 同批裁决、同 commit 落地，不得漏项**。
+> 下表逐项记录裁决。1/4/5/6/9 项为本次新裁；2/3/7/8 项沿用既有结论，保留编号维持交叉引用稳定。
+> 裁决已固化，但**未执行实现、未重建 carrier**——T9 翻案须先签 ADR 0015。
+
+| # | 项 | 裁决 | 约束 / 后续 |
+|---|---|---|---|
+| 1 | T4 / T5 纳入 | **两项都纳入**，形态 = 本轮立 task + 闸门，设计后续定 | 决策人 = zj，闸门时点 = 各任务开工前；本轮只物化 task 与闸门，不预设设计结论 |
+| 2 | T1 11 处修复 | 沿用：只读提案 → 确认 → 执行 | 已执行完毕（`t1-source-map-proposal.md`），无变化 |
+| 3 | T6 别名触发 | 已撤销关闭 | 见「已撤销项」段 |
+| 4 | T7 metrics import | 沿用裁决 a（fixture 对齐、不共享代码） | 已完成（tk8），metrics 保持零跨 skill import |
+| 5 | T9 合并裁决 | **debrief + neat-freak 合并** | 推翻 capability spec C1 + §Process-material Lifecycle 正交裁决；须先签 ADR 0015 才能动实现 |
+| 6 | T10 三项重命名 | **三项全做** | 分 3 个独立 commit；ADR 旧路径只加注；skill 改名走 git mv + 重装副本 |
+| 7 | T11 确认 | 沿用：已纳入且已完成 | tk9 完成，无变化 |
+| 8 | 增减任务 | 无新增/删除 | 候选表维持现状 |
+| 9 | signal 码随改名 | **同改为 `DEBRIEF_NOT_EXTRACTED`**，归入候选 4 切片 | breaking change：同步 `SIGNAL_CODES` 白名单、gate never-gate 登记、两处 pin 测试、escalation 拒绝名单；与候选 4 同 commit |
+
+**执行顺序裁决**：候选 4 → T9。理由：候选 4 立名依据（与 `zj-debrief` 一一对应）只有在 debrief 仍存在时成立，故必须先改 `debriefs/` 与 doc-kind 词表，再做 T9 合并。这解除了原前置条件「T9 合并令候选 4 失去对象」的冲突——但该顺序使 T9 合并后 `debriefs/` 与 skill 名不再一一对应，作为已知代价写入 ADR 0015，不重开候选 4。
+
+**T9 合并的连带影响（不得遗漏）**：① G3 guardrail（debrief ⊥ neat-freak）退役；② T3 已落地的 `extracted-to` 回执机制迁入 neat-freak；③ 同步 14+10 份反向引用、三副本、验收 fixture；④ capability spec C1（第 58 行）与 §Process-material Lifecycle（第 226 行）原文修订。
 
 ## 删除/重命名提示
 
