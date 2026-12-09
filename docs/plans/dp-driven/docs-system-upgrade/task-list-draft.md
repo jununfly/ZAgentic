@@ -7,9 +7,9 @@
 > 2026-12-09 执行完成**（tk9 + f13/f14/f15 处置，见 T11 判定材料段）。
 > T4/T5/T9/T10 带 Human 决策闸门，仍未入 carrier；T8 收尾依赖上述任务完成后才建。
 > **2026-12-09 裁决已收敛**（详见「Human 裁决结果」段）：T4/T5 纳入（本轮立 task + 闸门，
-> 设计后续定）；T9 = debrief+neat-freak 合并（翻案 ADR 草稿 0015 待签）；T10 三项全做；
-> 候选 4 仍改 `debriefs/`；signal 码同改 `DEBRIEF_NOT_EXTRACTED`（归入候选 4 切片）；
-> 执行顺序 = 候选 4 → T9（用顺序化解「T9 合并令候选 4 失去对象」的冲突）。
+> 设计后续定）；**T9 方向已重估：删除 neat-freak（ADR 0016 草稿待签），ADR 0015 合并方案
+> 整体作废**；T10 三项全做；候选 4 仍改 `debriefs/`、signal 码同改 `DEBRIEF_NOT_EXTRACTED`
+> （归入候选 4 切片，**已执行落地**）。T12 登记 debrief 重设（独立于 T9）。
 > T1 本轮只出只读提案：`t1-source-map-proposal.md`（11 处分两类：3 改页 / 8 归 T7）。
 > 下方候选表保留原始草案供追溯，carrier 现状以 `dp_driven.sqlite` 为准。
 > 改法：直接在这份 md 上增删改、调序号、改依赖；然后告诉我"按 draft 重建"。
@@ -34,6 +34,7 @@
 | T9 | debrief / neat-freak / ontology 合并可行性裁决 | D（待裁决） | 决策记录：三者维持现状 / debrief+neat-freak 合并 / 两者并入 ontology；含边界与迁移成本 | — | ADR 或明确的"维持现状"结论；Human 签字 |
 | T10 | 三项重命名 + 候选 4：skill / 词汇表 / ADR 目录 / debrief 产物目录 | 重构（待裁决） | `zj-domain-modeling`→`zj-docs-domain-modeling`；`ZJ-CONTEXT.md`→`CONTEXT.md`；`docs/zj-adr/`→`docs/adr/`（含别名期与全链路同步）；候选 4 `docs/zj-retros/`→`docs/debriefs/` + doc-kind `retro`→`debrief`（self-explained，详见 T10 判定材料） | T9 之后（避免与合并裁决交叉） | 新名全链路一致；ontology/check-adrs/doc-map/CI 全绿；别名期结束后旧名零引用 |
 | T11 | develop-guides 指针可达性修复 | A（可达性缺陷） | ① AGENTS.md 与 CLAUDE.md 双入口都挂 `## Agent skills` 指针；② 指针加触发分支（写代码前/收尾时/改 skill 时），不只写 "See X"；③ 不重复正文，遵守 one-owner-per-rule | —（可与 T10 的 AGENTS.md 改动合并执行） | 注入 AGENTS.md 的 harness 能看到指针；指针 wording 列出触发分支；正文仍唯一在 docs/agreements/develop-guides.md |
+| T12 | debrief 重新设计：从事后复盘到贯穿式 PDCA 复利协议 | B（设计假设错误，非修补） | 重新设计 debrief 的记录时机与协议：P 阶段带 Evaluate（定义预期/成功标准）、D 阶段做差分记录（相比预期产生差距即记）、C 阶段 Evaluate、A 阶段 Evolve；核心是"叮嘱 AI 在 P/D 做足记录且只记录有价值的部分" | 独立于 T9（无论合并与否都要重设）；与 T3 extracted-to 链路衔接 | 高频复利场景跑通：一次任务结束后 C/A 阶段有足够素材；记录不全时 C/A 能显式报素材不足而非编造 |
 
 ## 候选 finding（layer-2 observation，可多归属）
 
@@ -92,6 +93,14 @@
 不标"已完成"（撤销 ≠ 完成）；closeout 时按 open-item carry（#352）移交 successor。
 
 ## T9 判定材料（合并可行性，供裁决，不预设结论）
+
+> **2026-12-09 方向重估结论（已拍板，待签 ADR 0016）**：下方三选项的推演保留作史据，
+> 但裁决跳出三选项——**删除 neat-freak**。触发证据：先前用「memory log 7 天命中」论证它有
+> 真实消费者是错的（逐条核对 7 处 = 1 登记编排 + 1 技能维护 + 5 提名字，0 次六面审计）；
+> 同期 zj 显式触发 ontology 做整理/治理 3 次（09-29 / 10-22 / 11-10），同类意图全落 ontology。
+> 定性：neat-freak 是「能力设计完整、真实消费者为零」的技能，删除而非合并或维持。
+> 三面（运行态/记忆/工作区）不迁移——零消费者能力搬进 ontology 只会扩边界。
+> debrief 独立保留并进 T12 重设。详见 ADR 0016。
 
 **实质差异（来自 SKILL.md 原文）**：
 
@@ -189,6 +198,46 @@
 
 **重跑 zj-repo-init 落地（2026-12-09，zj 显式发起）**：zj 重启 WorkBuddy 后以 `/zj-repo-init` 对本仓重跑。三个决策逐项确认——Q1 issue tracker = GitHub 沿用、Q2 triage labels = 五个 canonical 沿用、Q3 develop-guides baseline = 接受（选 a：保留 ontology frontmatter）。**写入形态收窄为 2 行**：skill 字面"from the bundled templates"整文件覆盖会把实例里 Human 已填的 tracker 槽位 / labels / doc-map / 本仓不可从代码推断的事实抹回占位符（违背 skill Step 2 "fill slots from tracker decision, do not invent facts"），故只同步 §1.3 两行，其余全保留。落地后复核：实例 §1.3 与模板字节一致、§1.3 diff 零差异、已填事实仍在；两个入口文件（`AGENTS.md` 与 `CLAUDE.md`）的强措辞因模板 `:82` 已改而未被覆盖。门禁全绿：closure 0/0、ontology validate 无阻断 + 4/4、dangling 0 link/68 WARN、diff-check 干净。`docs/agreements/agent-workflow/` 三份为既有配置，按 skill §4 保留不删（historical residue 由 Human 自行 review）。
 
+## T12 判定材料（debrief 重新设计，2026-12-09 zj 提出，待完整讨论）
+
+> 本 task 由 zj 在 T9 重开讨论中提出。**不预设设计结论**——本节只钉根因、模型与待解张力，
+> 具体协议形态留给专门的讨论切片。本轮对 debrief 的改动（signal 码改名、过程目录改名、
+> extracted-to 回执）属顺手还债，不是重设；两者边界在此划清。
+
+**根因：事后性假设错误，不是实现不好。** 现行 `zj-debrief` 在任务结束后才开始收集素材，
+依赖两件脆弱物：① 最近一次 `/zj-grilling` 输出当 plan baseline（SKILL.md 明写无输出则
+"skip this step entirely"，多数任务因此没有 drift）；② 事后回忆还原实际路径。信息在
+P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也拿不到足够价值。这是设计假设
+的错，不是字段/触发词/模板层面的修补能解决。
+
+**zj 提出的高频复利模型（agent-native PDCA 变体）**：
+
+- **P = Plan(Evaluate)**：计划阶段就带评估——定义预期与成功标准，不只是列动作。
+- **D = 相比预期，可能产生差距即记录**：执行阶段做差分记录，不是流水账。
+- **C = Evaluate**：用 P 定义的锚点 + D 留下的差分做检查。
+- **A = Evolve**：把检查结论演进为可复用规则 / 长期权威。
+
+关键叮嘱（zj 原意）：必须从 P 阶段就叮嘱 AI 做好记录，P/D 过程中"做足记录且只记录
+有价值的部分"，否则 C/A 拿不到足够价值。这是把记录协议前置到任务生命周期，而非
+事后补一个复盘技能。
+
+**待解张力（不预设解法，留给讨论切片）**：
+
+1. **"只记录有价值的部分"的判断时机**：AI 在 D 阶段对"价值"的判断必然不完整——
+   当时无关的可能是事后关键；全量记录则淹没信号。候选方向之一是把价值判断推迟到
+   C 阶段（D 围绕 P 的评估锚点做结构化捕获，不当场定罪价值），但需在讨论中验证。
+2. **记录载体与触发**：记录写在哪（grilling 产出物 / 独立 process material / carrier）、
+   由谁触发（用户显式 / skill description 意图触发 / harness 注入），与 T3 的
+   `extracted-to` 链路如何衔接。
+3. **与 T9 的边界**：T9 讨论 debrief/neat-freak/ontology 的合并与否；T12 独立于 T9——
+   无论合并结论如何，"事后性"这个假设错误都存在。合并形态改变的是 debrief 的落位，
+   不改变它需要在 P/D 阶段记录这一事实。
+4. **复利的可验证性**：如何机械验证"高频复利场景跑通"而非又一次假绿——候选判据是
+   C/A 阶段素材不足时要显式报缺，不得编造（与本项目 anti-fake-green 纪律一致）。
+
+**下一步**：zj 显式发起 T12 的完整讨论切片后，走 grilling 收敛设计决策，再决定是否
+物化进 carrier 与是否写 ADR。本轮仅登记，不展开。
+
 ## 依赖说明（blocks 边语义：A 被阻塞直到 B 完成）
 
 - **T7 → T1**：先统一 source-map 解析实现，再用它验证并修 11 处漂移；否则修完可能因解析器变更返工。
@@ -206,7 +255,7 @@
 | 2 | T1 11 处修复 | 沿用：只读提案 → 确认 → 执行 | 已执行完毕（`t1-source-map-proposal.md`），无变化 |
 | 3 | T6 别名触发 | 已撤销关闭 | 见「已撤销项」段 |
 | 4 | T7 metrics import | 沿用裁决 a（fixture 对齐、不共享代码） | 已完成（tk8），metrics 保持零跨 skill import |
-| 5 | T9 合并裁决 | **debrief + neat-freak 合并** | 推翻 capability spec C1 + §Process-material Lifecycle 正交裁决；须先签 ADR 0015 才能动实现 |
+| 5 | T9 方向裁决 | **删除 neat-freak，保留 debrief + ontology**（2026-12-09 重估） | 推翻 ADR 0015 的合并方案（已加 superseded-by 注）；ADR 0016 草稿待签；签字后才执行删除 |
 | 6 | T10 三项重命名 | **三项全做** | 分 3 个独立 commit；ADR 旧路径只加注；skill 改名走 git mv + 重装副本 |
 | 7 | T11 确认 | 沿用：已纳入且已完成 | tk9 完成，无变化 |
 | 8 | 增减任务 | 无新增/删除 | 候选表维持现状 |

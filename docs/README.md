@@ -87,7 +87,8 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 - [0012](zj-adr/0012-scene-anchored-cross-project-alignment.md) — 跨项目对齐单位为何从节点语义等价改为固定场景集（场景锚定）？
 - [0013](zj-adr/0013-two-references-not-one-baseline.md) — 治理基线为何取「canonical preset + HEAD 快照」两个参照系而非单一 baseline（issue #264）？
 - [0014](zj-adr/0014-open-item-carry-fork-on-closeout.md) — open finding/ticket 为何用 fork-on-closeout 跨 run 接续而非跨 run 台账文档（issue #352）？
-- [0015](zj-adr/0015-debrief-neat-freak-merge.md) — debrief 为何并入 neat-freak、C1 正交裁决为何被推翻（accepted）？
+- [0015](zj-adr/0015-debrief-neat-freak-merge.md) — debrief 为何并入 neat-freak、C1 正交裁决为何被推翻（accepted，已被 0016 supersede）？
+- [0016](zj-adr/0016-retire-neat-freak.md) — 为何删除 neat-freak、整理意图为何由 ontology 单一承接（accepted，supersede 0015）？
 
 ### Agreement（方法论 SSOT，authority: primary）
 - [agreements/develop-guides-baseline-entry.md](agreements/develop-guides-baseline-entry.md) — Baseline 预置唯一入口：zj-repo-init（不得另起独立预置脚本）; authority-id: `agreement.develop-guides-baseline-entry`

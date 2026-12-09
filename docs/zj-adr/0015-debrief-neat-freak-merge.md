@@ -2,11 +2,14 @@
 doc-kind: adr
 authority: historical
 status: accepted
+superseded-by: 0016
 model-elements: [entity.adr]
 ---
-> 状态：**accepted（zj 已于 2026-12-09 签字）**。本页记录 2026-12-09 由 docs-system-upgrade
-> 决策闸门触发的 capability spec 翻案。过程材料（候选表裁决记录、T9 判定材料）在 dp-driven
-> 过程区的 draft 页（按 ADR 0010 过程区纪律，close-out 后清理）；本页是长期权威。
+> 状态：**accepted，但已被 ADR 0016 整体 supersede（2026-12-09）**。本页 Decision 全部作废：
+> zj 在 T9 方向重估中裁定删除 `zj-neat-freak`，故「debrief 并入 neat-freak」失去落点。
+> 本页保留为历史权威（不删页、不改写正文），现行方向见 ADR 0016。过程材料（候选表裁决
+> 记录、T9 判定材料）在 dp-driven 过程区的 draft 页（按 ADR 0010 过程区纪律，
+> close-out 后清理）。
 
 # 把 zj-debrief 并入 zj-neat-freak，推翻 C1 的正交裁决
 

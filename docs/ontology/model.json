@@ -606,6 +606,12 @@
       ]
     },
     {
+      "path": "docs/zj-adr/0016-retire-neat-freak.md",
+      "elements": [
+        "entity.adr"
+      ]
+    },
+    {
       "path": "docs/agreements/agent-workflow/issue-tracker.md",
       "elements": [
         "entity.agreement"
