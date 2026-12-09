@@ -48,6 +48,14 @@ Append one H2 section (with a timestamp, for example `## 14:30`) to
 is active process context. When its durable value has been extracted and audited,
 `/zj-docs-ontology` separately proposes its deletion for Human confirmation.
 
+Each entry carries one `extracted-to:` line — the receipt linking process
+material to its durable extraction. Write `extracted-to: pending` when the
+entry is created; a later Human-invoked `/zj-docs-ontology` pass replaces it
+with the target page's path, or with `extracted-to: none` when the entry is
+adjudicated to have no durable value. A missing or still-`pending` receipt is
+surfaced as the `RETRO_NOT_EXTRACTED` audit signal by the ontology L1 check;
+it is never a gate and never a reason to delete process material.
+
 ## Retro section template
 
 ```markdown
@@ -72,6 +80,8 @@ is active process context. When its durable value has been extracted and audited
 ### Actions
 
 - ⚠️ <one specific thing to do differently next time>
+
+extracted-to: pending
 ```
 
 ## Trigger

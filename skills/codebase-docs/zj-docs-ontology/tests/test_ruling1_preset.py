@@ -317,6 +317,7 @@ class ExitCodeAllowlistTest(Ruling1Case):
                 "FACT_NO_SINGLE_HOME", "PARALLEL_ONTOLOGY_SUSPECTED",
                 "UNMAPPED_PAGE",
                 "UNGOVERNED_CORPUS",
+                "RETRO_NOT_EXTRACTED",
                 "ORPHAN_PAGE",
                 "SLOP_HISTORY_LEAK",
                 "SLOP_STATUS_ANNOTATION",

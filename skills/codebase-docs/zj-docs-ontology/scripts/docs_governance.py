@@ -1385,6 +1385,79 @@ def scan_ungoverned_corpus(
     return diagnostics
 
 
+# F4 (docs-system-upgrade T3): debrief writes retro entries as process
+# material; only a Human-invoked ontology pass extracts them. A machine-readable
+# ``extracted-to:`` receipt on each H2 entry makes the chain checkable. Values:
+# a target/path = extracted; ``none`` = adjudicated no durable value; anything
+# else (``pending`` / empty / missing) is unresolved. NEVER a gate — process
+# material is not blocked by an audit signal (same discipline as doc-slop).
+RETRO_NOT_EXTRACTED = "RETRO_NOT_EXTRACTED"
+RETRO_H2_RE = re.compile(r"^##\s+(?P<entry>.+)$")
+RETRO_RECEIPT_RE = re.compile(
+    r"^\s*(?:\*\*)?extracted-to(?:\*\*)?\s*:\s*(?P<value>.*?)\s*$", re.I
+)
+RETRO_UNRESOLVED = frozenset({"", "pending", "tbd", "待抽取"})
+
+
+def scan_retro_receipts(
+    root: Path, process_names: list[str], reads: list[str]
+) -> list[dict[str, str]]:
+    """One signal per retro H2 entry lacking a durable-extraction receipt.
+
+    Scope: only ``docs/zj-retros/`` (the debrief output surface), discovered via
+    the preset's process categories — ordinary process material stays silent,
+    and a missing directory is an allowed state, not a defect. Entry boundaries
+    are H2 headings; the receipt line may carry a bold label. ``none`` is a
+    terminal adjudication, not an omission. Signal-only, never an ERROR and
+    never escalatable — the remedy is to run a governance pass (or record the
+    no-durable-value adjudication), never to delete process material on a
+    signal.
+    """
+    diagnostics: list[dict[str, str]] = []
+    docs = root / "docs"
+    for name in process_names:
+        directory = docs / name
+        if name != "zj-retros" or not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*.md")):
+            page = relative(root, path)
+            if page not in reads:
+                reads.append(page)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            boundaries: list[tuple[int, str]] = []
+            for lineno, line in enumerate(lines, 1):
+                match = RETRO_H2_RE.match(line)
+                if match:
+                    boundaries.append((lineno, match.group("entry").strip()))
+            for idx, (lineno, entry) in enumerate(boundaries):
+                end = boundaries[idx + 1][0] - 1 if idx + 1 < len(boundaries) else len(lines)
+                value: str | None = None
+                for body in lines[lineno:end]:
+                    receipt = RETRO_RECEIPT_RE.match(body)
+                    if receipt:
+                        value = receipt.group("value").strip().strip("`").strip()
+                        break
+                # Any non-empty value other than an explicit pending marker is
+                # a terminal disposition: a target path, or "none" / "n/a" as
+                # the no-durable-value adjudication.
+                if value is not None and value.casefold() not in RETRO_UNRESOLVED:
+                    continue
+                diagnostics.append({
+                    "code": RETRO_NOT_EXTRACTED,
+                    "path": page,
+                    "entry": entry,
+                    "line": str(lineno),
+                    "signal": True,
+                    "message": (
+                        f"retro entry '{entry}' has no extracted-to receipt: "
+                        "run a governance pass to extract it to a durable page, "
+                        "or record 'extracted-to: none' if it has no durable value "
+                        "— never delete process material on this signal"
+                    ),
+                })
+    return diagnostics
+
+
 def inventory(root: Path, long_lived_names: list[str], process_names: list[str]) -> dict[str, object]:
     """Inventory the docs tree against preset-derived category names.
 
@@ -1640,6 +1713,10 @@ def report(
         proposal["diagnostics"].extend(  # type: ignore[index]
             scan_ungoverned_corpus(root, links, process_names)
         )
+        # F4 (T3): retro extraction receipt — signal-only, never a gate.
+        proposal["diagnostics"].extend(  # type: ignore[index]
+            scan_retro_receipts(root, process_names, reads)
+        )
         # Issue #275 Fix 5: one-home-per-fact mechanical signal — signal-only
         # (L7), never an ERROR, never a gate by itself.
         scan_block, scan_diagnostics = duplicate_fact_scan(
@@ -1729,6 +1806,7 @@ SIGNAL_CODES = frozenset({
     "PARALLEL_ONTOLOGY_SUSPECTED",
     "UNMAPPED_PAGE",
     "UNGOVERNED_CORPUS",
+    "RETRO_NOT_EXTRACTED",
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
     "SLOP_STATUS_ANNOTATION",
