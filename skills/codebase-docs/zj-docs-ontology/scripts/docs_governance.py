@@ -1391,7 +1391,7 @@ def scan_ungoverned_corpus(
 # a target/path = extracted; ``none`` = adjudicated no durable value; anything
 # else (``pending`` / empty / missing) is unresolved. NEVER a gate — process
 # material is not blocked by an audit signal (same discipline as doc-slop).
-RETRO_NOT_EXTRACTED = "RETRO_NOT_EXTRACTED"
+DEBRIEF_NOT_EXTRACTED = "DEBRIEF_NOT_EXTRACTED"
 RETRO_H2_RE = re.compile(r"^##\s+(?P<entry>.+)$")
 RETRO_RECEIPT_RE = re.compile(
     r"^\s*(?:\*\*)?extracted-to(?:\*\*)?\s*:\s*(?P<value>.*?)\s*$", re.I
@@ -1404,7 +1404,7 @@ def scan_retro_receipts(
 ) -> list[dict[str, str]]:
     """One signal per retro H2 entry lacking a durable-extraction receipt.
 
-    Scope: only ``docs/zj-retros/`` (the debrief output surface), discovered via
+    Scope: only ``docs/debriefs/`` (the debrief output surface), discovered via
     the preset's process categories — ordinary process material stays silent,
     and a missing directory is an allowed state, not a defect. Entry boundaries
     are H2 headings; the receipt line may carry a bold label. ``none`` is a
@@ -1417,7 +1417,7 @@ def scan_retro_receipts(
     docs = root / "docs"
     for name in process_names:
         directory = docs / name
-        if name != "zj-retros" or not directory.is_dir():
+        if name != "debriefs" or not directory.is_dir():
             continue
         for path in sorted(directory.rglob("*.md")):
             page = relative(root, path)
@@ -1443,7 +1443,7 @@ def scan_retro_receipts(
                 if value is not None and value.casefold() not in RETRO_UNRESOLVED:
                     continue
                 diagnostics.append({
-                    "code": RETRO_NOT_EXTRACTED,
+                    "code": DEBRIEF_NOT_EXTRACTED,
                     "path": page,
                     "entry": entry,
                     "line": str(lineno),
@@ -1806,7 +1806,7 @@ SIGNAL_CODES = frozenset({
     "PARALLEL_ONTOLOGY_SUSPECTED",
     "UNMAPPED_PAGE",
     "UNGOVERNED_CORPUS",
-    "RETRO_NOT_EXTRACTED",
+    "DEBRIEF_NOT_EXTRACTED",
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
     "SLOP_STATUS_ANNOTATION",

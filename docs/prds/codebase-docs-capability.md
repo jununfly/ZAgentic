@@ -89,7 +89,7 @@ The skill never creates a second map merely because a compatible map uses a diff
 | `docs/references/` | Long-lived / external reference | What enduring external reference, runbook or integration knowledge is relevant? |
 | `docs/zj-adr/` | Long-lived decision history | What accepted hard-to-reverse decision explains an intentional boundary or trade-off? |
 | `docs/plans/` | Process | What is the current plan, DP-driven carrier context, focus or execution decision context? |
-| `docs/zj-retros/` | Process | What did one completed work session reveal before its durable value is extracted? |
+| `docs/debriefs/` | Process | What did one completed work session reveal before its durable value is extracted? |
 | Target-defined fixture documentation | Long-lived supporting documentation | What behavior, purpose and maintenance boundary does a fixture establish? It may live beside its fixture; the map records its path rather than prescribing a directory. |
 
 The map may recognise additional target-repository categories. It must identify their lifecycle and question rather than treating an unfamiliar directory as an error.
@@ -112,7 +112,7 @@ authority-id: architecture.subsystem.<stable-slug>
 ---
 ```
 
-`doc-kind` is one of `method`, `prd`, `architecture-map`, `architecture-overview`, `architecture-layers`, `architecture-subsystem`, `architecture-flow`, `architecture-cross-cutting`, `agreement`, `design`, `testing`, `benchmark`, `reference`, `adr`, `plan`, `retro`, or `fixture-documentation`. `authority` is one of `primary`, `supporting`, `historical`, `process`, or `external`; only `primary` pages require an `authority-id`.
+`doc-kind` is one of `method`, `prd`, `architecture-map`, `architecture-overview`, `architecture-layers`, `architecture-subsystem`, `architecture-flow`, `architecture-cross-cutting`, `agreement`, `design`, `testing`, `benchmark`, `reference`, `adr`, `plan`, `debrief`, or `fixture-documentation`. `authority` is one of `primary`, `supporting`, `historical`, `process`, or `external`; only `primary` pages require an `authority-id`.
 
 The document map maps every `authority-id` to exactly one primary page and names the question it answers. This gives the validator a deterministic duplicate-ownership seam without asking it to infer semantic equivalence from prose.
 
@@ -166,7 +166,7 @@ These commands retain their established names; the bucket expresses their shared
 
 > 2026-11-27：`zj-wayfinder` 与 `zj-roadmap-driven` 已删除，长任务决策携带由 `zj-dp-driven`（state-graph 编排）统一承接。
 
-`zj-debrief` writes process material. Its reusable conclusions are deliberately extracted into a long-lived authority by a subsequent governance task; retro records are not permanent history by default.
+`zj-debrief` writes process material. Its reusable conclusions are deliberately extracted into a long-lived authority by a subsequent governance task; debrief records are not permanent history by default.
 
 ### Repository configuration skill
 
@@ -315,6 +315,6 @@ The initial review found five blocking specification gaps: static public-bucket 
 - [ ] The default map and document contracts support the declared categories while preserving a target repository's compatible taxonomy and root context entry points.
 - [ ] `zj-repo-init` replaces every active `zj-agents-init` reference and delegates document-system setup rather than owning a competing docs layout.
 - [ ] `zj-initiative-registry`, its active references and its obsolete ZAgentic documents are removed according to the applicable global-roadmap maintenance rule.
-- [ ] `zj-debrief` output is process material; durable content reaches one long-lived authority before a retro is proposed for deletion.
+- [ ] `zj-debrief` output is process material; durable content reaches one long-lived authority before a debrief is proposed for deletion.
 - [ ] Fixtures and the ZAgentic read-only dogfood proposal prove greenfield and migration behavior without changing any target repository before Human confirmation.
 - [ ] Root `skills-inputs/` is removed after its sole reusable template is placed with its owning skill; `skills-outputs/` remains untouched pending the separate shared-knowledge Initiative.

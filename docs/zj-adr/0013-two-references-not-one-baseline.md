@@ -85,7 +85,8 @@ issue #264 要求把 `zj-docs-ontology` 的执行协议从"靠 agent 自觉报�
   （该规则即后续口头称呼的 "Ruling v7"；2026-11-20 已由 issue #275 修订为三级判定——
   git 原生 rename 证据进 `pending_moves` 降级 signal，见文末 Amendment。）
 - **范围边界**：roster 看不见未跟踪文件，报告须声明该边界；`docs/plans/`、`docs/zj-retros/`
-  等过程目录豁免。
+  等过程目录豁免。〔2026-12-09 注：此处 `docs/zj-retros/` 为史据路径，保留原名；该过程目录
+  已在 docs-system-upgrade 候选 4 改名为 `docs/debriefs/`，旧路径仅为当时裁决的原文引用。〕
 - **持久化**：本决策此前只存活于 gitignored 的 process material 与代码/测试；该 process 在
   close-out 清理后，本页成为它的长期权威。相关的机械语义由
   `skills/codebase-docs/zj-docs-ontology/references/governance-contract.md`、

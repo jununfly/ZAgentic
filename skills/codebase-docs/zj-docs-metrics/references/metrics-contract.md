@@ -37,7 +37,7 @@ measurement itself — inviting a report is exactly what the gap left open.
 **Living-page scope is deliberately independent of the other skills.** This
 skill counts a *living page* as every `*.md` outside the
 `artifacts|evidence|evaluations|fixtures|skills-outputs|test-results` and
-`plans|zj-retros` path segments. That is **not** `/zj-docs-ontology`'s
+`plans|debriefs` path segments. That is **not** `/zj-docs-ontology`'s
 map-coverage notion, and the two scopes may disagree on which pages count — by
 design. Unifying them would couple this opt-in, zero-cross-skill-import tool to
 the ontology's preset vocabulary and break its portability boundary. Every meter

@@ -41,7 +41,7 @@ FORMAT_NAMES = {"context-format.md", "glossary-format.md"}
 TEMPLATE_SUFFIXES = ("-format.md", "-template.md")
 # Process material is transient by contract (ADR 0010, one-directional
 # coupling): a term conceived in a plan is not yet a durable domain term.
-PROCESS_PREFIXES = ("docs/plans/", "docs/zj-retros/")
+PROCESS_PREFIXES = ("docs/plans/", "docs/debriefs/")
 
 LOOKAHEAD = 6
 

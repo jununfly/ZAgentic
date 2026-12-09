@@ -26,7 +26,7 @@
     "SLOP_BUILD_LEDGER_ADVISORY": "the same build-phase ledger in a soft surface — references/*.md (pulled on demand) or a map-covered design/PRD page (not installed). Report-only by default; the ship gate does NOT escalate this, so refs and design pages surface the list without ever blocking publish"
   },
   "never_gate_signals": {
-    "RETRO_NOT_EXTRACTED": "a retro H2 entry has no extracted-to receipt; process material is not blocked by an audit signal (F4 / T3). Escalation is rejected: run a governance pass to record the extraction or adjudicate 'none', never delete on this signal",
+    "DEBRIEF_NOT_EXTRACTED": "a debrief H2 entry has no extracted-to receipt; process material is not blocked by an audit signal (F4 / T3). Escalation is rejected: run a governance pass to record the extraction or adjudicate 'none', never delete on this signal",
     "PRESET_DIVERGENCE": "permitted target-repo divergence; escalating would punish legitimate customisation",
     "EXEC_STEP5_FINGERPRINT_MISMATCH": "in-pass self-certification; evidence is not external to the executor (P0 invariant)"
   },

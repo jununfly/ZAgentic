@@ -81,7 +81,7 @@ RE_PLACEHOLDER = re.compile(r"[<>*{}?\[\]]|…")
 # install itself. Pointing there is not evidence of a broken skill reference.
 TARGET_PROJECT_ROOTS = (
     "docs/", ".claude/", ".codex/", ".workbuddy/", ".zj-out-of-scope/",
-    ".zj-retros/", "safe-bin/", "agents/", "discussions/", "skills-outputs/",
+    ".debriefs/", "safe-bin/", "agents/", "discussions/", "skills-outputs/",
     "tmp/",
     # Layouts belonging to the repo a docs skill maintains, not to the skill:
     "handbook/", "architecture/", "views/", "navigation/", "app/",

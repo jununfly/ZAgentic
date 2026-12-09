@@ -118,7 +118,7 @@ forbidden by the Codebase Docs capability spec.
 - The mutated artefacts are the map (`docs/README.md`), the long-lived pages
   in their declared categories, and the ADR metadata when an ADR is
   accepted or superseded.
-- Process material (`docs/zj-retros/`) accumulates only through `zj-debrief`
+- Process material (`docs/debriefs/`) accumulates only through `zj-debrief`
   during this flow and is not deleted in the same execution.
 - Evidence surfaces (`research/`, `skills-outputs/`) are not moved or
   governed by this flow.

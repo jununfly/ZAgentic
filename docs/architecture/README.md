@@ -33,7 +33,7 @@ maintenance rules for a single skill's frontmatter (owned by
 - One durable rule has exactly one owner. This map links to that owner; the
   linked view further links to the design, capability, or ADR document that
   holds the normative answer.
-- Process material (`docs/zj-retros/`), research evidence (`research/`), and
+- Process material (`docs/debriefs/`), research evidence (`research/`), and
   per-session artifacts (`skills-outputs/`) are evidence surfaces and are not
   routed from this map.
 - Personal-skill-tree questions route through the standalone

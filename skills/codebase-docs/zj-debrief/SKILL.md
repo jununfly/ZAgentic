@@ -11,7 +11,7 @@ source: zagentic
 A short, structured close-out for a finished task. Reads the prior `/zj-grilling`
 output (if any) as the plan baseline, walks the actual path, surfaces new domain
 terms, and writes one retro entry per task into
-`docs/zj-retros/YYYY-MM-DD-retro.md`. A retro is process material, not permanent
+`docs/debriefs/YYYY-MM-DD-debrief.md`. A retro is process material, not permanent
 history: a later Human-invoked `/zj-docs-ontology` pass decides what to extract
 and whether the record may be deleted.
 
@@ -44,7 +44,7 @@ material.
 ## Outputs
 
 Append one H2 section (with a timestamp, for example `## 14:30`) to
-`docs/zj-retros/YYYY-MM-DD-retro.md`. It contains Drift / Concepts / Actions and
+`docs/debriefs/YYYY-MM-DD-debrief.md`. It contains Drift / Concepts / Actions and
 is active process context. When its durable value has been extracted and audited,
 `/zj-docs-ontology` separately proposes its deletion for Human confirmation.
 
@@ -53,7 +53,7 @@ material to its durable extraction. Write `extracted-to: pending` when the
 entry is created; a later Human-invoked `/zj-docs-ontology` pass replaces it
 with the target page's path, or with `extracted-to: none` when the entry is
 adjudicated to have no durable value. A missing or still-`pending` receipt is
-surfaced as the `RETRO_NOT_EXTRACTED` audit signal by the ontology L1 check;
+surfaced as the `DEBRIEF_NOT_EXTRACTED` audit signal by the ontology L1 check;
 it is never a gate and never a reason to delete process material.
 
 ## Retro section template

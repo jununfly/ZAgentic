@@ -111,7 +111,7 @@ delete on this signal alone.
 `doc-kind` is one of `method`, `prd`, `architecture-map`,
 `architecture-overview`, `architecture-layers`, `architecture-subsystem`,
 `architecture-flow`, `architecture-cross-cutting`, `agreement`, `design`,
-`testing`, `benchmark`, `reference`, `adr`, `plan`, `retro`, or
+`testing`, `benchmark`, `reference`, `adr`, `plan`, `debrief`, or
 `fixture-documentation`. `authority` is `primary`, `supporting`, `historical`,
 `process`, or `external`; a primary page has one `authority-id`, which the map
 binds to one page and bounded question. Navigation order is not global truth

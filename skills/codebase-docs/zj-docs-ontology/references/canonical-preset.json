@@ -28,7 +28,7 @@
     ],
     "process": [
       "plans",
-      "zj-retros"
+      "debriefs"
     ],
     "notes": "ontology is the ZAgentic-local ontology home (long-lived but repo-specific); other repos may not carry it. Permitted divergence is reported as signal (PRESET_DIVERGENCE), not a vocabulary violation."
   },
@@ -138,7 +138,7 @@
       "page_form": "either",
       "focused_check": "There is a stated end condition, not just a task list"
     },
-    "retro": {
+    "debrief": {
       "job": "What one piece of finished work produced: findings and next actions",
       "does_not_belong": "Work still in motion (plan), and general practice (method)",
       "must_write_sections": "What happened / Findings / Next actions",

@@ -24,7 +24,7 @@ throughout.
    process material, external references, fixture documentation, and evidence
    surfaces (an unfamiliar target-repo category is target-defined, not an error).
    Diagnose broken links, `UNMAPPED_PAGE` coverage gaps, `UNGOVERNED_CORPUS` gaps in
-   closeout'd process dirs, `RETRO_NOT_EXTRACTED` entries without an extraction
+   closeout'd process dirs, `DEBRIEF_NOT_EXTRACTED` entries without an extraction
    receipt, duplicate-fact and parallel-ontology signals, and closed-vocabulary
    compliance. A conflict or
    greenfield repo stays a proposal until the Human confirms the map and category set.
@@ -212,7 +212,7 @@ review signal. Never claim a lifecycle loop closed merely because a plan or issu
         "reference",
         "adr",
         "plan",
-        "retro",
+        "debrief",
         "fixture-documentation"
       ]
     },

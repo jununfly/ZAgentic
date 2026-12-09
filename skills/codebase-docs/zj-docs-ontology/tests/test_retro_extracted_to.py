@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""RETRO_NOT_EXTRACTED — L1 signal for the debrief extraction receipt.
+"""DEBRIEF_NOT_EXTRACTED — L1 signal for the debrief extraction receipt.
 
 F4 (docs-system-upgrade T3): zj-debrief writes retro entries into
-``docs/zj-retros/`` as process material; a later Human-invoked ontology pass
+``docs/debriefs/`` as process material; a later Human-invoked ontology pass
 decides what to extract. Without a machine-readable receipt there is no way to
 tell an entry that was already extracted from one still awaiting governance —
 the extraction chain is not mechanically checkable.
@@ -42,7 +42,7 @@ SPEC.loader.exec_module(TOOL)
 def not_extracted(payload: dict) -> list[dict]:
     return [
         item for item in payload["diagnostics"]
-        if item["code"] == "RETRO_NOT_EXTRACTED"
+        if item["code"] == "DEBRIEF_NOT_EXTRACTED"
     ]
 
 
@@ -50,7 +50,7 @@ class RetroReceiptDefectTest(unittest.TestCase):
     """缺陷态：未抽取（pending / 字段缺失）的 retro 条目各发一条 signal。"""
 
     def payload(self) -> dict:
-        return TOOL.report(FIXTURES / "retro-extracted-to", validate_links=True)
+        return TOOL.report(FIXTURES / "debrief-extracted-to", validate_links=True)
 
     def test_pending_and_missing_each_fire(self) -> None:
         self.assertEqual(2, len(not_extracted(self.payload())))
@@ -70,7 +70,7 @@ class RetroReceiptSilentTest(unittest.TestCase):
     """已抽取（路径 / none / 粗体标签）的条目保持静默。"""
 
     def payload(self) -> dict:
-        return TOOL.report(FIXTURES / "retro-extracted-to", validate_links=True)
+        return TOOL.report(FIXTURES / "debrief-extracted-to", validate_links=True)
 
     def test_resolved_entries_stay_silent(self) -> None:
         entries = {item.get("entry") for item in not_extracted(self.payload())}
@@ -90,21 +90,21 @@ class RetroReceiptNeverGateTest(unittest.TestCase):
     """signal-only 不变式：不是 ERROR、不可被 consumer 升格。"""
 
     def test_code_is_declared_signal_not_error(self) -> None:
-        self.assertIn("RETRO_NOT_EXTRACTED", TOOL.SIGNAL_CODES)
-        self.assertNotIn("RETRO_NOT_EXTRACTED", TOOL.ERROR_CODES)
+        self.assertIn("DEBRIEF_NOT_EXTRACTED", TOOL.SIGNAL_CODES)
+        self.assertNotIn("DEBRIEF_NOT_EXTRACTED", TOOL.ERROR_CODES)
         self.assertFalse(
-            "RETRO_NOT_EXTRACTED".startswith(tuple(TOOL.ERROR_PREFIXES))
+            "DEBRIEF_NOT_EXTRACTED".startswith(tuple(TOOL.ERROR_PREFIXES))
         )
 
     def test_gate_rules_pin_it_as_never_gate(self) -> None:
         import json
         rules = json.loads((SKILL_ROOT / "references" / "gate-rules.json").read_text())
-        self.assertIn("RETRO_NOT_EXTRACTED", rules["never_gate_signals"])
-        self.assertNotIn("RETRO_NOT_EXTRACTED", rules["escalatable_signals"])
+        self.assertIn("DEBRIEF_NOT_EXTRACTED", rules["never_gate_signals"])
+        self.assertNotIn("DEBRIEF_NOT_EXTRACTED", rules["escalatable_signals"])
 
     def test_escalation_is_rejected(self) -> None:
         import json
-        payload = TOOL.report(FIXTURES / "retro-extracted-to", validate_links=True)
+        payload = TOOL.report(FIXTURES / "debrief-extracted-to", validate_links=True)
         gate = SKILL_ROOT / "scripts" / "check_gate.py"
         spec = importlib.util.spec_from_file_location("check_gate_retro", gate)
         assert spec and spec.loader
@@ -113,8 +113,8 @@ class RetroReceiptNeverGateTest(unittest.TestCase):
         spec.loader.exec_module(module)
         result = module.decide(payload, json.loads(
             (SKILL_ROOT / "references" / "gate-rules.json").read_text()
-        ), {"RETRO_NOT_EXTRACTED"})
-        self.assertIn("RETRO_NOT_EXTRACTED", result["rejected_escalations"])
+        ), {"DEBRIEF_NOT_EXTRACTED"})
+        self.assertIn("DEBRIEF_NOT_EXTRACTED", result["rejected_escalations"])
         self.assertEqual("pass", result["verdict"])
 
 

@@ -76,7 +76,7 @@ class PresetLoadingTest(unittest.TestCase):
         cats = preset["categories"]
         self.assertIn("ontology", cats["long_lived"])
         self.assertIn("plans", cats["process"])
-        self.assertIn("zj-retros", cats["process"])
+        self.assertIn("debriefs", cats["process"])
 
     def test_categories_are_derived_from_preset_not_hardcoded(self) -> None:
         long_lived, process = TOOL.preset_categories(TOOL.load_preset())

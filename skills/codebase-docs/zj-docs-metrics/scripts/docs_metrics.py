@@ -26,7 +26,7 @@ LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 INLINE_PATH_RE = re.compile(r"`((?=[A-Za-z0-9_./-]+/)[A-Za-z0-9_./-]*[A-Za-z0-9_.-])`")
 HEADING_RE = re.compile(r"^(#{2,6})\s+(.+?)\s*$", re.M)
 EVIDENCE_NAMES = {"artifacts", "evidence", "evaluations", "fixtures", "skills-outputs", "test-results"}
-PROCESS = ("plans", "zj-retros")
+PROCESS = ("plans", "debriefs")
 
 # Diagnostic codes — single source of truth. Emit sites reference these
 # constants, never bare string literals, so a rename cannot be missed.

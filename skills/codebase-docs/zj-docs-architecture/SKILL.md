@@ -185,7 +185,7 @@ and deletions.
         "reference",
         "adr",
         "plan",
-        "retro",
+        "debrief",
         "fixture-documentation"
       ]
     },

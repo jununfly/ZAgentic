@@ -966,7 +966,7 @@ Vocabulary for the three skills that span multiple workflow stages — not bound
 **Debrief**:
 The post-task close-out. Walks drift between the planned path and the actual
 path, surfaces new domain terms, and captures 1-3 "do differently next time"
-actions in `docs/zj-retros/YYYY-MM-DD-retro.md`. The record is process
+actions in `docs/debriefs/YYYY-MM-DD-debrief.md`. The record is process
 material; a separate Human-invoked `zj-docs-ontology` pass decides durable
 extraction and deletion.
 _Avoid_: post-mortem, retrospective (overloaded with agile ceremony meaning), notes dump

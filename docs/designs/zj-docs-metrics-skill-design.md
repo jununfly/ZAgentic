@@ -108,7 +108,7 @@ python3 scripts/docs_metrics.py <repo> [--config <path>]
 ```
 
 - `EVIDENCE_NAMES = {"artifacts","evidence","evaluations","fixtures","skills-outputs","test-results"}`
-  (`:24`)；`PROCESS = ("plans","zj-retros")`（`:25`）。判定是**路径分段级**（任一段命中即排除），
+  (`:24`)；`PROCESS = ("plans","debriefs")`（`:25`）。判定是**路径分段级**（任一段命中即排除），
   不是前缀级——`skills-outputs/sweep/note.md` 因首段命中被排除（`test_evidence_surfaces_are_not_link_sources`，
   `test_docs_metrics.py:126`–`:130`）。
 - **`resolve()` 是 load-bearing**：函数返回的是 `md.resolve()` 而非 rglob 原路径。docstring（`:90`–`:93`）
