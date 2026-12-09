@@ -109,6 +109,16 @@
 2. **debrief + neat-freak 合并**：把 retro 写作收进 neat-freak 成一个 section。代价：neat-freak 的六面完成合同要加时间维度，debrief 的过程材料生命周期（待 ontology 抽取/删除）会混进写动作技能；需同步 14+10 份反向引用、装机副本、验收 fixture。
 3. **两者并入 ontology**：直接违反 C1 与 正交裁决，且把 280 项测试的治理器变成日常收尾入口；除非推翻原裁决并写 ADR，不建议。
 
+## T7 判定材料（source map 解析收口，2026-12-09 执行）
+
+**决策项 4 的新事实**：原问题设为"三处分叉已消除，是否让 metrics import architecture 实现"。实物核查推翻前提——`LINK_RE` / `INLINE_PATH_RE` / `HEADING_RE` 三处正则字节相同、`/` 前缀解析已对齐（metrics `resolve()` 注释标 T7），但 **section 定位未对齐**：architecture `section()` 按标题层级（同级或更高级才截断），metrics `source_map_targets` 内嵌逻辑遇下一个任意标题即截断。`## Source map` 下有 `###` 子标题时 metrics 漏 target。
+
+**zj 裁决 = a（先修分叉，不谈 import）**：依赖顺序上先完成 T7 本身交付物（三处分叉真正消除），再谈架构选择；且 a 不引入跨 skill import，保住 metrics "组内唯一零跨 skill import"与"不跨图合并"的已裁决边界。
+
+**落地**：metrics 技能的度量脚本新增 `section_body(text, title)`，与 architecture `section()` 字节等价（6 组 case 对拍全过）；`source_map_targets` 改用它。测试先行：新增 `test_h3_subheading_does_not_truncate_source_map` 先红（漏 second）后绿，22/22 通过。三副本同步，门禁全绿（closure 0/0、ontology 4/4、dangling 0/68、diff-check 干净）。
+
+**carrier 收口（2026-12-09）**：tk8 已完成，zj 裁定"三处分叉真正消除 → plan5 标已完成"，已 claim → `task status 5 已完成` → release，viz 中 T5 显示已完成。决策项 4 的 import 部分按 a 不引入（保持零跨 skill import）。finding1（F1，T1+T7 多归属）随后由 zj 指令处置——dispose 前实跑复核（`checked=159, unresolved=0`，architecture+metrics 98 项测试全过），确认 11 处缺陷态已消除，才 dispose 为"已完成"（8 类关联 ticket 3/4/8/10 均已完成）。open_items 随之从 10 降到 9。
+
 ## T10 判定材料（四项重命名候选，供裁决）
 
 **引用面实测**（`grep` 全仓，排除 .git/ 与 tmp/）：
