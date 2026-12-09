@@ -81,9 +81,9 @@ model-elements: [entity.agreement]
 
 工程约定按生命周期分层，并按"谁能触发"分类：
 
-| 生命周期 | 含义 | 是否进 manifest |
+| 生命周期 | 含义 | 是否进仓库索引 |
 | --- | --- | --- |
-| promoted | 日常使用，有维护承诺 | 是：README + plugin manifest 双登记 |
+| promoted | 日常使用，有维护承诺 | 是：按本仓 AGENTS.md 约定的发现/登记机制 |
 | in-progress | beta，公开征求意见 | 否 |
 | misc | 保留但少用，不推广 | 否 |
 | deprecated | 不再使用 | 否 |

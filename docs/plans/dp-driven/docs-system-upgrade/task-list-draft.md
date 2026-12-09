@@ -3,7 +3,8 @@
 > 来源：`tmp/skills-outputs/zj-show-me/` 下两份报告（全景图 + 五类诊断）。
 > 状态：**已对齐并物化**（2026-12-08）。T0 已完成；T1/T2/T3/T6/T7/T11 六条无决策闸门的 task
 > 已写入 carrier（含 9 observation finding + 7 guardrail finding + blocks 边）。其中 **T6 已于
-> 2026-12-09 裁决撤销**，carrier 保留历史遗留未动，详见「已撤销项」段。
+> 2026-12-09 裁决撤销**，carrier 保留历史遗留未动，详见「已撤销项」段；**T11 已于
+> 2026-12-09 执行完成**（tk9 + f13/f14/f15 处置，见 T11 判定材料段）。
 > T4/T5/T9/T10 带 Human 决策闸门，仍未入 carrier；T8 收尾依赖上述任务完成后才建。
 > T1 本轮只出只读提案：`t1-source-map-proposal.md`（11 处分两类：3 改页 / 8 归 T7）。
 > 下方候选表保留原始草案供追溯，carrier 现状以 `dp_driven.sqlite` 为准。
@@ -160,6 +161,19 @@
 **约束**：只加指针，不复制正文——one-owner-per-rule，手册正文仍唯一在 `docs/agreements/develop-guides.md`。措辞按 `zj-writing-for-agents` 的 context pointer 原则：front-load leading word、一个触发一个 branch、砍掉正文已有的身份描述。
 
 **与 T10 的关系**：T10 会改 AGENTS.md 的领域词约定（`ZJ-CONTEXT.md`→`CONTEXT.md`）。若 T10 执行，T11 的 AGENTS.md 改动应与之一并提交，避免同一文件两次全仓 sweep。
+
+**执行结果（2026-12-09）**：tk9 完成。AGENTS.md 新增 `## Agent skills` 块 + develop-guides 指针；CLAUDE.md 原指针改写为同款强措辞；两入口字节一致，措辞 front-load `Read` 并列三个触发分支（写代码前 / 收尾时 / 改 skill 时），正文仍唯一在手册。f13/f14/f15 相应处置为"已完成"。门禁回到基线：dangling 0 link/68 WARN、closure 0/0、ontology 4/4。T10 尚未执行，故 AGENTS.md 改动单独落地；若后续 T10 执行，仍需 sweep 领域词约定。
+
+**指针第三分支的后续裁决（2026-12-09 grilling，zj 定）**：grill 起因是我把"改 skill 时"的依据指向手册 §1.3，而 §1.3 写"promoted → README + plugin manifest 双登记"，与本仓 AGENTS.md 的"plugin.json is legacy and not required"正面冲突。核实物后确认三个命题并存：plugin.json 文件仍 required（validator 强制，内容为 `skills: ./skills/` 递归指针）、不需逐 skill 登记（ADR 0002 Rule 1 撤销）、§1.3 双登记来自外部蒸馏（mattpocock/skills）在本仓无对应物。裁决链：
+1. 定性 = 外部蒸馏残留，本仓 authority 优先 → 修 §1.3，不修 AGENTS.md；
+2. 修改范围 = **只改模板**（`zj-repo-init` 技能内 agent conventions topic 页），不改 docs 实例——实例是 zj 用 zj-repo-init skill 预置的生成物，模板是源，后续重跑 skill 会以模板覆盖实例；
+3. 措辞 = 抽象化：表头"是否进 manifest"→"是否进仓库索引"，值"README + manifest 双登记"→"按本仓 AGENTS.md 约定的发现/登记机制"；不写死载体，原则归手册、载体归各仓 AGENTS.md（one-owner-per-rule）。
+
+4. **重跑前追加裁决（同日 zj 定 a）**：SKILL.md `:64` 的 "Update a pre-existing `## Agent skills` block in place" + `:82` 弱措辞占位符，会在重跑时把 T11 的强措辞就地覆盖回 F14 缺陷。故把 `:82` 占位符改为 T11 同款强措辞（front-load `Read` + 三触发分支），使模板源本身正确。SKILL.md 四份 sha256 一致 `8645d984…70cfb8a7b`；topic 页四份 `f3dbd507…bf9b0cc`，整个 skill 目录与三副本逐文件零差异。
+
+模板改动已同步三副本（codex/workbuddy/claude），门禁回归全绿。
+
+**重跑 zj-repo-init 落地（2026-12-09，zj 显式发起）**：zj 重启 WorkBuddy 后以 `/zj-repo-init` 对本仓重跑。三个决策逐项确认——Q1 issue tracker = GitHub 沿用、Q2 triage labels = 五个 canonical 沿用、Q3 develop-guides baseline = 接受（选 a：保留 ontology frontmatter）。**写入形态收窄为 2 行**：skill 字面"from the bundled templates"整文件覆盖会把实例里 Human 已填的 tracker 槽位 / labels / doc-map / 本仓不可从代码推断的事实抹回占位符（违背 skill Step 2 "fill slots from tracker decision, do not invent facts"），故只同步 §1.3 两行，其余全保留。落地后复核：实例 §1.3 与模板字节一致、§1.3 diff 零差异、已填事实仍在；两个入口文件（`AGENTS.md` 与 `CLAUDE.md`）的强措辞因模板 `:82` 已改而未被覆盖。门禁全绿：closure 0/0、ontology validate 无阻断 + 4/4、dangling 0 link/68 WARN、diff-check 干净。`docs/agreements/agent-workflow/` 三份为既有配置，按 skill §4 保留不删（historical residue 由 Human 自行 review）。
 
 ## 依赖说明（blocks 边语义：A 被阻塞直到 B 完成）
 

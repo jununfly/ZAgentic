@@ -41,4 +41,6 @@ Five canonical roles map to same-name GitHub labels: `needs-triage`, `needs-info
 
 ### Develop guides
 
-Human/Agent roles, engineering conventions, and collaboration protocol; a living document maintained continuously. See `docs/agreements/develop-guides.md`.
+Read `docs/agreements/develop-guides.md` at three triggers: before writing code
+(roles and conventions), at task closeout (handoff and acceptance), and when
+creating or editing a skill.
