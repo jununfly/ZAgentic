@@ -2,7 +2,8 @@
 
 > 来源：`tmp/skills-outputs/zj-show-me/` 下两份报告（全景图 + 五类诊断）。
 > 状态：**已对齐并物化**（2026-12-08）。T0 已完成；T1/T2/T3/T6/T7/T11 六条无决策闸门的 task
-> 已写入 carrier（含 9 observation finding + 7 guardrail finding + blocks 边）。
+> 已写入 carrier（含 9 observation finding + 7 guardrail finding + blocks 边）。其中 **T6 已于
+> 2026-12-09 裁决撤销**，carrier 保留历史遗留未动，详见「已撤销项」段。
 > T4/T5/T9/T10 带 Human 决策闸门，仍未入 carrier；T8 收尾依赖上述任务完成后才建。
 > T1 本轮只出只读提案：`t1-source-map-proposal.md`（11 处分两类：3 改页 / 8 归 T7）。
 > 下方候选表保留原始草案供追溯，carrier 现状以 `dp_driven.sqlite` 为准。
@@ -23,11 +24,10 @@
 | T3 | debrief 抽取回执 | A | retro 条目加 `extracted-to:` 字段 + ontology L1 检查 + 测试 | — | 未抽取 retro 可被机查 |
 | T4 | 周期复审引擎（新建） | B | `zj-docs-review-cycle`：Human-invoked / report-only，产到期复审清单交 ontology L2 | Human 决策纳入 | 能列出过期 ADR/agreement，不自动裁决 |
 | T5 | 跨项目知识炼制决策 | B | 决策记录（工具 / unit schema / 发布仓），**本轮不建 publisher** | Human 决策纳入 | 决策落 ADR 或明确继续 defer |
-| T6 | write-a-skill 并入 writing-for-agents | D | `create-flow.md` 收编创建流程；guide 路由改名；测试 | — | 删除薄壳后无功能丢失、路由不悬空 |
 | T7 | Source map 解析收口 | D | architecture 侧单一解析实现；metrics 改 best-effort 消费者；双份 fixture 对齐 | — | 三处分叉（inline 正则 / `/` 前缀 / section 定位）消除 |
 | T8 | 全量回归 + closeout | 收尾 | 五套测试 + ontology/dangling-refs/closure 门禁；governed marker；导出 summary | T1–T7（按实际纳入项） | `complete-check` 通过，corpus 可交 ontology |
 | T9 | debrief / neat-freak / ontology 合并可行性裁决 | D（待裁决） | 决策记录：三者维持现状 / debrief+neat-freak 合并 / 两者并入 ontology；含边界与迁移成本 | — | ADR 或明确的"维持现状"结论；Human 签字 |
-| T10 | 三项重命名：skill / 词汇表 / ADR 目录 | 重构（待裁决） | `zj-domain-modeling`→`zj-docs-domain-modeling`；`ZJ-CONTEXT.md`→`CONTEXT.md`；`docs/zj-adr/`→`docs/adr/`（含别名期与全链路同步） | T9 之后（避免与合并裁决交叉） | 新名全链路一致；ontology/check-adrs/doc-map/CI 全绿；别名期结束后旧名零引用 |
+| T10 | 三项重命名 + 候选 4：skill / 词汇表 / ADR 目录 / debrief 产物目录 | 重构（待裁决） | `zj-domain-modeling`→`zj-docs-domain-modeling`；`ZJ-CONTEXT.md`→`CONTEXT.md`；`docs/zj-adr/`→`docs/adr/`（含别名期与全链路同步）；候选 4 `docs/zj-retros/`→`docs/debriefs/` + doc-kind `retro`→`debrief`（self-explained，详见 T10 判定材料） | T9 之后（避免与合并裁决交叉） | 新名全链路一致；ontology/check-adrs/doc-map/CI 全绿；别名期结束后旧名零引用 |
 | T11 | develop-guides 指针可达性修复 | A（可达性缺陷） | ① AGENTS.md 与 CLAUDE.md 双入口都挂 `## Agent skills` 指针；② 指针加触发分支（写代码前/收尾时/改 skill 时），不只写 "See X"；③ 不重复正文，遵守 one-owner-per-rule | —（可与 T10 的 AGENTS.md 改动合并执行） | 注入 AGENTS.md 的 harness 能看到指针；指针 wording 列出触发分支；正文仍唯一在 docs/agreements/develop-guides.md |
 
 ## 候选 finding（layer-2 observation，可多归属）
@@ -40,7 +40,6 @@
 | F4 | debrief 无 `extracted-to` receipt，抽取链路不可机查 | T3 |
 | F5 | ontology 设计 §13 明写"无周期复审引擎" | T4 |
 | F6 | capability spec Open decision：知识炼制工具/schema/仓库未定 | T5 |
-| F7 | write-a-skill 仅 20 行骨架，三处 "Why" 单向引用 writing-for-agents | T6 |
 | F8 | metrics 自带第二份 `## Source map` 解析，无测试拉住漂移 | T7 |
 | F9 | 三者都含"收尾"语义：debrief=单任务复盘写 retro；neat-freak=六事实面一致性审计+清场；ontology=Human 治理 pass。语义相邻导致路由混淆 | T9 |
 | F10 | 已裁决边界明确反对合并：C1 拒绝单体吸收 debrief/workspace governance；spec §Process-material Lifecycle 写"debrief 与 neat-freak 保持正交，ontology 仅在 Human 请求时编排" | T9（guardrail 关联） |
@@ -61,6 +60,31 @@
 | G5 | doc-collab / ui-core documented-not-migrated，不移动、不合并、不内联 | capability spec §Portability |
 | G6 | architecture 与 ontology L3 不跨图合并 | architecture 设计 §10 |
 | G7 | 删除须 Human 显式确认；治理仅 Human 显式请求启动 | capability spec Non-goals |
+
+## 已撤销项（审计留痕）
+
+### T6 — write-a-skill 并入 writing-for-agents（2026-12-09 撤销）
+
+**来源**：评估报告（诊断报告）称 `zj-write-a-skill`"20 行骨架、3 处 Why 单向引用 writing-for-agents"，
+据此判 D（可合并）并登记为 task。Human 登记时未明确要做什么、怎么做。
+
+**撤销依据（黑信号，双方实物价证）**：
+- **事实前提证伪**：write-a-skill 技能文档实为 126 行，含 6 块目标 skill 不具备的创建操作
+  内容（Process 三步 / 目录结构 / SKILL.md 模板 / Description Requirements / When to Add Scripts /
+  Review Checklist）；3 处 "Why" 是单向原则佐证、非重复正文。"20 行骨架 / 被完全覆盖"不成立。
+- **判据不满足**：按本仓奥卡姆判据（被完全覆盖 ∨ 零真实消费者），两者均不满足——A 有 8 处
+  外部引用、B 有 9 处 + A 自身 3 处单向引用；依赖单向（A→B 3 处、B→A 0 处），pointer 已足够。
+- **Gray 项不足以翻盘**：description 触发词重叠（"create new skill" vs "creating or editing skills"）
+  与 guide 同段路由属**路由冗余**，有更轻解法（收窄 description / 改 guide 措辞），不推出合并。
+- **Human 裁决**：zj-grilling 强对齐后判 **"不适合合并"**，处置方式选 **撤销（b）** + **只改 draft、
+  carrier 不动（a）**。全程未把任何分析/建议当作已授权动作。
+
+**处置**：候选表 T6 行与 F7 finding 删除；决策项 3（alias）、G7 删除显式确认、验收标准三分支
+随撤销关闭——无删除动作、无 alias、无三副本重装、无桶计数变更。评估报告 merge 建议标注为
+**事实前提证伪**，不再作为任何后续裁决依据。
+
+**carrier 现状**：`tk7` / `task4` / `finding4` 保留未完成状态作为"曾登记、后证伪"的审计痕迹，
+不标"已完成"（撤销 ≠ 完成）；closeout 时按 open-item carry（#352）移交 successor。
 
 ## T9 判定材料（合并可行性，供裁决，不预设结论）
 
@@ -84,7 +108,7 @@
 2. **debrief + neat-freak 合并**：把 retro 写作收进 neat-freak 成一个 section。代价：neat-freak 的六面完成合同要加时间维度，debrief 的过程材料生命周期（待 ontology 抽取/删除）会混进写动作技能；需同步 14+10 份反向引用、装机副本、验收 fixture。
 3. **两者并入 ontology**：直接违反 C1 与 正交裁决，且把 280 项测试的治理器变成日常收尾入口；除非推翻原裁决并写 ADR，不建议。
 
-## T10 判定材料（三项重命名，供裁决）
+## T10 判定材料（四项重命名候选，供裁决）
 
 **引用面实测**（`grep` 全仓，排除 .git/ 与 tmp/）：
 
@@ -93,6 +117,7 @@
 | `zj-domain-modeling` | 28 | 54 | skill 目录名 + 装机三副本 + 桶 README + 顶层 README + guide 路由 + ADR 0002/0004 正文 |
 | `ZJ-CONTEXT.md` | 79 | 185 | 根级文件名；`ZJ-CONTEXT-MAP.md` 另有 14/18；写进 AGENTS.md、capability spec、本体 model.json 的规则 statement、6+ skill 的 SKILL.md/references/scripts |
 | `docs/zj-adr/` | 37 | 84 | `zj-adr/` 泛引用 46/160；本体 schema/ONTOLOGY/model.json 14 条 ADR path；check-adrs.py；doc-map 14 条索引；历史 ADR 正文引用 |
+| `docs/zj-retros/` → `docs/debriefs/`（候选 4，zj 2026-12-08 追加） | 19 tracked（另 9 tmp 产物为可再生，不改） | — | **不止目录名**：doc-kind 封闭词表 `retro`→`debrief` 两处（`skill-conventions.json`、`canonical-preset.json`）；本体 ONTOLOGY.md §96 与 capability spec §115 的 17 值词表；3 处机器常量（metrics 的 `PROCESS` 元组、domain-modeling 的 `PROCESS_PREFIXES`、closure 检查脚本的抑制清单）；doc-map/README/architecture 索引；ADR 0013 历史正文（加注不替换） |
 | 机器硬编码文件 | — | 18 | ontology.extract/schema/model、check-adrs、check-private-naming、2 个 validator、根 tests 4 份、skill 运行时 12 份 |
 
 **治理约束（不是单纯文本替换）**：
@@ -101,16 +126,25 @@
 - ADR 是历史权威，正文里的旧路径引用属于史据——按既有惯例**保留旧名加注**（参考 metrics 改名时"3 个 roadmap 引用保留旧名加注"），不做全文替换。
 - skill 改名触发 1-3-3-1 A-only checklist：递归注册 / safe git / 桶计数 / ZJ-CONTEXT 词汇同步；还要同步三处装机副本（按"删-重装"规则）。
 
+**候选 4 的判定材料（self-explained 命名，zj 2026-12-08 追加待裁决）**：
+
+- `retro` 的自解释性缺陷：①缩写且是敏捷圈内黑话（`prd`/`adr` 也是缩写但属行业硬通货，`retro` 需猜）；②与触发词不同名——用户敲 `/zj-debrief`、产物却叫 `retro`，多一次映射；③不编码生命周期（过程材料 / 待抽取 / 可删），不过按仓库惯例目录名只表内容类型、生命周期由 doc-map 表达，这条不构成硬伤。
+- 候选对比：`debriefs/`（推荐，与 skill 名一一对应，消除同义双名）；`retrospectives/`（展开缩写但更长，仍与 `/zj-debrief` 不同名）；`session-notes/`/`journal/`（❌太泛且暗示永久历史，与可删生命周期冲突）；`pending-extractions/`（编码了生命周期但抽取后目录名失真）。
+- **关键判断**：真正成本不在目录名而在 doc-kind 词表——`retro` 是 17 值封闭词表里的语义角色，四处权威（conventions / preset / ONTOLOGY / capability spec，其中后两者是 prose 词表需单独改）。目录改了词表不改即新漂移源，必须同批。
+- **连带收益**：若改名，文件名 `YYYY-MM-DD-retro.md` 可简化为 `YYYY-MM-DD.md`（一天多次靠 H2 时间戳区分）。T3 的 `RETRO_NOT_EXTRACTED` signal 码是否同改属 breaking change，已单独挂为「待 Human 决策」第 9 项，**与候选 4 同批裁决、不得漏项**。
+- **前置**：T9 若决定把 debrief 并入 neat-freak / ontology，本项失去对象，故排在 T9 之后；与 T10 其他三项同批裁决、可单独 commit。
+
 **收益与代价**：
-- 收益：`zj-docs-domain-modeling` 与 codebase-docs 桶命名一致（桶内其他都是 `zj-docs-*`）；`CONTEXT.md` 去掉 ZJ- 前缀更中性；`docs/adr/` 去掉项目前缀更符合通用约定。
-- 代价：约 200+ 处引用、18 个机器文件、3 处装机副本、AGENTS/spec/本体三处权威、doc-map 14 条绑定、ADR 历史加注。**三项一起做比分开做省一次全仓 sweep，但回滚面也更大**。
+- 收益：`zj-docs-domain-modeling` 与 codebase-docs 桶命名一致（桶内其他都是 `zj-docs-*`）；`CONTEXT.md` 去掉 ZJ- 前缀更中性；`docs/adr/` 去掉项目前缀更符合通用约定；`debriefs/` 消除 debrief/retro 同义双名、提升自解释性。
+- 代价：约 200+ 处引用、18 个机器文件、3 处装机副本、AGENTS/spec/本体三处权威、doc-map 14 条绑定、ADR 历史加注；候选 4 另加 19 tracked 文件 + 2 处 doc-kind 词表 + 3 处机器常量。**四项一起做比分开做省全仓 sweep，但回滚面也更大**；候选 4 可单独 commit 以隔离风险。
 
 **建议做法（若裁决执行）**：
 1. 分三个独立 commit，每改名一个 + 全链路同步 + 门禁全绿后再下一个，避免一个大 diff 无法定位回归。
 2. skill 改名走 `git mv` 保历史；先改仓库、再重装副本（不手改副本）。
 3. ADR 正文旧路径只加注，不替换（史据纪律）。
 4. 别名期：旧 skill 名留 `ALIAS.md` 或 guide 路由Redirect 一个周期，再删除——但 ADR 0004 已有"runtime alias 例外退役"先例，别名期须有时限。
-5. 前置：T9 若决定把 debrief/neat-freak 并入 ontology，`zj-domain-modeling` 的改名范围会随之变化，故 T10 排在 T9 之后。
+5. 前置：T9 若决定把 debrief/neat-freak 并入 ontology，`zj-domain-modeling` 的改名范围会随之变化，故 T10 排在 T9 之后。候选 4 同理：debrief 若被合并则无对象可改。
+6. 候选 4 若执行：`zj-retros/`→`debriefs/` 与 doc-kind `retro`→`debrief` 同批；`RETRO_NOT_EXTRACTED` signal 码是否随之改为 `DEBRIEF_NOT_EXTRACTED` 一并裁决（breaking change，确认所有消费者）；ADR 0013 正文旧路径只加注。独立 commit，不动其他三项。
 
 ## T11 判定材料（指针可达性）
 
@@ -131,18 +165,19 @@
 
 - **T7 → T1**：先统一 source-map 解析实现，再用它验证并修 11 处漂移；否则修完可能因解析器变更返工。
 - **T8 ← 所有纳入的 task**：收尾必须等实质工作完成。
-- T2 / T3 / T6 相互独立，可并行；T4 / T5 各有一个 Human 决策闸门。
+- T2 / T3 相互独立，可并行；T4 / T5 各有一个 Human 决策闸门。（T6 已撤销，见「已撤销项」）
 
 ## 待 Human 决策（请逐项勾选）
 
 1. **T4 / T5 是否纳入本轮？** 两项都是"新建"，诊断报告明确标注需先决策。若纳入，需指定决策人/时点；若不纳入，本轮只做 A + D + 收尾。
 2. **T1 的 11 处修复走"只读提案 → 你确认 → 执行"还是本轮只出提案？** 能力 spec 要求迁移两阶段，默认只出提案。
-3. **T6 删除 `zj-write-a-skill` 后是否需要保留别名触发？** 涉及 guide 路由与装机副本同步。
+3. **（已撤销，2026-12-09）T6 删除后是否保留别名触发？** T6 整体撤销，本项随之关闭——无删除、无 alias、无三副本重装。依据见「已撤销项」段。（保留编号以维持后续项与 T10 判定材料的交叉引用稳定）
 4. **T7 的解析收口是否接受"metrics 调用 architecture 实现"（引入跨 skill import）？** 现状 metrics 是组内唯一零跨 skill import 的技能；若不接受，退化为 fixture 对齐 + 文档声明，不共享代码。
 5. **T9 裁决**（新增）：维持现状 / debrief+neat-freak 合并 / 两者并入 ontology？后两项需推翻 capability spec C1 与正交裁决并写 ADR。
-6. **T10 裁决**（新增）：三项重命名是否一起做？建议分 3 个独立 commit、ADR 旧路径只加注、skill 改名走 git mv + 重装副本。若只做其中一项，请指明。
+6. **T10 裁决**（新增，候选 4 待 zj 2026-12-08 追加）：三项重命名是否一起做？建议分 3 个独立 commit、ADR 旧路径只加注、skill 改名走 git mv + 重装副本。**候选 4**：`docs/zj-retros/`→`docs/debriefs/`（推荐名；与 doc-kind `retro`→`debrief` 同批，`RETRO_NOT_EXTRACTED` signal 码是否同改需一并裁决）。四项各自独立 commit；若只做其中几项，请指明。
 7. **T11 确认**（新增）：已按你的指令加入。执行时若 T10 也做，AGENTS.md 改动合并为一个 commit。
 8. **增减任务**：直接改上表，或告诉我加/删哪几个。
+9. **T10 候选 4 的绑定子项：signal 码是否随改名**？（zj 2026-12-08 要求单独挂出，避免跟丢）若候选 4 通过，`RETRO_NOT_EXTRACTED` 是否同改为 `DEBRIEF_NOT_EXTRACTED`？这是 breaking change：消费面含 `SIGNAL_CODES` 白名单、gate 规则的 never-gate 登记、两处 signal 集合 pin 测试、escalation 拒绝名单。不改则 signal 名与 doc-kind 词表永久错位；改则须同步全部消费者。**与候选 4 同批裁决、同 commit 落地，不得漏项**。
 
 ## 删除/重命名提示
 
