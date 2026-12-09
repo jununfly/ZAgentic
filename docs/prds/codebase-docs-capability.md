@@ -140,7 +140,7 @@ It supports the same workflow for greenfield and existing repositories:
 - classify material as long-lived authority, external reference/runbook, fixture documentation, process material or separate evidence surface;
 - produce a migration plan before making mutations;
 - detect broken navigation, stale indexes, duplicate authority claims and prohibited process/status content in long-lived pages;
-- when a Human asks for a full governance pass, selectively orchestrate `zj-domain-modeling`, `zj-docs-architecture`, `zj-debrief` and `zj-neat-freak` without absorbing their specialist workflows.
+- when a Human asks for a full governance pass, selectively orchestrate `zj-domain-modeling`, `zj-docs-architecture` and `zj-debrief` without absorbing their specialist workflows.
 
 It does not prescribe a universal evidence directory, manufacture a second docs taxonomy in a compatible repository, or treat a plan lifecycle event as permission to govern or delete.
 
@@ -162,7 +162,6 @@ These commands retain their established names; the bucket expresses their shared
 
 - `zj-domain-modeling`
 - `zj-debrief`
-- `zj-neat-freak`
 
 > 2026-11-27：`zj-wayfinder` 与 `zj-roadmap-driven` 已删除，长任务决策携带由 `zj-dp-driven`（state-graph 编排）统一承接。
 
@@ -223,7 +222,7 @@ process material → extract durable value → audit authoritative docs
                  → deletion proposal → Human confirmation → deletion
 ```
 
-`zj-debrief` and `zj-neat-freak` remain orthogonal capabilities in this loop. Neither becomes an automatic event handler. `zj-docs-ontology` may compose them only in a Human-requested governance task.
+`zj-debrief` remains a distinct capability in this loop; it is not an automatic event handler. `zj-docs-ontology` may compose it only in a Human-requested governance task.
 
 ## Migration Contract
 

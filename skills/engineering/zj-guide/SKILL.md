@@ -95,7 +95,7 @@ repository's documentation system rather than to implement a feature.
 - **No selected document map; greenfield docs; legacy docs migration; durable/process boundary; or documentation drift** → **`/zj-docs-ontology`**. It is the Human-invoked governance entry point: discover and classify read-only first, then present a map, move, rewrite, synthesis, and deletion proposal. It does not mutate until the Human confirms each named action.
 - **Architecture reader cannot answer a system, layer, subsystem, flow, or shared-rule question** → **`/zj-docs-architecture`**. It maintains the five complementary handbook views and validates their authority and source maps. Use it directly for an architecture slice, or let an explicit ontology pass compose it.
 - **Tracker or triage configuration is missing after a map is selected** → **`/zj-repo-init`**. It configures the issue tracker, triage vocabulary, and concise Agent entrypoints; it never creates a docs map or invokes governance.
-- **A finished task needs a process closeout** → **`/zj-debrief`**. **Broader code/docs/rules/memory drift** → **`/zj-neat-freak`**. They are complementary, not automatic lifecycle triggers.
+- **A finished task needs a process closeout** → **`/zj-debrief`**. **Broader docs governance or drift** → **`/zj-docs-ontology`**. Neither is an automatic lifecycle trigger.
 - **Documentation metrics: line budgets, freshness against declared sources, navigation-orphan or map-only pages** → **`/zj-docs-metrics`**. It is Human-invoked and opt-in: it measures and reports without mutating the docs system; governance moves stay with `/zj-docs-ontology`.
 
 For a domain word or glossary conflict inside any of these routes, use
@@ -162,7 +162,6 @@ Two model-invoked references that run *beneath* the other skills — each the si
 
 - **`/zj-write-a-skill`** — create a new skill or add its bundled resources. Pair it with **`/zj-writing-for-agents`**, the reference for editing skills, `AGENTS.md`, `CLAUDE.md`, or pointer-reached documents.
 - **`/zj-merge-skills-wave`** + **`/zj-merge-skill-pair`** — plan a multi-skill adoption and execute one approved pair as the atomic merge unit. **Maintainer-only**: these live in `maintainer/`, not in the public install; the maintainer install entry is the way to reach them.
-- **`/zj-neat-freak`** — reconcile docs, rules, authorized memory, and workspace residue with actual code and runtime state. Use `/zj-docs-ontology` first when the primary question is the documentation taxonomy, map, authority, or lifecycle.
 
 These routes maintain the skill system itself; ordinary feature work stays on
 the main flow.

@@ -281,8 +281,7 @@ problem.
 
 The lifecycle is `process material → durable extraction → authority audit →
 retirement → inbound references zero → deletion proposal → Human confirmation →
-deletion`. `/zj-debrief` produces process material, and `/zj-neat-freak`
-governs drift; neither is an event hook.
+deletion`. `/zj-debrief` produces process material; it is not an event hook.
 
 Default: preserve meaning. Deletion is a named action with its own
 confirmation, never a default that fires because a page looks unused.
@@ -330,8 +329,7 @@ not a verdict — and a report must never present a green run as settled truth.
 ## Composition
 
 `zj-docs-architecture` maintains the handbook layer. `zj-domain-modeling`
-resolves terminology, `zj-debrief` captures process closeout, and
-`zj-neat-freak` reconciles broader knowledge drift. `zj-repo-init` configures
+resolves terminology, `zj-debrief` captures process closeout. `zj-repo-init` configures
 tracker/triage entrypoints only after a selected map exists; it never invokes
 this skill.
 

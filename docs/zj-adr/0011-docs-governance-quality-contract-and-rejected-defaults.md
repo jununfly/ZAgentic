@@ -72,7 +72,7 @@ freshness 边界、retirement 生命周期、以及"绿灯≠正确"的哲学。
   即红灯。
 - 实施落点：feature `77bc2e3` → PR #224 → merge `dc749a0`（5 files, +526 / −5）。
   `skills/codebase-docs/zj-docs-ontology/scripts/docs_governance.py` 本次零改动。
-- `zj-neat-freak`（漂移对账）与 `zj-debrief`（复盘）仍负责过程层，本 ADR 不改其职责边界。
+- `zj-neat-freak`（漂移对账）与 `zj-debrief`（复盘）仍负责过程层，本 ADR 不改其职责边界。〔2026-12-09 注：neat-freak 已按 ADR 0016 删除；该句为当时史据，现行治理入口见 0016。〕
 - 未决：9 个新术语尚未进 `docs/ontology/ONTOLOGY.md` 词汇表（本次 scope 不含 `docs/` 本体）；
   E16 健康度计量与另两个 required-skill 缺口（跨仓文档规范蒸馏器 / 文档退役与重定向策略器）
   单开一轮。

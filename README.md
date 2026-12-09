@@ -156,7 +156,6 @@ expects, and it accepts either `python3` or `python` on `PATH`.
   input becomes an `unknown` entry or `NEEDS_CONTEXT`, never an invented value.
 - **Closeout** — `/zj-debrief` records process material after work;
   `/zj-docs-ontology` later governs durable extraction and proposed deletion.
-  `/zj-neat-freak` reconciles broader docs, rules, memory, and workspace drift.
 
 ## Public skills
 
@@ -190,7 +189,6 @@ expects, and it accepts either `python3` or `python` on `PATH`.
 - [zj-docs-metrics](./skills/codebase-docs/zj-docs-metrics/SKILL.md) — Opt-in, report-only documentation metrics: budgets, Source-map freshness, navigation-orphan and map-only pages.
 - [zj-debrief](./skills/codebase-docs/zj-debrief/SKILL.md) — Close out a task as process material and route durable conclusions for later synthesis.
 - [zj-domain-modeling](./skills/codebase-docs/zj-domain-modeling/SKILL.md) — Maintain a project's domain language and glossary.
-- [zj-neat-freak](./skills/codebase-docs/zj-neat-freak/SKILL.md) — Reconcile codebase knowledge and governance drift.
 - [zj-dp-driven](./skills/codebase-docs/zj-dp-driven/SKILL.md) — Drive a complex task as one dynamic-programming run over a two-layer state graph; ships a stdlib orchestration CLI (two-layer claims with lease TTL, settlement rounds, two-stage closeout), a cohesion optimizer, Mermaid/HTML views, and metrics; process state is a throwaway SQLite carrier, durable output is its markdown.
 
 ### Productivity

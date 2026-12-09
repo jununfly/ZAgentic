@@ -47,7 +47,7 @@ throughout.
    settle first. A green run proves the checks were consistent, not that content is
    right. L4 findings are Human-queued back into the next L2 proposal — the tool does
    not auto-loop across the two processes. Compose `/zj-domain-modeling`,
-   `/zj-debrief`, `/zj-neat-freak` only as needed.
+   `/zj-debrief` only as needed.
 
 ```sh
 python3 skills/codebase-docs/zj-docs-ontology/scripts/docs_governance.py . --proposal

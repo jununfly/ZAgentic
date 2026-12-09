@@ -257,7 +257,7 @@ map 的每条 markdown 链接 → resolve 命中 pages 内某页 → 加入 map_
 
 ### 10.1 定位不变 + 最强差异化 [现状]
 
-本 skill 仍是 correctness 之外的 measurement 第三轴：`measure()` 返回离群点表（`docs_metrics.py:103`），全程只读、无错误码、无 `proposal`/`mutation`。最强差异化是 **ontology 主动让渡的能力缺口的承接者**——`/zj-docs-ontology` 的 `governance-contract.md`「Rejected defaults」段 把「page size budget / freshness scoring / orphan scoring」整体列为 **rejected default**，理由「目标仓库无 manifest、无统一 source-map 时间戳，任何 score 都是凭空捏造」「carried as a capability gap」；本 skill 用 opt-in `docs/docs-metrics.json`（`docs_metrics.py:173`）补 manifest、消费 `## Source map` + git commit-time（`docs_metrics.py:50-86`）补时间源，正是对该缺口的承接。它也是组内唯一**零跨 skill import、无 `BASE_RULES` 生成块**的成员（已核：`docs_metrics.py` 仅 import 标准库）。与 `zj-neat-freak` 不重叠：neat-freak 是写动作收尾（改文档/记忆/清场），本 skill 是 read-only 度量。裁定：保留独立。
+本 skill 仍是 correctness 之外的 measurement 第三轴：`measure()` 返回离群点表（`docs_metrics.py:103`），全程只读、无错误码、无 `proposal`/`mutation`。最强差异化是 **ontology 主动让渡的能力缺口的承接者**——`/zj-docs-ontology` 的 `governance-contract.md`「Rejected defaults」段 把「page size budget / freshness scoring / orphan scoring」整体列为 **rejected default**，理由「目标仓库无 manifest、无统一 source-map 时间戳，任何 score 都是凭空捏造」「carried as a capability gap」；本 skill 用 opt-in `docs/docs-metrics.json`（`docs_metrics.py:173`）补 manifest、消费 `## Source map` + git commit-time（`docs_metrics.py:50-86`）补时间源，正是对该缺口的承接。它也是组内唯一**零跨 skill import、无 `BASE_RULES` 生成块**的成员（已核：`docs_metrics.py` 仅 import 标准库）。与 ontology 不重叠：ontology 是 Human-invoked 治理 pass（提案/迁移/绑定），本 skill 是 read-only 度量。裁定：保留独立。
 
 ### 10.2 freshness 归属空洞 [现状]
 
@@ -292,18 +292,18 @@ map 的每条 markdown 链接 → resolve 命中 pages 内某页 → 加入 map_
 
 ## 11. 典型应用场景（反验定位与功能边界）
 
-> 本节用场景反向检验 §1 的定位与功能边界是否成立，**非实测读数**——下列命中情况均为设计推演，未经在当前仓库实跑 metrics 验证。每场景标注对应 meter、为何归 metrics、以及为何不归 ontology/architecture/neat-freak。
+> 本节用场景反向检验 §1 的定位与功能边界是否成立，**非实测读数**——下列命中情况均为设计推演，未经在当前仓库实跑 metrics 验证。每场景标注对应 meter、为何归 metrics、以及为何不归 ontology/architecture。
 
 **正向场景（与四个 meter 一一对应）**
 
-- **文档膨胀** → `BUDGET_EXCEEDED`：某 PRD/design 从「一个有界问题」写成什么都往里塞。Human 设 `docs/prds/*.md: 120`，取超预算清单。归 metrics：纯物理行数、零语义；neat-freak 要读内容才判，ontology/architecture 不管长度。
+- **文档膨胀** → `BUDGET_EXCEEDED`：某 PRD/design 从「一个有界问题」写成什么都往里塞。Human 设 `docs/prds/*.md: 120`，取超预算清单。归 metrics：纯物理行数、零语义；ontology/architecture 不管长度。
 - **导航孤岛 / 孤儿页** → `NAV_ORPHAN`：重构把某页从 `docs/README.md` 摘了没删，或新建页既没进 map 又无人链 →「没人知道它存在」。归 metrics：普通 markdown 链接图，与 ontology 的 typed-relation `ORPHAN_PAGE` 不同图、可同页各报一次而互不矛盾。
 - **索引了但零引用** → `MAP_ONLY`：map 链某页、但无第二页引用它。对 entry-point 正常、对本应被引用的细节页是信号；advisory 且仅 `orphans:true` 才跑。
 - **源变了页面没跟上** → `FRESHNESS_DRIFT`（**best-effort 消费者**）：某页声明 `## Source map` 指向 `src/**`，代码改了、页 60 天没动 → 报「最新源比页新 N 天」提示复核。归 metrics：填 §10.2 的归属洞——architecture `SOURCE_*` 只管目标存在/越界、不判时间陈旧。
 
 **工作流 / 结构性场景（反验「独立存在」）**
 
-- **交接前 / 季度体检，metrics 作路由输入**：跑一次得 outlier 表，再分发——预算改写/重挂 → `/zj-docs-ontology`，过期声明 → 页面 owner，清残留 → `/zj-neat-freak`。这是 `SKILL.md`「Report, don't fix」的具象，也是 metrics 不并入别人的理由（它产**提议面**）。
+- **交接前 / 季度体检，metrics 作路由输入**：跑一次得 outlier 表，再分发——预算改写/重挂 → `/zj-docs-ontology`，过期声明 → 页面 owner，清残留 → `/zj-docs-ontology`（Human 确认后）。这是 `SKILL.md`「Report, don't fix」的具象，也是 metrics 不并入别人的理由（它产**提议面**）。
 - **跨仓库可移植的轻量度量**：装进任意新仓库只需 Human 提交 `docs/docs-metrics.json`，单目录拷走即用。归 metrics：组内唯一零 `BASE_RULES`、零跨 skill import（§10.1）；architecture/ontology 搬动需带 `skill-conventions` 词汇体系。
 - **（可选）非阻塞 CI advisory 信号**：Human 自愿把 health 接进 CI 产 PR 评论，但不设 required check（opt-in + `exit 1 only when outliers`）。契合契约拒绝「默认机械 health-score gate」，仅在人想要非阻塞数据时供之。
 
@@ -311,7 +311,6 @@ map 的每条 markdown 链接 → resolve 命中 pages 内某页 → 加入 map_
 
 - 「这页写得对不对 / 全不全」→ 语义判断，归 Human（advisory measurement 不判语义）。
 - 「authority-id 冲突、map 绑定、lifecycle 退役」→ correctness，归 ontology/architecture。
-- 「把文档/规则/记忆与代码同步、清会话残留」→ 写动作收尾，归 neat-freak。
 
 **场景结论**：膨胀/孤岛/零引用三场景全纯自包含，兑现「纯拓扑+物理」定位；freshness 场景印证它必须按 §10.3 定性为 best-effort 消费者才自洽；路由面与可移植性两场景，是 metrics 既「不该并入邻居」又「不必做成大而全」的双重独立理由。
 

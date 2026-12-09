@@ -54,7 +54,7 @@ and each kind has its own authority boundary; this section lists them.
   | Bucket | Count | Responsibility (held by the bucket page, restated here for routing) |
   | --- | --- | --- |
   | `engineering/` | 20 | Daily code work; daily engineering decisions. Merge skills moved to `maintainer/` (maintainer-only). |
-  | `codebase-docs/` | 7 | One-codebase documentation governance; documentation architecture; opt-in doc health metering; DP-driven task orchestration. |
+  | `codebase-docs/` | 6 | One-codebase documentation governance; documentation architecture; opt-in doc health metering; DP-driven task orchestration. |
   | `productivity/` | 13 | Daily non-code workflow skills. |
   | `misc/` | 6 | Kept around but infrequently used. |
   | `research/` | 6 | Evidence production and domain-study methods. |

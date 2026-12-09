@@ -97,8 +97,6 @@ The bucket accepts Human-invoked governance, never auto-triggers it.
   glossary and domain-model maintenance.
 - [zj-debrief](../../skills/codebase-docs/zj-debrief/SKILL.md) — the
   process-material closeout.
-- [zj-neat-freak](../../skills/codebase-docs/zj-neat-freak/SKILL.md) —
-  drift reconciliation.
 - [zj-dp-driven](../../skills/codebase-docs/zj-dp-driven/SKILL.md) — the
   decision carrier for long-running planning work.
 
