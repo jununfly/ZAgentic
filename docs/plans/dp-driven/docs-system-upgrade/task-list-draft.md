@@ -382,6 +382,28 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 
 **L5 抽取契约：frontier 已空，全部分支走完。**
 
+### L6 落地裁决（2026-12-10 grilling 进行中）
+
+| # | 决策 | 裁决 / 依据 |
+|---|---|---|
+| Q16 | `zj-to-plan` 桶归属 | ✅ **a = engineering/**。与链路直接邻居 `to-spec`/`to-tickets` 同桶；桶判据是「谁调用它/什么工作流」，不是「重设了谁」。计数 `engineering/ 20→21`（overview 一处）。 |
+| Q17 | 稳定 ID 落点 | ✅ **a = 只加在 spec**。grilling 是纯对话 skill 不写文件 → 「给 grilling 判定加 ID」无落点；改为判定进 spec 时带 ID（User Story / Implementation Decision slug），`source_why_what` 只指向 spec ID。零改 `zj-grilling`。 |
+| Q18 | ZJ-CONTEXT 新词 | ✅ **b = 只登记概念词**：强 P 锚点 / 两层差分（mod-log / diff-log）/ `source_why_what` 共 4 个。skill 名由 README 索引承载；signal code（`UNRESOLVED_SOURCE_ID`）与字段名（`rework`）是实现细节，不进词汇表。 |
+
+**第五轮裁决（L6 收口）**：
+- **Q20 = a（正式 signal）**：`UNRESOLVED_SOURCE_ID` 进 ontology diagnostic 系统（signal-only，不升格 gate）。同步登记 4 处：`docs_governance.py:SIGNAL_CODES`、`gate-rules.json:never_gate_signals`、`validate_ontology_model.py:SIGNAL_CODES`、`ontology-meta-schema.json:signal_codes`；加 `test_gate.py` 的「所有 signal 已登记」一致性覆盖。依据：Q14=b 说的 signal-only 就是「进 diagnostic 不升格 gate」，prose 告警退化成机械不可查（违背 T12 纪律）。
+- **Q19 = a（只同步被改的 skill）**：物化时同步 `zj-to-plan`（新装）+ `zj-to-spec`（Q17=a 模板加 ID）+ `zj-docs-ontology`（Q20=a signal）到 codex/workbuddy/claude 三 root。按 `git show main:<path>` sha256 + 逐 skill `rsync -a --exclude '__pycache__'` + python 逐文件比对；副本测试串行。禁全量覆盖（有真实风险）、禁依赖 `link-skills.sh`（有 rm -rf 风险）。
+
+**L6 落地契约：frontier 已空。物化清单（改动面）**：
+| 文件/技能 | 改动 | 同步点 |
+|---|---|---|
+| `skills/engineering/zj-to-plan/`（新） | skill 本体：user-invoked frontmatter + 七段内联 schema + 两份 jsonl + 消费协议 | 三副本新装 + `scripts/zagentic-skills-list` + `skills/engineering/README.md` + 顶层 `README.md` |
+| `docs/architecture/ta-zagentic-overview.md` | `engineering/ 20→21` | `rule.bucket-inventory-consistent` 门禁（validate.py 比对 skills/ 树） |
+| `skills/engineering/zj-to-spec/SKILL.md` | User Stories / Implementation Decision 模板加稳定 ID 字段（Q17=a） | 三副本 |
+| `skills/codebase-docs/zj-docs-ontology/`（Q20=a） | 4 处 signal 登记 + `test_gate.py` 覆盖 + `docs_governance.py` 发 `UNRESOLVED_SOURCE_ID` | 三副本 + ontology 289→N 测试 |
+| `ZJ-CONTEXT.md` | 4 个概念词登记（Q18=b） | 无副本（仓库级） |
+
+
 **L5 完整契约汇总（物化输入）**：
 | 项 | 定论 |
 |---|---|
