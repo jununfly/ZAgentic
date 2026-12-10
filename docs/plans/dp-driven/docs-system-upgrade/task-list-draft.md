@@ -329,7 +329,7 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | **L5 衔接** | ① jsonl 差分如何进 `extracted-to` 抽取链 ②「冻结」语义边界 | 选 jsonl 后必然带出 | ❌ **未盘，A 区曾当事实写入** → 见 G1/G2 |
 | **L6 落地** | 桶归属（engineering vs productivity）、ZJ-CONTEXT 新词、三副本、桶计数门禁 | 新建 skill 必然带出 | ❌ **未盘** → 见 G3/G4 |
 | **L7 收尾** | T12 入 carrier 后与 T8 收尾依赖、closeout carry 关系 | draft 结构 | ✅ **已收敛（grilling Q21–Q23）** |
-| **L8 元问题** | grill-with-docs 退役后 grilling+domain-modeling 组合无载体（整链公共病） | F5-3 | ⚠️ 记录未裁决 |
+| **L8 元问题** | grill-with-docs 退役后 grilling+domain-modeling 组合无载体（整链公共病） | F5-3 | ✅ **原问题已证伪关闭（E5）；衍生新问题另立独立 task** |
 
 **闭合判据**：L1–L4 已收敛；L5–L8 为「拓展进来的 scope」，需逐条裁决后才算 T12 问题集完整。
 
@@ -348,7 +348,7 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | **`zj-to-plan` 的桶归属** | ❌ **盲区 G3** | to-spec/to-tickets 在 `engineering/`，to-questionnaire 在 `productivity/`；新 skill 落哪个桶未定 → 影响桶 README / 顶层 README / 桶计数门禁 / ZJ-CONTEXT 登记 |
 | **新术语登记** | ❌ **盲区 G4** | AGENTS.md 硬约定「新领域词 merge 前写入 ZJ-CONTEXT.md」；`zj-to-plan` / 强 P 锚点 / 差分日志 / 工作单元合同 均零命中 → 物化切片必做 |
 | **T12 与 T8 收尾的 carrier 关系** | ✅ **已收敛（E4）** | Q21 plan4 标「已放弃」解锁 closeout；Q22 T12 入 carrier（1 task + 5 ticket）；Q23 T8 不入 carrier（closeout 人工触发） |
-| **`grill-with-docs` 退役后的组合载体** | ⚠️ 已知未决 | F5-3 记录为整链公共问题，未决定立独立 finding / task |
+| **`grill-with-docs` 退役后的组合载体** | ✅ **已裁决（E5）** | 原「无载体」证伪关闭；「指引分散/强度不足」另立独立 task |
 
 **G1/G2 已回写 A 区为「待讨论」标记；G3/G4/T8/grill-with-docs 未决项待 zj 逐条裁决。**
 
@@ -429,6 +429,18 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 
 **L7 完整契约**：closeout 前置 = plan4 已放弃 + T12 task/5 ticket 完成 + governed marker + #352 carry（open item → sealed successor）。T8 在 carrier 外。
 
+### E5. L8 证伪与衍生立项（2026-12-10，T12 scope 闭合）
+
+**F5-3 原断言**：grill-with-docs 退役后 grilling × domain-modeling 组合调用无载体（整链公共病）。
+
+**证伪事实（三条链）**：引导技能文档第 38/185/193 行 三处明确写「pair `/zj-grilling` with `/zj-domain-modeling`」「zj-triage / zj-improve-codebase-architecture 内部也跑 grilling」；`zj-debrief` Step 2 调 domain-modeling。载体一直在，只是 guide 里的路由 prose 而非 wrapper skill。**F5-3 撤回**——与「Grep 查 wrapper 没查 guide」同类坑。
+
+**裁决**：
+- **Q1 = a（L8 原问题关闭）**：「无载体」不成立，且 B1 已裁 user-invoked 不要求必然——「靠人显式调用」是设计选择非缺陷。
+- **Q2 = b（衍生问题独立立项）**：**新问题 = 「grilling × domain-modeling 组合指引分散/强度不足」**（指引散在 guide 3 处 + debrief 1 处、措辞不一、prose 软指引）——**另开独立 task，不进 T12 carrier**。注意：这是 F5-3 证伪后**新定义**的问题（原 Q1=c 的描述），不是 L8 原问题的延续；两者不可混为一谈。
+
+**T12 scope 闭合**：L1–L8 全部收敛（L1–L4 设计、L5 抽取契约、L6 落地、L7 收尾、L8 证伪关闭）。T12 的物化范围 = L6 五项改动面 + L7 carrier 契约；衍生问题在 T12 外独立跟踪。
+
 ### E. 下一步
 
 本轮只固化讨论，**不物化 carrier / 不写 ADR / 不建 skill**。B1–B6 已裁决（B1 user-invoked、B2–B4 消解、B5–B6 收敛），C2/C3/C4 随 B1 消解；C1 是已纠正的史据说明、C5 待实测、C6 是物化时约束。**当前无待讨论项**；zj 可就 F 区 findings 或 A 区设计继续追问，或显式发起物化切片。
@@ -463,7 +475,7 @@ idea → skill[grill-with-docs] <--需验证--> skill[prototype] --一次会话�
 **F5 · 对 B/C 区的影响（延展推论，待 zj 裁决）**：
 1. **B1/B5 的新变量**：整条链除 `grilling` 外全是 `disable-model-invocation: true`（user-invoked）。「必然调用」在既有工作流里**从来不是设计目标**——链上每一步都靠人显式驱动。若 `zj-to-plan` 要求「必然」，它在链里的地位会与所有邻居不一致；这是 B1 选 b（高概率）的新论据。
 2. **`prototype` 有可复用的「产物留痕」模式**：throwaway branch + context pointer + 答案折回 decision——可用于 C5（强 P 锚点撤回未实证）：跑一次真实高频复利场景当 prototype，结论折回 A 区，不靠空想验证。
-3. **F4 暴露链的结构性缺口**：`grill-with-docs` 退役后，grilling 与 domain-modeling 的**组合调用没有载体**（靠人记得两者都调）。这与 T12 的触发问题同构——不是 `zj-to-plan` 独有，是整条链的公共问题。
+3. ~~**F4 暴露链的结构性缺口**：`grill-with-docs` 退役后，grilling 与 domain-modeling 的**组合调用没有载体**（靠人记得两者都调）。这与 T12 的触发问题同构——不是 `zj-to-plan` 独有，是整条链的公共问题。~~ **【2026-12-10 证伪撤回】**：实物核查发现组合指引一直由 引导技能文档第 38/185/193 行 三处承载（"pair it with `/zj-domain-modeling`"），`zj-debrief` Step 2 也调 domain-modeling——「无载体」是把「没有包装 skill」错当成「没有任何指引」。F5-3 撤回；衍生问题（指引分散/强度不足）见 E5 独立立项。
 4. **to-questionnaire 在链外的定位**：F3 不在这条实现链上；它是「决策所需知识在别人脑子里」的旁路。若 T12 的 Human-ratification 决策需要外部输入，它是候选工具，但当前无触发点。
 
 ## 依赖说明（blocks 边语义：A 被阻塞直到 B 完成）
