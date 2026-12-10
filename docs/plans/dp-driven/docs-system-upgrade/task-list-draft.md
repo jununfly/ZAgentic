@@ -328,7 +328,7 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | L4 可达性 | 必然 vs user-invoked、生效范围、豁免 | B1 追问 | ✅ 收敛（user-invoked） |
 | **L5 衔接** | ① jsonl 差分如何进 `extracted-to` 抽取链 ②「冻结」语义边界 | 选 jsonl 后必然带出 | ❌ **未盘，A 区曾当事实写入** → 见 G1/G2 |
 | **L6 落地** | 桶归属（engineering vs productivity）、ZJ-CONTEXT 新词、三副本、桶计数门禁 | 新建 skill 必然带出 | ❌ **未盘** → 见 G3/G4 |
-| **L7 收尾** | T12 入 carrier 后与 T8 收尾依赖、closeout carry 关系 | draft 结构 | ⚠️ 提到未盘 |
+| **L7 收尾** | T12 入 carrier 后与 T8 收尾依赖、closeout carry 关系 | draft 结构 | ✅ **已收敛（grilling Q21–Q23）** |
 | **L8 元问题** | grill-with-docs 退役后 grilling+domain-modeling 组合无载体（整链公共病） | F5-3 | ⚠️ 记录未裁决 |
 
 **闭合判据**：L1–L4 已收敛；L5–L8 为「拓展进来的 scope」，需逐条裁决后才算 T12 问题集完整。
@@ -347,7 +347,7 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | **「冻结」语义边界** | ❌ **盲区 G2** | develop-guides §3 确认 = 开工许可，非内容冻结；须明确锚点 md 冻结 / 差分 jsonl 追加是两份文件 |
 | **`zj-to-plan` 的桶归属** | ❌ **盲区 G3** | to-spec/to-tickets 在 `engineering/`，to-questionnaire 在 `productivity/`；新 skill 落哪个桶未定 → 影响桶 README / 顶层 README / 桶计数门禁 / ZJ-CONTEXT 登记 |
 | **新术语登记** | ❌ **盲区 G4** | AGENTS.md 硬约定「新领域词 merge 前写入 ZJ-CONTEXT.md」；`zj-to-plan` / 强 P 锚点 / 差分日志 / 工作单元合同 均零命中 → 物化切片必做 |
-| **T12 与 T8 收尾的 carrier 关系** | ⚠️ 部分 | T12 尚未入 carrier；T8 = 全量回归 + closeout 依赖所有纳入 task。T12 物化后是否并入 T8 依赖、是否影响 closeout carry，未讨论 |
+| **T12 与 T8 收尾的 carrier 关系** | ✅ **已收敛（E4）** | Q21 plan4 标「已放弃」解锁 closeout；Q22 T12 入 carrier（1 task + 5 ticket）；Q23 T8 不入 carrier（closeout 人工触发） |
 | **`grill-with-docs` 退役后的组合载体** | ⚠️ 已知未决 | F5-3 记录为整链公共问题，未决定立独立 finding / task |
 
 **G1/G2 已回写 A 区为「待讨论」标记；G3/G4/T8/grill-with-docs 未决项待 zj 逐条裁决。**
@@ -417,6 +417,17 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | 溯源校验 | `UNRESOLVED_SOURCE_ID` signal-only（Q14=b） |
 | Plan 落位 | 默认 `docs/plans/zj-to-plan/<topic>.md`，Human 可显式指定覆盖（Q6） |
 | 触发 | user-invoked（B1） |
+
+### E4. L7 收尾契约 grilling（2026-12-10，frontier 空）
+
+**发现的结构性死局（事实）**：`is_complete()` 只判所有 plan 到终态（已完成/已放弃）；`closeout_fork` 只搬 layer-2（finding/ticket）不搬 plan；T6 撤销遗留的 `plan4` 是「未完成」，draft 原写「撤销≠完成，carrier 保留历史遗留未动」——按此 plan4 永不到终态 → `E_NOT_COMPLETE` → closeout 永远到不了 carry 门。
+
+**裁决**：
+- **Q21 = a（plan4 标「已放弃」）**：`task status 4 --set 已放弃`。「撤销≠完成」约束的是不能标「已完成」（伪造成功），未禁止「已放弃」——那是撤销的正确状态。零信息丢失、零重建。closeout 解锁。
+- **Q22 = b（T12 入 carrier，1 task + 5 ticket）**：task T12 + tickets 对应 L6 的五项改动面（新 skill / 计数 / spec ID 模板 / ontology signal / ZJ-CONTEXT 词汇）；与 T1–T7 同形态，complete-check 能追踪全部工作。L7/L8 未决项留 draft（尚未收敛成可执行 ticket）。
+- **Q23 = a（T8 不入 carrier）**：closeout 是「删除 carrier」的终结动作，让它成为 carrier 内 task 是自指矛盾；T8 的回归部分由各 task 的 Verification 覆盖，closeout 由人显式触发。T12 入 carrier 不改变此结论。
+
+**L7 完整契约**：closeout 前置 = plan4 已放弃 + T12 task/5 ticket 完成 + governed marker + #352 carry（open item → sealed successor）。T8 在 carrier 外。
 
 ### E. 下一步
 
