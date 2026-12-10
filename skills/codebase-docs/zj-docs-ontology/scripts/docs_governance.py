@@ -1477,6 +1477,71 @@ def inventory(root: Path, long_lived_names: list[str], process_names: list[str])
     return {"long_lived": long_lived, "process_material": process, "target_defined_categories": target_defined, "evidence_surfaces": evidence, "root_entries": root_entries}
 
 
+SPEC_ID_RE = __import__("re").compile(r"\[(US|D)-[A-Za-z0-9_-]+\]")
+SOURCE_REF_RE = __import__("re").compile(r"^\s*\|[^|]*\|[^|]*\|[^|]*\|\s*(US-[A-Za-z0-9_-]+|D-[A-Za-z0-9_-]+)\s*\|", re.M)
+UNRESOLVED_SOURCE_ID = "UNRESOLVED_SOURCE_ID"
+
+
+def scan_source_id_receipts(
+    root: Path, process_names: list[str], reads: list[str]
+) -> list[dict[str, str]]:
+    """T12 two-log model: a Plan-modification entry's ``source_why_what`` must
+    resolve to a stable ID declared in the repository's spec drafts.
+
+    Specs are generated locally under ``docs/specs/`` (Human publishes to the
+    tracker separately). IDs are author-written slugs of the form
+    ``[US-<slug>]`` / ``[D-<slug>]``. The debrief's `## Plan 修改复盘` H2 carries
+    the referenced ID in a `source_why_what` table column. An ID with no match
+    in any spec draft is a review signal — never a gate, never a delete trigger.
+    """
+    diagnostics: list[dict[str, str]] = []
+    docs = root / "docs"
+    spec_ids: set[str] = set()
+    spec_dir = docs / "specs"
+    if spec_dir.is_dir():
+        for path in sorted(spec_dir.glob("*.md")):
+            page = relative(root, path)
+            if page not in reads:
+                reads.append(page)
+            for match in SPEC_ID_RE.finditer(path.read_text(encoding="utf-8")):
+                spec_ids.add(match.group(0).strip("[]"))
+    if "specs" not in process_names or not (docs / "debriefs").is_dir():
+        return diagnostics
+    for path in sorted((docs / "debriefs").rglob("*.md")):
+        page = relative(root, path)
+        if page not in reads:
+            reads.append(page)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        boundaries: list[tuple[int, str]] = []
+        for lineno, line in enumerate(lines, 1):
+            match = RETRO_H2_RE.match(line)
+            if match:
+                boundaries.append((lineno, match.group("entry").strip()))
+        for idx, (lineno, entry) in enumerate(boundaries):
+            if "Plan 修改复盘" not in entry:
+                continue
+            end = boundaries[idx + 1][0] - 1 if idx + 1 < len(boundaries) else len(lines)
+            body = "\n".join(lines[lineno:end])
+            for ref in SOURCE_REF_RE.finditer(body):
+                source_id = ref.group(1)
+                if source_id in spec_ids:
+                    continue
+                diagnostics.append({
+                    "code": UNRESOLVED_SOURCE_ID,
+                    "path": page,
+                    "entry": entry,
+                    "line": str(lineno),
+                    "signal": True,
+                    "message": (
+                        f"source_why_what '{source_id}' has no matching spec ID "
+                        "in docs/specs/*.md — check the ID was not invented or "
+                        "renumbered; review the mod-log entry, never delete "
+                        "process material on this signal"
+                    ),
+                })
+    return diagnostics
+
+
 def scan_retirement(root: Path, map_path: Path, process_names: list[str]) -> tuple[dict[str, object] | None, list[dict[str, str]]]:
     """Mechanical surface of the retirement contract (governance-contract.md,
     "Retirement").
@@ -1717,6 +1782,10 @@ def report(
         proposal["diagnostics"].extend(  # type: ignore[index]
             scan_debrief_receipts(root, process_names, reads)
         )
+        # T12: plan-modification source IDs must resolve to a local spec draft.
+        proposal["diagnostics"].extend(  # type: ignore[index]
+            scan_source_id_receipts(root, process_names, reads)
+        )
         # Issue #275 Fix 5: one-home-per-fact mechanical signal — signal-only
         # (L7), never an ERROR, never a gate by itself.
         scan_block, scan_diagnostics = duplicate_fact_scan(
@@ -1807,6 +1876,7 @@ SIGNAL_CODES = frozenset({
     "UNMAPPED_PAGE",
     "UNGOVERNED_CORPUS",
     "DEBRIEF_NOT_EXTRACTED",
+    "UNRESOLVED_SOURCE_ID",
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
     "SLOP_STATUS_ANNOTATION",

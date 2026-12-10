@@ -27,6 +27,7 @@
   },
   "never_gate_signals": {
     "DEBRIEF_NOT_EXTRACTED": "a debrief H2 entry has no extracted-to receipt; process material is not blocked by an audit signal (F4 / T3). Escalation is rejected: run a governance pass to record the extraction or adjudicate 'none', never delete on this signal",
+    "UNRESOLVED_SOURCE_ID": "a plan-modification source_why_what ID has no matching spec ID in docs/specs; a review signal for a possibly invented or renumbered reference, never a gate and never a delete trigger",
     "PRESET_DIVERGENCE": "permitted target-repo divergence; escalating would punish legitimate customisation",
     "EXEC_STEP5_FINGERPRINT_MISMATCH": "in-pass self-certification; evidence is not external to the executor (P0 invariant)"
   },

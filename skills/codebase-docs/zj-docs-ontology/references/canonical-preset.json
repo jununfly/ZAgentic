@@ -28,6 +28,7 @@
     ],
     "process": [
       "plans",
+      "specs",
       "debriefs"
     ],
     "notes": "ontology is the ZAgentic-local ontology home (long-lived but repo-specific); other repos may not carry it. Permitted divergence is reported as signal (PRESET_DIVERGENCE), not a vocabulary violation."
