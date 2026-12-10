@@ -19,8 +19,8 @@ A **flow** is a path through the skills. Most paths run along one **main flow**,
 silently invoke another user-only skill. The other user-only routes are
 `zj-caveman`, `zj-composer`, `zj-debrief`, `zj-docs-ontology`, `zj-dry-run`,
 `zj-implement`, `zj-improve-codebase-architecture`, `zj-repo-init`,
-`zj-show-me`, `zj-steelman`, `zj-teach`, `zj-to-questionnaire`, `zj-to-spec`,
-`zj-to-tickets`, `zj-triage`, and `zj-wait-what`.
+`zj-show-me`, `zj-steelman`, `zj-teach`, `zj-to-questionnaire`, `zj-to-plan`,
+`zj-to-spec`, `zj-to-tickets`, `zj-triage`, and `zj-wait-what`.
 
 The merge skills (`zj-merge-skill-pair`, `zj-merge-skills-wave`) are maintainer-only
 and live in the `maintainer/` tree — not part of the public install, so they are
@@ -41,7 +41,7 @@ The route most work travels. You have an idea and want it built.
    - **`/zj-prototype`** to answer the question with throwaway code,
    - **`/zj-handoff`** back what you learned, and reference it from the original idea thread.
 3. **Branch — is this a multi-session build?**
-   - **Yes** → **`/zj-to-spec`** (turn the thread into a spec), then **`/zj-to-tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. On a local tracker that's one file per ticket under `.scratch/<feature>/issues/`, worked blockers-first by hand; on a real tracker the edges become native blocking links, so any ticket whose blockers are done can be grabbed — kick off **`/zj-implement`** per ticket, **`/clear`ing context between each one**. Each ticket is self-contained, so the last one's context is disposable.
+   - **Yes** → **`/zj-to-spec`** (turn the thread into a local spec draft; publish to the tracker only when the Human asks). When the approach is decided and the work will span sessions, use **`/zj-to-plan`** to freeze a strong seven-section work contract with two append-only execution logs — it is the P anchor that gives `/zj-debrief` real material at close-out. Then **`/zj-to-tickets`** to split the plan into tracer-bullet tickets, each declaring its **blocking edges**. On a local tracker that's one file per ticket under `.scratch/<feature>/issues/`, worked blockers-first by hand; on a real tracker the edges become native blocking links, so any ticket whose blockers are done can be grabbed — kick off **`/zj-implement`** per ticket, **`/clear`ing context between each one**. Each ticket is self-contained, so the last one's context is disposable.
    - **No** → **`/zj-implement`** right here, in the same context window.
 
    Either way, **`/zj-implement`** builds each issue by driving **`/zj-tdd`** internally — one red-green slice at a time — then closes out by running **`/zj-code-review`**, a two-axis review (Standards + Spec) of the diff, before committing. Reach for **`/zj-tdd`** on its own when you just want to build a concrete behaviour test-first without a full spec, and **`/zj-code-review`** on its own whenever you want to review a branch or PR against a fixed point.

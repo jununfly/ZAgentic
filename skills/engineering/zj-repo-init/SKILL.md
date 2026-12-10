@@ -1,6 +1,6 @@
 ---
 name: zj-repo-init
-description: "Configures a repository's collaboration entrypoints: issue tracker, triage vocabulary, concise Agent rules, and optionally a develop-guides baseline. Use when tracker or triage setup is needed before `zj-to-tickets`, `zj-to-spec`, or `zj-triage` can operate correctly, or when seeding a repo's engineering baseline."
+description: "Configures a repository's collaboration entrypoints: issue tracker, triage vocabulary, concise Agent rules, and optionally a develop-guides baseline. Use when tracker or triage setup is needed before `zj-to-tickets` or `zj-triage` can operate correctly, before publishing a finalized `zj-to-spec` to the tracker, or when seeding a repo's engineering baseline."
 disable-model-invocation: true
 source: zagentic
 
