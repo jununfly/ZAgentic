@@ -9,7 +9,7 @@
 > **2026-12-09 裁决已收敛**（详见「Human 裁决结果」段）：T4/T5 纳入（本轮立 task + 闸门，
 > 设计后续定）；**T9 方向已重估：删除 neat-freak（ADR 0016 草稿待签），ADR 0015 合并方案
 > 整体作废**；T10 三项全做；候选 4 仍改 `debriefs/`、signal 码同改 `DEBRIEF_NOT_EXTRACTED`
-> （归入候选 4 切片，**已执行落地**）。T12 登记 debrief 重设（独立于 T9）。
+> （归入候选 4 切片，**已执行落地**）。T12 登记 debrief 重设（独立于 T9），**设计已收敛**：新建 `zj-to-plan` 强 P 锚点 skill（详见 T12 判定材料段）；本轮只固化设计，不物化 carrier / 不建 skill。
 > T1 本轮只出只读提案：`t1-source-map-proposal.md`（11 处分两类：3 改页 / 8 归 T7）。
 > 下方候选表保留原始草案供追溯，carrier 现状以 `dp_driven.sqlite` 为准。
 > 改法：直接在这份 md 上增删改、调序号、改依赖；然后告诉我"按 draft 重建"。
@@ -235,8 +235,203 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 4. **复利的可验证性**：如何机械验证"高频复利场景跑通"而非又一次假绿——候选判据是
    C/A 阶段素材不足时要显式报缺，不得编造（与本项目 anti-fake-green 纪律一致）。
 
-**下一步**：zj 显式发起 T12 的完整讨论切片后，走 grilling 收敛设计决策，再决定是否
-物化进 carrier 与是否写 ADR。本轮仅登记，不展开。
+### 设计收敛结果（2026-12-10 zj 逐节点拍板，取代上方「待解张力」的候选状态）
+
+四个张力逐一收敛，全程 grilling 逐节点裁决、不预设结论：
+
+| 节点 | 决策 | 关键依据 |
+| --- | --- | --- |
+| 1 · 成果形态 | **C：新建独立 skill `zj-to-plan`**，定位 = 强 P 锚点，不是又一个转换器 | 现行 debrief 两个脆弱物（grilling baseline 可选 / 事后回忆）。七段工作单元强制完整、Verification 段机械可查、Non-goals 是开工刹车片、Human 确认后才执行 → anchor 从「讨论记录」升级为「工作合同」，切断事后性第一因 |
+| 2 · 价值判断时机 | **D 只按七段槽位做结构化差分，不当场定罪价值；判断推迟到 C** | D 当场判价值必然不完整（当时无关可能事后关键），全量记录又淹没信号；结构化捕获 + 延后判断兼顾两者 |
+| 3 · 载体与触发 | **独立过程材料，`jsonl` 追加式，命名与 Plan 强关联（同 stem、同过程区）** | 锚点只读不污染；同名差分日志从 Plan 一步定位，C/A 零拼接。`extracted-to` 回执不冲突——抽取是追加一条事件行，不是改既有行 |
+| 4 · 显式报缺 | **b：逐条对照 Plan 的 Verification，某锚点无差分/证据即报该项缺，不得编造** | 报缺绑定 C 阶段真正需要的判据（Verification 逐条可判），而非记录数量；「顺利执行无偏差」不误判为缺素材 |
+
+**to- 工具链定位**：`zj-to-plan`（产出七段工作单元 = 强 P 锚点）→ `zj-to-tickets`（吃 plan 拆 tracer-bullet，带 blocking edges）→ 执行 → C/Evaluate → A/Evolve。命名规律为 "Turn X into Y" 的转换器链，`zj-to-plan` 是此前缺的上游锚点生成器，与 `zj-to-spec` 不重叠（spec 是 conversation→spec 的规格综合，plan 是开工合同）。
+
+**差分日志每行 schema（建议）**：时间戳 / 阶段（D）/ 七段槽位 / 锚点原文 / 实际发生 / 证据（命令输出或观察）。append-only。
+
+**裁决过程中撤回的两个风险（留痕，不删）**：①「只做 P、病根在 D」——撤回，强 P 锚点本身就是切断事后性第一因的解法前半；②「命名与 to-spec 重叠」——撤回，放进工具链后定位清晰。**保留的实现约束**：参照的七段权威定义在仓库级约定目录，技能安装态只带自身目录 → 七段 schema 必须内联进 skill 自身文件（build-time copy, never runtime reference），运行时不读仓库级 docs。
+
+**边界**：T12 独立于 T9 合并结论（无论 neat-freak/debrief 如何落位，事后性假设错误都存在）。
+
+**下一步**：本轮只固化设计决策，**不物化 carrier、不写 ADR、不建 skill**。待 zj 显式发起物化切片后，再按此设计建 task/finding/ticket 与 `zj-to-plan` skill。
+
+## T12 完整方案（待讨论盘点，2026-12-10）
+
+> 本节汇总 T12 全部讨论，供 zj 就着完整方案逐条裁决。
+> **A = 已收敛**：默认成立，除非显式重开。
+> **B = 待讨论**：悬而未决，逐条编号，每条给选项与我的倾向。
+> **C = 存疑**：证据不足或我自纠的错误，必须显式处理，不得静默带过。
+
+### A. 方案总览（已收敛）
+
+**四个设计节点**：
+
+| 节点 | 决策 |
+|---|---|
+| 1 成果形态 | C：新建独立 skill `zj-to-plan`，定位 = 强 P 锚点（参照协作约定「工作单元七段」），不是转换器 |
+| 2 判断时机 | D 只按七段槽位做结构化差分，不当场定罪价值；价值判断推迟到 C |
+| 3 载体 + 触发 | 独立过程材料，`jsonl` 追加式，命名与 Plan 同 stem；**user-invoked**（`disable-model-invocation: true`），靠人显式调用 + 强 description，不要求必然、无硬检查无豁免（B1 裁决） |
+| 4 报缺 | b：C 逐条对照 Verification，锚点无差分/证据即报该项缺、不得编造 |
+
+**工具链定位**：`zj-to-plan`（产七段工作单元 = 强 P 锚点）→ `zj-to-tickets`（吃 plan 拆 tracer-bullet）→ 执行 → C/Evaluate → A/Evolve。`zj-to-plan` 是此前缺的上游锚点生成器，与 `zj-to-spec`（conversation→spec 综合）不重叠。
+
+> ⚠️ **2026-12-10 覆盖度审计发现两个未取证盲区（A 区此前当成既定事实，现降为待讨论）**：
+> - **G1 · `extracted-to` 契约冲突（2026-12-10 已裁决 Q1=b，见 E3）**：A 区原写「抽取是追加事件行、不改既有行」，但实物核查——ontology 的 `scan_debrief_receipts()`（原 `scan_retro_receipts()`，同日改名统一）只扫 `docs/debriefs/` 下 **markdown H2 条目的 `extracted-to:` 行**（`RETRO_H2_RE` + `RETRO_RECEIPT_RE`），ontology scripts 零处 `jsonl` 处理。裁决：jsonl 只管 D 差分；C/A 结论由 `zj-debrief` 落成 debrief markdown H2 进抽取链。A 区原描述作废。
+> - **G2 · Human 确认后「冻结」无先例**：A 区写「P 写七段锚点（Human 确认后冻结）」，但 develop-guides §3 写前闸门是「Human 确认工作单元与 Agent 草案；未确认不写」——确认的是**开工许可**，不是**内容冻结**。D 阶段差分要写进同名 jsonl（不改锚点），所以冻结合理，但「冻结」这个词把约定语义扩大了，需明确：锚点 md 冻结、差分 jsonl 追加，二者是两份文件。
+
+
+**运行链路**：P 写七段锚点（Human 确认后冻结）→ D 按槽位 append 差分到同名 jsonl → C 读 jsonl + Verification 逐条检查 → A 沉淀为规则 → ontology 抽取回写 `extracted-to`。append-only 与回执不冲突：抽取是追加事件行，不改既有行。
+
+**边界**：T12 独立于 T9 合并结论；强 P 锚点切断事后性第一因（现行 debrief 依赖可选 grilling baseline + 事后回忆）。
+
+### B. 待讨论项（逐条编号）
+
+| # | 问题 | 裁决 / 状态 |
+|---|---|---|
+| **B1** | 「都会调用」要必然还是高概率？ | ✅ **zj 裁决：不要求必然，user-invoked**（2026-12-10）。与 to- 家族现役形态一致——链上除 grilling 外全是 `disable-model-invocation: true`，由人显式驱动。依据见 F5-①。 |
+| **B2** | 硬检查级别 | ⛔ **随 B1 消解**——不要求必然则无硬检查可做；代码级 assert / prompt 级强指令均不引入。 |
+| **B3** | 豁免规则 | ⛔ **随 B1 消解**——无硬检查即无「豁免开关」，C 区曾讨论的规模/可逆性判据不落地。 |
+| **B4** | 收窄 `zj-to-tickets` 输入契约 | ⛔ **随 B1 消解**——保留 "or the current conversation" 原样；不改 `zj-to-tickets`，零跨 skill 改动。 |
+| **B5** | 触发机制落位 / 随不随 skill 安装 | ✅ **收敛**：user-invoked 的 frontmatter（`disable-model-invocation: true`）+ 强 description 随 skill 走；AGENTS.md 强指针与 develop-guides 约定是**本仓库可选补强**（装到目标 Agent 后失效，见 D 区），非必要条件。C4（单 skill 退化）在 user-invoked 下不成立。 |
+| **B6** | 节点 3「触发」半段落位 | ✅ **已补进 A 区**：`zj-to-plan` 为 user-invoked；触发靠人显式调用 + 强 description（高概率可见），不靠结构约束。生效范围见 D 区。 |
+
+### C. 存疑项 / 我自纠的错误（必须显式处理）
+
+| # | 存疑内容 | 状态 |
+|---|---|---|
+| **C1** | AGENTS.md 指针**不随 skill 安装**——它是 `zj-repo-init` 生成到目标仓库的文件，装了 skill 但没跑 zj-repo-init 的 Agent 拿不到 | 我上轮错判为「随 skill 走」，已纠正；影响 B5 |
+| **C2** | `zj-to-tickets` 的 description 允许 "plan, spec, **or the current conversation**" 直接拆 ticket | ⛔ **随 B1 消解**——不要求必然则无需收窄契约，`zj-to-tickets` 零改动 |
+| **C3** | `zj-to-tickets` 是纯 prompt skill，SKILL.md 的「拒收」是指令不是 assert | ⛔ **随 B1 消解**——不引入硬检查，此存疑不再适用 |
+| **C4** | 只装 `zj-to-plan` 单 skill 时「必然」退化 | ⛔ **随 B1 消解**——user-invoked 本就不追求必然，单 skill 可独立工作 |
+| **C5** | 节点 1 我撤回「病根在 D、只做 P 没用」这个风险，理由是强 P 锚点本身切断事后性第一因——但**这个撤回本身尚未实证**，尚未跑过一次高频复利场景 | 未验证；不推翻当前设计，但标记为待观测 |
+| **C6** | 七段权威定义在仓库级约定目录，skill 安装态只带自身目录 → 七段 schema 必须内联进 skill 自身文件（build-time copy, never runtime reference） | 已确认为实现约束，非方向问题；物化切片时落实 |
+
+### D. 生效范围矩阵
+
+| 机制 | 落位 | 装到目标 Agent 后生效？ |
+|---|---|---|
+| 去 `disable-model-invocation` + 强 description | skill 的 SKILL.md frontmatter | 是，随 skill 走 |
+| 下游硬检查 / 上游交接 | `zj-to-tickets` / `zj-grilling` 的 SKILL.md | 是，但需目标同装对应 skill |
+| AGENTS.md 强指针 | 目标仓库 AGENTS.md（zj-repo-init 生成） | 否，仅跑过 zj-repo-init 的仓库 |
+| develop-guides §2 约定 | 目标仓库仓库级约定目录（zj-repo-init 播种） | 否，同上；需改模板 + 目标仓库重跑 |
+
+### E0. T12 议题总账（scope 闭合清单，2026-12-10）
+
+> 按「T12 要回答的完整问题集」排列，不按讨论时间顺序。目的：把逐步拓展引入的 scope 在纸面上闭合，暴露未盘项。
+
+| 层 | 议题 | 来源 | 状态 |
+|---|---|---|---|
+| L1 根因 | 事后性假设错误 vs 修补 | T12 初始 | ✅ 收敛 |
+| L2 产物 | 形态 / 时机 / 载体 / 报缺 / 触发（+B1 触发） | 四节点 + B1 | ✅ 收敛 |
+| L3 链定位 | to-plan 在 idea→debrief 链位置、spec/plan/tickets 边界、grill-with-docs 退役 | zj 逐步拓展 | ✅ 收敛（F1–F5） |
+| L4 可达性 | 必然 vs user-invoked、生效范围、豁免 | B1 追问 | ✅ 收敛（user-invoked） |
+| **L5 衔接** | ① jsonl 差分如何进 `extracted-to` 抽取链 ②「冻结」语义边界 | 选 jsonl 后必然带出 | ❌ **未盘，A 区曾当事实写入** → 见 G1/G2 |
+| **L6 落地** | 桶归属（engineering vs productivity）、ZJ-CONTEXT 新词、三副本、桶计数门禁 | 新建 skill 必然带出 | ❌ **未盘** → 见 G3/G4 |
+| **L7 收尾** | T12 入 carrier 后与 T8 收尾依赖、closeout carry 关系 | draft 结构 | ⚠️ 提到未盘 |
+| **L8 元问题** | grill-with-docs 退役后 grilling+domain-modeling 组合无载体（整链公共病） | F5-3 | ⚠️ 记录未裁决 |
+
+**闭合判据**：L1–L4 已收敛；L5–L8 为「拓展进来的 scope」，需逐条裁决后才算 T12 问题集完整。
+
+### E2. 覆盖度审计（2026-12-10，zj「整个 scoped context 有没有 canvasing 清晰」）
+
+> 结论：**不清晰**。历史 `SCOPED-CONTEXT.md`（2026-11-18 codebase-docs bucket 重构，497 行）在 repo 内三链零命中（find / git ls-files / status），已按 closeout 归档删除——不属当前 scope。当前 T12 方案的覆盖审计如下。
+
+| 维度 | 覆盖状态 | 证据 / 缺口 |
+|---|---|---|
+| 设计四节点（形态/时机/载体+触发/报缺） | ✅ 已覆盖 | A 区 |
+| 触发机制与生效范围 | ✅ 已覆盖 | B1/B5/D 区 |
+| 三个 to-* skill 形状 + 工作流六环 | ✅ 已覆盖 | F1–F4 |
+| 存疑与自纠 | ✅ 已覆盖 | C1–C6 |
+| **`extracted-to` 与 jsonl 载体的衔接契约** | ✅ **已裁决 Q1=b（见 E3）** | ontology `scan_debrief_receipts()` 只认 markdown H2 + `extracted-to:` 行；scripts 零 jsonl 处理。裁决：jsonl 管 D、debrief md 管 C/A 结论，zj-debrief 桥接 |
+| **「冻结」语义边界** | ❌ **盲区 G2** | develop-guides §3 确认 = 开工许可，非内容冻结；须明确锚点 md 冻结 / 差分 jsonl 追加是两份文件 |
+| **`zj-to-plan` 的桶归属** | ❌ **盲区 G3** | to-spec/to-tickets 在 `engineering/`，to-questionnaire 在 `productivity/`；新 skill 落哪个桶未定 → 影响桶 README / 顶层 README / 桶计数门禁 / ZJ-CONTEXT 登记 |
+| **新术语登记** | ❌ **盲区 G4** | AGENTS.md 硬约定「新领域词 merge 前写入 ZJ-CONTEXT.md」；`zj-to-plan` / 强 P 锚点 / 差分日志 / 工作单元合同 均零命中 → 物化切片必做 |
+| **T12 与 T8 收尾的 carrier 关系** | ⚠️ 部分 | T12 尚未入 carrier；T8 = 全量回归 + closeout 依赖所有纳入 task。T12 物化后是否并入 T8 依赖、是否影响 closeout carry，未讨论 |
+| **`grill-with-docs` 退役后的组合载体** | ⚠️ 已知未决 | F5-3 记录为整链公共问题，未决定立独立 finding / task |
+
+**G1/G2 已回写 A 区为「待讨论」标记；G3/G4/T8/grill-with-docs 未决项待 zj 逐条裁决。**
+
+### E3. L5 抽取契约 grilling 进展（2026-12-10）
+
+**已裁决**：
+- **Q1 = b（zj）**：jsonl 只管 D 差分；**`zj-debrief` 负责依据 Plan 消费差分 jsonl**——完成既定处理（drift / concepts / actions）后，在 C/A 结论中**同时抽取 jsonl 中的有价值信息**，落 `docs/debriefs/*.md`（H2 条目带 `extracted-to: pending`），随后**删除该 jsonl**。抽取链沿用 T3 现有机制、零改动 ontology 扫描逻辑。
+- **函数改名（zj 指令，已执行）**：`scan_retro_receipts()` → `scan_debrief_receipts()`，源码 + 调用点 + 三安装副本 sha256 一致 `d7aabe51…`；ontology skill 289/289 测试绿。draft 中旧名仅作史据保留并标改名。
+
+**第二轮裁决（zj 用「换问题间接回答」解掉 Q4，再逐条裁 Q7/Q8/Q9）**：
+
+- **Q4 被重构取代（zj 间接回答）**：Plan **不是冻结的**——执行中会改，而「改 Plan」本身是最有价值的信号（揭示 Why/What→How 的疏漏）。我推荐的 a（约定不改）被此模型吃掉：若约定不改，mod-log 永远为空。冻结语义不再需要，改为「Plan 修改留痕 + 溯源」。
+- **载体从一份 jsonl 变两份**：
+  - **jsonl #1 = Plan 修改日志**（`mod-log`）：记录执行中对 Plan md 的修改，含义 = 上游 Why/What→How 推进有疏漏；debrief **先消费**。
+  - **jsonl #2 = 执行差分日志**（`diff-log`）：相对确定 Plan 的执行偏差，含义 = 执行过程有问题；debrief **后消费**。
+  - 消费顺序 = Evolve 优先级：先修根因（规划方法），再修枝叶（执行习惯）。
+- **Q7 = b**：mod-log 每条 `\{old, new, reason, source_why_what\}`——额外记「对应 spec/grilling 的哪条原始判定」，否则无法定位上游哪里漏了。severity 不在执行中判断（节点 2 纪律），推迟到 debrief 消费时算。
+- **Q8 = a**：diff-log 基线 = **最终 Plan**（含所有 mod-log 应用后）——两类信号正交（Plan 质量归 mod-log，执行质量归 diff-log），避免把 Plan 改动引起的连带偏差误算成执行问题。
+- **Q9 = b**：debrief 产出**两 H2/任务**（`## Plan 修改复盘` + `## 执行差分复盘`），各自 `extracted-to`——与两类信号一一对应，保住「先修规划再修执行」的复利方向。现行 debrief 模板（Drift/Concepts/Actions 三段）要拆成两套。
+
+**第三轮裁决**：
+- **Q13 = c（显式声明稳定 ID）**：spec/grilling 产物里给每条判定打作者写的稳定 ID（如 `US-07-login-retry`），mod-log 的 `source_why_what` 引用它。理由：唯一同时满足跨会话稳定 + 人可读 + 不随编辑漂移；序号会漂、文本哈希不可读且文本一改就漂。**连带代价（显式记下）**：改 spec 模板（User Stories 每条加 ID）+ grilling 设计树输出格式（每个判定节点加 ID）——跨 skill 改动，用户写判定时要填 ID。这是 T12 的重设成本，不是额外范围。
+- **Q12 = b（各含专属段）**：`## Plan 修改复盘` = 疏漏清单（old/new/source_why_what/severity）+ Evolve 动作（修规划方法）；`## 执行差分复盘` = 差分清单（锚点/实际/证据）+ Evolve 动作（修执行习惯）。Concepts 只在执行差分里提（术语在执行中涌现）。理由：两类信号语义不同，强套同一套三段模板会削掉差异。severity 在此阶段算（执行中不判断，节点 2 纪律）。
+- **Q10 + Q11 = 命名 a + 删除 a**：两份日志 = `<plan>.mod.jsonl` / `<plan>.diff.jsonl`（同 stem + 后缀，与 `.events.jsonl` 惯例一致）；debrief 消费两份后**都删**——md 已完整承载 old/new/source/severity + 差分/证据，过程材料使命完成。
+- **Q6 = 默认 a + Human 可覆盖**：默认落 `docs/plans/zj-to-plan/<topic>.md`（tracked 过程区，可 review，两份 jsonl 同目录同 stem）；Human 调用时可显式指定目标路径覆盖默认值。这是「默认 + 显式覆盖」形态，非二选一。
+
+**第四轮裁决（L5 收口）**：
+- **Q5 = c（单码 + entry 名区分）**：两 H2 共用 `DEBRIEF_NOT_EXTRACTED`，靠 scanner 已有的 `entry` 字段区分（`## Plan 修改复盘` / `## 执行差分复盘`）——**零改动 ontology**。
+- **Q14 = b（debrief 消费时校验，signal-only）**：mod-log 的 `source_why_what` 若在上游产物找不到对应 ID → 报 `UNRESOLVED_SOURCE_ID` signal（signal-only，不升格 gate，与 T3 doc-slop 纪律一致）。只保证「引用不悬空」，不保证唯一性。
+- **Q15 = b（severity 绑定可判据）**：不写形容词，写 `rework: true/false`（是否导致返工）+ 影响的 Verification 锚点数（数值），debrief 从两份 jsonl 机械算出。三档枚举否掉（假精确）。
+
+**L5 抽取契约：frontier 已空，全部分支走完。**
+
+**L5 完整契约汇总（物化输入）**：
+| 项 | 定论 |
+|---|---|
+| 载体 | 两份 jsonl：`<plan>.mod.jsonl`（Plan 修改，先消费）+ `<plan>.diff.jsonl`（执行差分，后消费） |
+| mod-log 每条 | `{old, new, reason, source_why_what}`；`source_why_what` = 上游判定稳定 ID（Q13=c，spec/grilling 产物要加 ID 字段，跨 skill 改动） |
+| diff-log 基线 | 最终 Plan（含所有 mod-log 应用后），两类信号正交（Q8=a） |
+| 消费后 | debrief 消费两份 → 删两份 jsonl（Q10/11=a），md 完整承载结论 |
+| debrief 产物 | 两 H2/任务（Q9=b）：`## Plan 修改复盘`（疏漏清单+severity+Evolve 修规划）/ `## 执行差分复盘`（差分清单+Concepts+Evolve 修执行），各带 `extracted-to: pending` |
+| severity | `rework: bool` + 影响锚点数，机械算出（Q15=b） |
+| 抽取链 | 沿用 `scan_debrief_receipts()` + `DEBRIEF_NOT_EXTRACTED`，靠 entry 名区分两类 H2（Q5=c），零改 ontology |
+| 溯源校验 | `UNRESOLVED_SOURCE_ID` signal-only（Q14=b） |
+| Plan 落位 | 默认 `docs/plans/zj-to-plan/<topic>.md`，Human 可显式指定覆盖（Q6） |
+| 触发 | user-invoked（B1） |
+
+### E. 下一步
+
+本轮只固化讨论，**不物化 carrier / 不写 ADR / 不建 skill**。B1–B6 已裁决（B1 user-invoked、B2–B4 消解、B5–B6 收敛），C2/C3/C4 随 B1 消解；C1 是已纠正的史据说明、C5 待实测、C6 是物化时约束。**当前无待讨论项**；zj 可就 F 区 findings 或 A 区设计继续追问，或显式发起物化切片。
+
+### F. findings 延展（2026-12-10，zj 扩大 scope 后的观察，待讨论）
+
+> 触发：zj 指出「要解决讨论中发现的问题，客观上要扩大 scope」，要求延展四组形状 + 既有工作流。以下均为实物取证，非推测。
+
+**F1 · zj-to-spec 的形状**：conversation → spec，发布到 tracker（打 `ready-for-agent` 标签）。**七个模板段**：Problem Statement / Solution / User Stories（长编号清单）/ Implementation Decisions / Testing Decisions / Out of Scope / Further Notes。（初稿误写「六段」，2026-12-10 核对模板实为七段。）硬约束：不写具体文件路径与代码片段（会 stale）；例外——prototype 产出若编码了决策（状态机 / reducer / schema / type shape），可内联进对应 Decision 并注明来源。前置依赖：`zj-repo-init` 提供的 tracker + triage vocabulary。**user-invoked**（`disable-model-invocation: true`）。
+
+**F2 · zj-to-tickets 的形状**：plan / spec / conversation → tracer-bullet 垂直切片，每片声明 blocking edges，发布到 tracker。五步：Gather context（可接 spec path / issue no / URL）→ Explore（optional）→ Draft slices（每片穿过全层、独立可验证、单个 fresh context window 可容纳；wide refactor 走 expand–contract 例外）→ Quiz user（粒度 / 边 / 合并拆分，迭代到批准）→ Publish（本地 `.scratch/` 一票一文件 或 真 tracker 原生 blocking；打 `ready-for-agent`）。同样禁具体路径 / 代码片段，同样有 prototype 内联例外。**user-invoked**。
+
+**F3 · zj-to-questionnaire 的形状**：把「你独自答不了的决策」→ 交给单一收件人填写的问卷。核心纪律 **"Grill the send, not the subject"**——只 grill 发送（给谁、要拿回什么），不 grill 主题（收件人才有知识）。三步：问收件人角色 / 专长 → 问要拿回的具体决策或事实 → 写文档（Purpose / From-To-How used / Context / How to answer / 主题分节 / Anything else），落到当前目录 `to-questionnaire-<slug>.md`。**user-invoked**。
+
+**F4 · 既有工作流（zj 给出，逐环实物核对）**：
+
+```
+idea → skill[grill-with-docs] <--需验证--> skill[prototype] --一次会话做不完--> skill[to-spec]
+     → skill[to-tickets] → 实现过程 → skill[code-review] → 实现过程 → skill[debrief]
+```
+
+| 环 | 实物核对结果 |
+|---|---|
+| `grill-with-docs` | **不是现役 skill**。曾是 `skills/codebase-docs/zj-grill-with-docs/`——1 行 wrapper（`/zj-grilling` 设计树追问 + `/zj-domain-modeling` 术语纪律）。2026-11-18 zj 裁决「1 删」；ADR 0012 里的 `zj-grill-with-docs` 是历史会话名（时点 2026-11-08）。三安装根 grill 目录只有 `zj-grilling`。**链首已退役**，现役等价物 = grilling + domain-modeling 两个显式调用。 |
+| `prototype` | 现役。throwaway code 回答一个设计问题；两个分支（LOGIC 单 HTML 状态机推演 / UI 单路由多变体），二选一错则整个 prototype 白费。六条通则：day one 标记 throwaway、trivial to run、默认无持久化、跳 polish、surface state、完成后把验证过的决策折回真代码 + prototype 作为 primary source 存 throwaway branch 并留 context pointer 到实现 issue。无测试。 |
+| `<--需验证-->` | prototype 的 question 来自 grilling 的设计树分支——**grilling 产出的待验证判定 → prototype 回答它 → 答案折回 spec 的 Implementation Decisions 或推翻原判定**。这是双向箭头的原因：答案可能否掉 grilling 结论（ADR 0012 即此形态）。 |
+| `--一次会话做不完-->` | to-spec 是**规模溢出闸门**：prototype 验证完、确认工作跨多个 fresh context window 时，才需要 spec 固化 + tickets 切片。小规模实现不需要 spec/tickets。 |
+| `to-spec → to-tickets` | 直接衔接：spec 是 tickets 的合法输入之一（F2 第 1 步明确接受 spec path）。 |
+| `code-review` | 现役但**双轴**：Standards（仓库文档标准 + Fowler smell baseline）/ Spec（对照 origin issue/spec），两轴并行 sub-agent。前置 fixed point（commit/branch/tag/merge-base）由人给出。 |
+| `debrief` | 现役，user-invoked，事后复盘（drift / concepts / actions + `extracted-to` 回执）。**这正是 T12 要重设的一环**。 |
+
+**F5 · 对 B/C 区的影响（延展推论，待 zj 裁决）**：
+1. **B1/B5 的新变量**：整条链除 `grilling` 外全是 `disable-model-invocation: true`（user-invoked）。「必然调用」在既有工作流里**从来不是设计目标**——链上每一步都靠人显式驱动。若 `zj-to-plan` 要求「必然」，它在链里的地位会与所有邻居不一致；这是 B1 选 b（高概率）的新论据。
+2. **`prototype` 有可复用的「产物留痕」模式**：throwaway branch + context pointer + 答案折回 decision——可用于 C5（强 P 锚点撤回未实证）：跑一次真实高频复利场景当 prototype，结论折回 A 区，不靠空想验证。
+3. **F4 暴露链的结构性缺口**：`grill-with-docs` 退役后，grilling 与 domain-modeling 的**组合调用没有载体**（靠人记得两者都调）。这与 T12 的触发问题同构——不是 `zj-to-plan` 独有，是整条链的公共问题。
+4. **to-questionnaire 在链外的定位**：F3 不在这条实现链上；它是「决策所需知识在别人脑子里」的旁路。若 T12 的 Human-ratification 决策需要外部输入，它是候选工具，但当前无触发点。
 
 ## 依赖说明（blocks 边语义：A 被阻塞直到 B 完成）
 
