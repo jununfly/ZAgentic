@@ -1170,6 +1170,21 @@ _Avoid_: 把约束写成能力, 把数据对象写成技术节点, 把角色当�
 `satisfied / violated / unknown`，由差异条目的 `context-verdicts` 逐条给出；`violated` 须绑定显式否定证据，`unknown` 须附最小验证计划。**与供给四态是两套枚举，不得混用**；它不改变差异条目的 `verdict`，只补「能力结构相同但上下文条件不同」这类差异（如两个项目都 `native`，一个数据不出域、一个依赖第三方模型服务）。
 _Avoid_: 与 native/adapted/unsupported/unknown 混用, 压成单一标量, 一次裁决批量套用多个项目
 
+**强 P 锚点 (strong P anchor)**:
+`zj-to-plan` 产出的七段工作单元 md，PDCA 循环里 P 阶段的**开工合同**：Human 确认后冻结，含逐条可机械验收的 Verification 段。它把记录协议前置到任务生命周期——D 阶段的差分记录以它为基线，C/A 阶段以它为检查锚点。区别于同名但不同物：**Task Plan / Plan**（Composer 能力编排合同）与 **dp-driven task_plan**（状态机生命周期容器）都不是这个七段工作单元。
+_Avoid_: grilling baseline（可选、事后）、事后回忆式复盘、Composer Plan、dp-driven task_plan
+
+**两层差分 / 双 jsonl (two-log model)**:
+`zj-to-plan` 的两份追加式日志，捕获两种**不同**的偏差，不得混记：`.mod.jsonl`（Plan 修改日志——执行中对合同的修订，含义是 Why/What→How 有疏漏，debrief **先**消费以修上游规划方法）；`.diff.jsonl`（执行差分日志——相对**最终** Plan 的偏差，含义是执行有问题，debrief **后**消费以修执行习惯）。消费顺序即 Evolve 优先级：先修根因再修枝叶。消费后两份日志删除，结论完整落进 debrief md 的两个 H2。
+_Avoid_: 把 Plan 改动引起的连带偏差记进执行差分, 执行中给差分定罪价值, 单日志混记两类信号
+
+**mod-log / diff-log**:
+两层差分的两个具体载体，同 stem 文件：`<topic>.mod.jsonl` 每行 `{old, new, reason, source_why_what}`（后者指向 spec 的稳定 ID）；`<topic>.diff.jsonl` 每行 `{anchor, actual, evidence}`。基线为最终 Plan（含所有已应用 mod-log），保证两类信号正交。
+
+**source_why_what（溯源 ID 引用）**:
+mod-log 条目里指向「上游 spec 判定」的稳定 ID 字段，形式 `US-<slug>` / `D-<slug>`，对应 `zj-to-spec` 草稿里作者写的 `[US-<slug>]` / `[D-<slug>]`。debrief 消费时写进 `## Plan 修改复盘` 的表格列；ontology pass 对照 `docs/specs/*.md` 机查，找不到发 `UNRESOLVED_SOURCE_ID` signal-only。稳定 = 作者写、不随列表重排漂移；禁止事后发明或改号。
+_Avoid_: 序号引用（会漂）, 文本哈希（不可读）, 凭空造 ID
+
 ## Flagged ambiguities
 
 - **Ticket** is a distinct concept: the external-tracker carrier, not a synonym of

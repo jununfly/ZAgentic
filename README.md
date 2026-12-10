@@ -179,7 +179,8 @@ expects, and it accepts either `python3` or `python` on `PATH`.
 - [zj-review-findings](./skills/engineering/zj-review-findings/SKILL.md) — Triage and respond to review findings: confirm the ref, verify before accepting or refuting, prove coverage with a mutation test, and draw the machine-check vs review boundary.
 - [zj-tech-design-review](./skills/engineering/zj-tech-design-review/SKILL.md) — Review a technical design from framing through rollout and validation.
 - [zj-to-tickets](./skills/engineering/zj-to-tickets/SKILL.md) — Slice a plan or spec into blocking-aware tracer-bullet tickets.
-- [zj-to-spec](./skills/engineering/zj-to-spec/SKILL.md) — Turn the current conversation into a spec and issue.
+- [zj-to-spec](./skills/engineering/zj-to-spec/SKILL.md) — Turn the current conversation into a local spec draft; publish to the tracker only on request.
+- [zj-to-plan](./skills/engineering/zj-to-plan/SKILL.md) — Turn a decided approach into a strong seven-section work contract with two append-only execution logs.
 - [zj-prototype](./skills/engineering/zj-prototype/SKILL.md) — Build a throwaway prototype to answer a design question.
 
 ### Codebase Docs

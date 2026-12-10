@@ -391,7 +391,8 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | Q18 | ZJ-CONTEXT 新词 | ✅ **b = 只登记概念词**：强 P 锚点 / 两层差分（mod-log / diff-log）/ `source_why_what` 共 4 个。skill 名由 README 索引承载；signal code（`UNRESOLVED_SOURCE_ID`）与字段名（`rework`）是实现细节，不进词汇表。 |
 
 **第五轮裁决（L6 收口）**：
-- **Q20 = a（正式 signal）**：`UNRESOLVED_SOURCE_ID` 进 ontology diagnostic 系统（signal-only，不升格 gate）。同步登记 4 处：`docs_governance.py:SIGNAL_CODES`、`gate-rules.json:never_gate_signals`、`validate_ontology_model.py:SIGNAL_CODES`、`ontology-meta-schema.json:signal_codes`；加 `test_gate.py` 的「所有 signal 已登记」一致性覆盖。依据：Q14=b 说的 signal-only 就是「进 diagnostic 不升格 gate」，prose 告警退化成机械不可查（违背 T12 纪律）。
+- **Q20 = a（正式 signal）**：`UNRESOLVED_SOURCE_ID` 进 ontology diagnostic 系统（signal-only，不升格 gate）。登记 **2 处**：`docs_governance.py:SIGNAL_CODES`、`gate-rules.json:never_gate_signals`；加 `test_gate.py` 的「所有 signal 已登记」一致性覆盖。依据：Q14=b 说的 signal-only 就是「进 diagnostic 不升格 gate」，prose 告警退化成机械不可查（违背 T12 纪律）。
+  > **【2026-12-10 物化时更正】** 原契约写「4 处登记（含 `validate_ontology_model.py:SIGNAL_CODES`、`ontology-meta-schema.json:signal_codes`）」是**事实错误**：ontology 有两条独立一致性轴——L1–L3 文档治理（`docs_governance.py`，17 signals + gate-rules 登记）与 L4 模型结构（`validate_ontology_model.py`，2 signals：`CONTENT_UNCOVERED`/`ANCHOR_RECEIPT_DRIFT`，不进 gate-rules）。`DEBRIEF_NOT_EXTRACTED` 先例只登记前轴。`UNRESOLVED_SOURCE_ID` 治理「过程材料引用完整性」属前轴，按先例 2 处。ontology 双轴设计本身合理，不改。Module D 两 signal 未进 gate-rules 另记独立 finding（见 E6），不在 T12 内处理。
 - **Q19 = a（只同步被改的 skill）**：物化时同步 `zj-to-plan`（新装）+ `zj-to-spec`（Q17=a 模板加 ID）+ `zj-docs-ontology`（Q20=a signal）到 codex/workbuddy/claude 三 root。按 `git show main:<path>` sha256 + 逐 skill `rsync -a --exclude '__pycache__'` + python 逐文件比对；副本测试串行。禁全量覆盖（有真实风险）、禁依赖 `link-skills.sh`（有 rm -rf 风险）。
 
 **L6 落地契约：frontier 已空。物化清单（改动面）**：
@@ -400,7 +401,7 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 | `skills/engineering/zj-to-plan/`（新） | skill 本体：user-invoked frontmatter + 七段内联 schema + 两份 jsonl + 消费协议 | 三副本新装 + `scripts/zagentic-skills-list` + `skills/engineering/README.md` + 顶层 `README.md` |
 | `docs/architecture/ta-zagentic-overview.md` | `engineering/ 20→21` | `rule.bucket-inventory-consistent` 门禁（validate.py 比对 skills/ 树） |
 | `skills/engineering/zj-to-spec/SKILL.md` | User Stories / Implementation Decision 模板加稳定 ID 字段（Q17=a） | 三副本 |
-| `skills/codebase-docs/zj-docs-ontology/`（Q20=a） | 4 处 signal 登记 + `test_gate.py` 覆盖 + `docs_governance.py` 发 `UNRESOLVED_SOURCE_ID` | 三副本 + ontology 289→N 测试 |
+| `skills/codebase-docs/zj-docs-ontology/`（Q20=a，已更正 2 处登记） | 2 处 signal 登记 + `test_gate.py` 覆盖 + `docs_governance.py` 发 `UNRESOLVED_SOURCE_ID` | 三副本 + ontology tests |
 | `ZJ-CONTEXT.md` | 4 个概念词登记（Q18=b） | 无副本（仓库级） |
 
 
@@ -441,9 +442,23 @@ P（计划）/ D（执行）阶段已经流失，C（检查）阶段再完整也
 
 **T12 scope 闭合**：L1–L8 全部收敛（L1–L4 设计、L5 抽取契约、L6 落地、L7 收尾、L8 证伪关闭）。T12 的物化范围 = L6 五项改动面 + L7 carrier 契约；衍生问题在 T12 外独立跟踪。
 
+### E6. 独立 finding（不在 T12 物化范围）
+
+**F-ONTO-01 · Module D 两个 signal 未进 gate-rules.json**（2026-12-10 物化时发现，zj 裁决独立记录、不在 T12 处理）：
+- **事实**：ontology model 校验脚本的 `SIGNAL_CODES = {CONTENT_UNCOVERED, ANCHOR_RECEIPT_DRIFT}` 两个 signal **未登记**进 gate 规则页（ontology 技能内的 gate-rules 配置）；`test_gate.py` 的「所有 signal 已登记」一致性测试只覆盖文档治理脚本那套 17 个。`DEBRIEF_NOT_EXTRACTED` 等 L1–L3 signal 都进了 gate-rules，Module D 的两个游离在外。
+- **为何可能是问题**：若消费者想 gate 这两个 signal，gate-rules 无登记 → 行为未定义；若设计意图是「Module D 只输出 stdout diagnostic、永不进 gate 层」，则当前无机制表达这个意图（没有 never-gate 声明）。
+- **为何不在 T12 修**：它与 `UNRESOLVED_SOURCE_ID`（过程材料引用完整性，L1–L3 轴）不同轴，是 ontology model 结构校验轴（L4）的独立问题；且 ontology 双轴设计本身合理。混入 T12 会扩大 scope。
+- **待判定**：这是设计意图（diagnostic-only）还是漏登记？需单独查 SKILL.md / Module D 设计页与 gate 消费方，再决定补 gate-rules 还是显式声明 diagnostic-only。**独立拾起，不占用 T12 carrier。**
+
 ### E. 下一步
 
-本轮只固化讨论，**不物化 carrier / 不写 ADR / 不建 skill**。B1–B6 已裁决（B1 user-invoked、B2–B4 消解、B5–B6 收敛），C2/C3/C4 随 B1 消解；C1 是已纠正的史据说明、C5 待实测、C6 是物化时约束。**当前无待讨论项**；zj 可就 F 区 findings 或 A 区设计继续追问，或显式发起物化切片。
+~~本轮只固化讨论，不物化 carrier / 不写 ADR / 不建 skill。~~ **【2026-12-10 物化切片已完成】**：
+
+- **物化落地**：新建 `zj-to-plan` skill（七段内联 schema + 两份 jsonl + 消费协议）；`zj-to-spec` 加稳定 ID + 改本地草稿 `docs/specs/<slug>.md`（tracker 发布降为 Human 显式触发）；`zj-repo-init` 依赖描述弱化；`zj-guide` 登记新 skill + 路由；ontology 加 `UNRESOLVED_SOURCE_ID`（2 处登记 + scanner + specs process category + 5 测试红转绿）；索引/计数/ZJ-CONTEXT 4 词；三副本 393 文件哈希零差异、副本 294/294。
+- **契约更正（物化时发现，已回写）**：①Q20 从「4 处登记」更正为 2 处（ontology 双轴，Module D 不属此 signal）——Module D 未进 gate-rules 另记 F-ONTO-01；②`UNRESOLVED_SOURCE_ID` 的硬伤（spec 在 tracker 无法机查）由 zj 裁决「spec 本地化到 docs/specs/」解掉；③debrief md 的 `source_why_what` 表格列格式已写进 zj-to-plan consumption contract，与 scanner 对齐。
+- **carrier 迁移**：plan4 标「已放弃」（Q21 解锁 closeout）；新建 task T12（id 7）+ 5 ticket（12–16，对应 L6 五项改动面）并全部标完成；`is_complete: true`，8 plan 全终态。open_items 9 为历史遗留（T6 撤销 + 7 guardrail），留 #352 carry。
+- **门禁**：closure 0/0、dangling 0 link/68 WARN、ontology 294/294、validate 无阻断、plugin 65 skills 通过、diff-check 干净。
+- **未 push**（zj 未触发）。剩余：C5（强 P 锚点高频复利实测）、F-ONTO-01、衍生 finding（指引一致性）——均为 T12 外独立跟踪。
 
 ### F. findings 延展（2026-12-10，zj 扩大 scope 后的观察，待讨论）
 
