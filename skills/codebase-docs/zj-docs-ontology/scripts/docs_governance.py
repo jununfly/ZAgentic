@@ -1399,7 +1399,7 @@ RETRO_RECEIPT_RE = re.compile(
 RETRO_UNRESOLVED = frozenset({"", "pending", "tbd", "待抽取"})
 
 
-def scan_retro_receipts(
+def scan_debrief_receipts(
     root: Path, process_names: list[str], reads: list[str]
 ) -> list[dict[str, str]]:
     """One signal per retro H2 entry lacking a durable-extraction receipt.
@@ -1715,7 +1715,7 @@ def report(
         )
         # F4 (T3): retro extraction receipt — signal-only, never a gate.
         proposal["diagnostics"].extend(  # type: ignore[index]
-            scan_retro_receipts(root, process_names, reads)
+            scan_debrief_receipts(root, process_names, reads)
         )
         # Issue #275 Fix 5: one-home-per-fact mechanical signal — signal-only
         # (L7), never an ERROR, never a gate by itself.
