@@ -87,6 +87,16 @@ intentional "run this skill inside the ZAgentic repo" rules (`skills/engineering
 - absolute source paths (`/Users/.../ZAgentic/`, `/home/.../jununfly/`, `C:\...`)
   as an advisory "review" signal.
 
+An installed skill resolves its own script paths from its **install root**
+(`Path(__file__).resolve().parents[1]` in code; `$ONTOLOGY_SKILL_ROOT` in
+`SKILL.md` handoffs), never from the target repo's CWD. This extends to
+`--help` text: a default path printed there is a runtime-resolved value, not a
+hardcoded source-tree path — printing the absolute form reads as a broken
+install and invites a false "validator is missing" conclusion (exactly the
+#366 cross-skill handoff defect). Show an install-relative placeholder instead
+(e.g. `<ontology_skill_root>/references/canonical-preset.json`); locked by the
+ontology skill's help-portability regression test.
+
 It scans `skills/` (excluding `tests/`, `fixtures/`, `artifacts/`,
 `__pycache__`, `evals/`, binaries) and supports an inline `# closure-allow`
 suppression for documented exceptions. See the script for the authoritative
