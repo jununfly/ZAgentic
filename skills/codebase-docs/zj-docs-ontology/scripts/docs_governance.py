@@ -1943,7 +1943,8 @@ def main() -> int:
         "--preset",
         type=Path,
         metavar="PATH",
-        help=f"canonical preset path (default: the skill-root sibling {DEFAULT_PRESET})",
+        help="canonical preset path (default: <ontology_skill_root>/references/canonical-preset.json, "
+             "resolved from this script's install root — never CWD or the target repo)",
     )
     args = parser.parse_args()
     if args.topic is not None and not valid_topic(args.topic):
