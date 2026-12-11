@@ -65,6 +65,7 @@ python3 "$ONTOLOGY_SKILL_ROOT/scripts/validate_ontology_model.py" <repo> --model
 
 **dp-driven closeout handoff — marker owner (canonical, verbatim):**
 > marker 由 Human 在执行 zj-docs-ontology 正式 pass 后写入；dp-driven 只消费；ontology 只以它作 UNGOVERNED_CORPUS 前置门，不产出。
+> The marker is written by the Human after the zj-docs-ontology formal pass; dp-driven only consumes it; ontology only reads it as the UNGOVERNED_CORPUS precondition and never produces it.
 
 This skill **reads** a `.governed.json` marker only as the `UNGOVERNED_CORPUS` precondition;
 it never writes one. The Human writes it after the confirmed pass (`--proposal --topic T

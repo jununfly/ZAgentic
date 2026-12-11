@@ -1356,7 +1356,7 @@ def scan_ungoverned_corpus(
 
     UNMAPPED_PAGE deliberately exempts process material, but a zj-dp-driven run
     hands its corpus off as durable with a `.governed.json` marker that the Human
-    writes after a confirmed ontology pass — leaving the dir in a gap neither
+    writes after the zj-docs-ontology formal pass — leaving the dir in a gap neither
     skill owns. This
     closes only that gap: for each process dir carrying a `.governed.json`
     marker, every markdown under it that resolves from no map link fires. The
