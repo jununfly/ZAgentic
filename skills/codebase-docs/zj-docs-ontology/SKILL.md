@@ -49,12 +49,28 @@ throughout.
    not auto-loop across the two processes. Compose `/zj-domain-modeling`,
    `/zj-debrief` only as needed.
 
+`$ONTOLOGY_SKILL_ROOT` = this SKILL.md's own directory, resolved by the loading agent.
+The scripts are `<ontology_skill_root>/scripts/docs_governance.py` and
+`<ontology_skill_root>/scripts/validate_ontology_model.py` — relative to this skill's
+**install root**, never to the governed repo's CWD. A source-tree checkout happens to
+expose them under the repo's `skills/` bucket; an install does not.
+
 ```sh
-python3 skills/codebase-docs/zj-docs-ontology/scripts/docs_governance.py . --proposal
-python3 skills/codebase-docs/zj-docs-ontology/scripts/docs_governance.py . --validate
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <repo> --proposal --topic <topic> --emit-checklist  # formal pass
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <repo> --validate --topic <topic>                  # checklist cross-check
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <repo> --validate                                  # read-only, non-signoff
 # L4 model validation runs in a separate process; <repo> positional + --model are required
-python3 skills/codebase-docs/zj-docs-ontology/scripts/validate_ontology_model.py . --model <path/to/model.json>
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/validate_ontology_model.py" <repo> --model <path/to/model.json>
 ```
+
+**dp-driven closeout handoff — marker owner (canonical, verbatim):**
+> marker 由 Human 在执行 zj-docs-ontology 正式 pass 后写入；dp-driven 只消费；ontology 只以它作 UNGOVERNED_CORPUS 前置门，不产出。
+
+This skill **reads** a `.governed.json` marker only as the `UNGOVERNED_CORPUS` precondition;
+it never writes one. The Human writes it after the confirmed pass (`--proposal --topic T
+--emit-checklist` + Human-confirmed execution), then dp-driven consumes it as its closeout
+gate. Source-tree paths above are for repo development only; an installed skill resolves
+its own root at load time (see the consuming skill's step-2 handoff).
 
 ## Shared conventions
 
@@ -105,8 +121,8 @@ same report and escalate **both** tiers — SKILL.md hard, refs + design-body so
 gating — at a terminal `working → shippable` handoff:
 
 ```sh
-python3 skills/codebase-docs/zj-docs-ontology/scripts/docs_governance.py . --validate | \
-  python3 skills/codebase-docs/zj-docs-ontology/scripts/check_gate.py \
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <repo> --validate | \
+  python3 "$ONTOLOGY_SKILL_ROOT/scripts/check_gate.py" \
     --escalate SLOP_BUILD_LEDGER --escalate SLOP_BUILD_LEDGER_ADVISORY
 ```
 

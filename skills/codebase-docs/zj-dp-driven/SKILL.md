@@ -191,12 +191,22 @@ clears it with no stored field touched (see [data model](references/dp_driven-da
 
 ### Closeout (§5.2)
 
+> **Owner (canonical)**: marker 由 Human 在执行 zj-docs-ontology 正式 pass 后写入；dp-driven 只消费；ontology 只以它作 UNGOVERNED_CORPUS 前置门，不产出。
+> The marker is written by the Human after the zj-docs-ontology formal pass; dp-driven only consumes it; ontology only reads it as the UNGOVERNED_CORPUS precondition and never produces it.
+
 ```bash
 $DP closeout summary "$DB" --out docs/plans/dp-driven/login/process-summary.md  # 步 1
 $DP metrics report    "$DB" --out docs/plans/dp-driven/login/metrics.md         # 步 1b (§9 numbers into the corpus)
 # 步 1.5 (#352, optional): open finding/ticket still on the carrier → hand them to a successor
 $DP closeout fork "$DB" --to docs/plans/dp-driven/login/next.sqlite             # 唯一复制点; receipt + sealed successor
-# 步 2: Human 用 zj-docs-ontology 治理该目录 md，然后写 dp_driven.governed.json
+# 步 2: zj-docs-ontology 是独立安装的 skill — 加载它时解析其 SKILL.md 所在目录为
+# $ONTOLOGY_SKILL_ROOT；校验脚本是 <ontology_skill_root>/scripts/docs_governance.py，
+# 相对该 skill 安装根，不在被治理目标仓里。禁止在目标仓 find 该脚本。
+# 正式 pass（Human 确认后）→ 写 proposal.json + checklist.json；Human 随后写 marker：
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <target_repo> --proposal --topic <topic> --emit-checklist
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <target_repo> --validate --topic <topic>   # 交叉核对 checklist（非签核）
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <target_repo> --validate                   # 只读报告；EXEC_CHECKLIST_NOT_DECLARED, exit 0, 非签核
+# 三步都不产出 marker；marker 由 Human 在正式 pass 后手写（见 closeout contract）。
 $DP closeout check  "$DB"                                                       # marker + carry gate
 $DP closeout delete "$DB" --force                                               # 步 3 (also removes the event log, the consumed marker and the receipt; unseals the successor)
 # 下一 run 接续 open 项（不复制、不解封）:

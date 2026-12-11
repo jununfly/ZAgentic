@@ -1355,8 +1355,9 @@ def scan_ungoverned_corpus(
     """Post-closeout governed-directory coverage (issue #336).
 
     UNMAPPED_PAGE deliberately exempts process material, but a zj-dp-driven run
-    signs off its carrier directory with a `.governed.json` marker and hands that
-    corpus off as durable — leaving the dir in a gap neither skill owns. This
+    hands its corpus off as durable with a `.governed.json` marker that the Human
+    writes after a confirmed ontology pass — leaving the dir in a gap neither
+    skill owns. This
     closes only that gap: for each process dir carrying a `.governed.json`
     marker, every markdown under it that resolves from no map link fires. The
     marker is the precondition, so ordinary (unmarked) process pages stay

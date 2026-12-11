@@ -94,10 +94,11 @@ call, not an error. This is the pre-flight the validate run performs before
 any proposal may anchor on the map as a reliable baseline.
 
 **The closeout hand-off gap.** Process material is exempt from map-binding above —
-correctly, because most of it is transient. But a `zj-dp-driven` run signs its carrier
-directory off with a `.governed.json` marker and hands that corpus over as durable,
-leaving it in a gap neither skill owns: dp-driven says "ontology governs it", while the
-exemption above means no check binds it. `UNGOVERNED_CORPUS` closes only that governed
+correctly, because most of it is transient. But a `zj-dp-driven` run hands its corpus
+over as durable with a `.governed.json` marker that the Human writes after a confirmed
+ontology pass (dp-driven only consumes it; this skill only reads it as the
+`UNGOVERNED_CORPUS` precondition), leaving it in a gap neither skill owns: dp-driven says
+"ontology governs it", while the exemption above means no check binds it. `UNGOVERNED_CORPUS` closes only that governed
 subset: for each process directory carrying a `.governed.json` marker, every **markdown**
 page under it that no existing map link resolves to fires one signal, so a committed
 closeout page cannot stay silently unmapped on a green run. The marker is the precondition

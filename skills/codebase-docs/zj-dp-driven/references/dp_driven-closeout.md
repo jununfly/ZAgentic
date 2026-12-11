@@ -18,7 +18,8 @@ So the fixed order is:
 所有 task 到终态 (§5.1)
   → 步 1: 导出 process-summary.md（结构性关系快照，sqlite 仍可读）
   → 步 1.5（可选，#352）: 若有 open finding/ticket → closeout fork 搬进后继库
-  → 步 2: Human 用 zj-docs-ontology 治理该目录那组 md（含快照）→ 写 .governed.json marker
+  → 步 2: Human 加载独立安装的 zj-docs-ontology，跑正式 pass 治理该目录那组 md（含快照）
+          → 写 .governed.json marker（owner 见下）
   → 步 3: 删 sqlite（+ sidecar + 已消费的 receipt）
 ```
 
@@ -41,8 +42,14 @@ $DP closeout summary docs/plans/dp-driven/<topic>/dp_driven.sqlite \
 $DP metrics report docs/plans/dp-driven/<topic>/dp_driven.sqlite \
      --out docs/plans/dp-driven/<topic>/metrics.md
 
-# 步 2 — external: run zj-docs-ontology on that md directory, then the Human writes the marker
-#         (see marker contract below)
+# 步 2 — external: zj-docs-ontology is a separately installed skill. Load it and resolve
+#         $ONTOLOGY_SKILL_ROOT = directory of its SKILL.md; the validator is
+#         <ontology_skill_root>/scripts/docs_governance.py (relative to THAT skill's
+#         install root, NOT to this target repo — never `find` it here).
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" . --proposal --topic <topic> --emit-checklist  # formal pass
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" . --validate --topic <topic>                  # checklist cross-check
+python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" . --validate                                  # read-only report, non-signoff
+# Human writes the marker after the formal pass (see marker contract below).
 
 # 步 3 — teardown (guarded)
 $DP closeout check   docs/plans/dp-driven/<topic>/dp_driven.sqlite      # verifies marker + carry gate
@@ -126,8 +133,9 @@ in code instead of a prose hope (§5.2's order must be enforceable, not advisory
   producing ontology pass chose to record); dp-driven only echoes it as an advisory signal and never
   re-derives or verifies it (that would couple the two skills' hashing, breaking §5.4 closure).
 
-> **Boundary**: the marker is produced by the zj-docs-ontology workflow, not by this skill. This
-> skill only *requires its presence* before deleting. That keeps §5.3's authority direction intact:
+> **Owner (canonical)**: marker 由 Human 在执行 zj-docs-ontology 正式 pass 后写入；dp-driven 只消费；ontology 只以它作 UNGOVERNED_CORPUS 前置门，不产出。
+>
+> This skill only *requires its presence* before deleting. That keeps §5.3's authority direction intact:
 > dp-driven never writes durable docs; ontology owns them. It also keeps runtime closure (AGENTS.md):
 > the skill reads only a file in its own Human-specified carrier directory, not `docs/`.
 
