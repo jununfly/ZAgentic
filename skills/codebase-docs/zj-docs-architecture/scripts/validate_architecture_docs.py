@@ -62,6 +62,10 @@ _INLINE_CORE = _load_inline_conventions()
 # the shared domain and re-rendered here is accepted, proving the read is wired.
 MAP_KINDS = {k for k in _INLINE_CORE["doc-kind"]["values"] if k == "architecture-map"}
 VALID_ARCHITECTURE_KINDS = {k for k in _INLINE_CORE["doc-kind"]["values"] if k.startswith("architecture-")}
+# issue #367: the closed doc-kind domain distinguishes a *known* non-architecture
+# authority (adr, plan, reference, …) from a missing or misspelled kind. Only
+# the former is exempt from the view contract; the latter is still a defect.
+VALID_DOC_KINDS = set(_INLINE_CORE["doc-kind"]["values"])
 # Authority values and naming core rules come from the inlined shared domain.
 VALID_AUTHORITIES = set(_INLINE_CORE["authority"]["values"])
 _NAME_RULES = {rule["id"]: rule for rule in _INLINE_CORE["naming-syntax-core"]["rules"]}
@@ -346,11 +350,22 @@ def validate(root: Path, *, explicit_map: str | None = None) -> tuple[list[Diagn
         # contract (issue #275 Fix 4): existence above is the only check.
         if entry.role == "supporting":
             continue
-        if kind not in VALID_ARCHITECTURE_KINDS:
-            diagnostics.append(Diagnostic("PAGE_KIND_INVALID", relative, "doc-kind must be an architecture view or map"))
+        # issue #367: `role: primary` is shared with zj-docs-ontology, where it
+        # means authority binding — an ADR is a legitimate durable primary
+        # authority. The view contract (kind, name, sections, process headings)
+        # applies only to architecture-* doc-kinds; other known doc-kinds keep
+        # the authority-binding layer and are otherwise left alone. An unknown
+        # or missing kind is still rejected as a malformed primary claim.
+        # The architecture-family prefix check keeps PAGE_KIND_INVALID reachable
+        # for a kind that claims the family but is absent from the derived enum —
+        # otherwise a hardcoded VALID_ARCHITECTURE_KINDS would pass the canary.
+        is_architecture_page = kind in VALID_ARCHITECTURE_KINDS
+        claims_architecture = bool(kind) and kind.startswith("architecture-")
+        if kind not in VALID_DOC_KINDS or (claims_architecture and not is_architecture_page):
+            diagnostics.append(Diagnostic("PAGE_KIND_INVALID", relative, "doc-kind is missing or unknown; architecture pages must be an architecture view or map"))
         if authority not in VALID_AUTHORITIES:
             diagnostics.append(Diagnostic("PAGE_AUTHORITY_INVALID", relative, "authority is missing or invalid"))
-        if not is_navigation:
+        if is_architecture_page and not is_navigation:
             for code, message in naming_diagnostics(entry.target.stem):
                 diagnostics.append(Diagnostic(code, relative, message))
         page_headings = headings(page_text)
@@ -366,7 +381,7 @@ def validate(root: Path, *, explicit_map: str | None = None) -> tuple[list[Diagn
                 bindings = [item for item in entries if item.target == entry.target and item.authority_id == authority_id]
                 if len(bindings) != 1:
                     diagnostics.append(Diagnostic("AUTHORITY_MAP_BINDING", relative, "map must bind this primary path and authority-id exactly once"))
-            if not is_navigation:
+            if is_architecture_page and not is_navigation:
                 for heading in sorted(COMMON_HEADINGS):
                     if heading not in page_headings:
                         diagnostics.append(Diagnostic("PAGE_CONTRACT_MISSING", relative, f"missing required section: {heading}"))

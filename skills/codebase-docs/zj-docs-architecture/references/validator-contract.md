@@ -27,6 +27,21 @@ previously selected entries is gone; a page-role declaration inside page
 frontmatter is not recognized and is reported as `ROLE_DECLARATION_OUT_OF_MAP`
 (signal).
 
+issue #367: `role: primary` is shared with `zj-docs-ontology`, where it means
+authority binding — an ADR is a legitimate durable primary authority, not an
+architecture view. Before the view contract is applied, the validator filters
+on the page's declared `doc-kind`: only the `architecture-*` family gets
+`PAGE_KIND_INVALID`, `PAGE_NAME_*`, `PAGE_CONTRACT_MISSING`,
+`PAGE_VIEW_CONTRACT_MISSING`, and `PAGE_PROCESS_HEADING`. A primary page with
+any other *known* doc-kind (`adr`, `plan`, `reference`, `agreement`, …) keeps
+the authority layer (`AUTHORITY_ID_MISSING`, `AUTHORITY_ID_DUPLICATE`,
+`AUTHORITY_MAP_BINDING`) and source-map checks, and is otherwise not a view.
+A missing or unknown `doc-kind` still fires `PAGE_KIND_INVALID`, as does a kind
+that claims the `architecture-` family but is absent from the inlined domain:
+the exemption is by declared kind, not by absence of one. The split is keyed
+on frontmatter, never on a path substring, so a `role: primary` ADR is a normal
+ontology binding rather than a page the architecture validator must reject.
+
 A linked page inside `docs/architecture/` without a role declaration fails
 open: no contract is applied, and one `PAGE_ROLE_UNDECLARED` signal (per page)
 reminds the author to declare. That detection never opens the page — the
@@ -48,8 +63,9 @@ python3 skills/codebase-docs/zj-docs-architecture/tests/test_validator.py
 Fixtures prove valid minimal and multi-view handbooks, missing contract fields,
 duplicate authority, source-map drift, unaccepted ADR use, unstable page naming,
 role declaration (supporting exemption, undeclared fail-open, out-of-map
-residue), the no-read boundary for process/evidence files, and a repository laid
-out unlike this one.
+residue), a primary ADR bound in the map alongside a real architecture view,
+the no-read boundary for process/evidence files, and a repository laid out
+unlike this one.
 
 ### The external-layout fixture
 

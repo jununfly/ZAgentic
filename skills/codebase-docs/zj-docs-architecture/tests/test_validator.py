@@ -117,6 +117,84 @@ class RoleDeclarationTest(unittest.TestCase):
         self.assertIn("signal PAGE_ROLE_UNDECLARED", proc.stdout)
 
 
+ADR_PRIMARY = "adr-primary-in-map"
+
+
+class PrimaryAuthorityBindingTest(unittest.TestCase):
+    """issue #367 — `role: primary` is the ontology authority-binding
+    declaration, not an architecture-view selector. The same field is shared
+    with zj-docs-ontology, where an ADR is legitimately the durable authority.
+    Only pages whose declared doc-kind is in the architecture family receive
+    the view contract; a primary ADR stays clean and keeps its authority checks.
+    """
+
+    def validate(self, fixture: str = ADR_PRIMARY):
+        return VALIDATOR.validate(FIXTURES / fixture)
+
+    def codes(self, fixture: str = ADR_PRIMARY) -> set[str]:
+        return {item.code for item in self.validate(fixture)[0]}
+
+    def test_a_primary_adr_in_the_map_is_clean(self) -> None:
+        # Before the fix: PAGE_KIND_INVALID + PAGE_NAME_PREFIX + 5x
+        # PAGE_CONTRACT_MISSING + PAGE_PROCESS_HEADING, and exit 1.
+        self.assertEqual(set(), self.codes())
+
+    def test_the_primary_adr_is_actually_read(self) -> None:
+        # Green must not mean "silently skipped".
+        _, reads, _ = self.validate()
+        self.assertTrue(
+            any(path.endswith("docs/zj-adr/0001-canonical-decision.md") for path in reads),
+            reads,
+        )
+
+    def test_the_real_architecture_view_is_still_checked(self) -> None:
+        # The exemption is by kind, not a wholesale switch-off of the validator.
+        with mutated_fixture(ADR_PRIMARY) as repo:
+            page = repo / "docs" / "architecture" / "ta-overview.md"
+            page.write_text(page.read_text(encoding="utf-8").replace("## Question\n", ""))
+            self.assertIn("PAGE_CONTRACT_MISSING", {item.code for item in VALIDATOR.validate(repo)[0]})
+
+    def test_authority_binding_still_fires_for_a_primary_adr(self) -> None:
+        # Dropping the view contract may not drop the authority layer: the ADR
+        # is still a primary authority page and must carry an authority-id.
+        with mutated_fixture(ADR_PRIMARY) as repo:
+            adr = repo / "docs" / "zj-adr" / "0001-canonical-decision.md"
+            adr.write_text(
+                adr.read_text(encoding="utf-8").replace("authority-id: docs.adr.canonical-decision\n", "")
+            )
+            self.assertIn("AUTHORITY_ID_MISSING", {item.code for item in VALIDATOR.validate(repo)[0]})
+
+    def test_an_unknown_primary_doc_kind_is_still_rejected(self) -> None:
+        # The exemption is for *known* non-architecture kinds, not for a missing
+        # or misspelled kind. PAGE_KIND_INVALID must stay reachable.
+        with mutated_fixture(ADR_PRIMARY) as repo:
+            adr = repo / "docs" / "zj-adr" / "0001-canonical-decision.md"
+            adr.write_text(
+                adr.read_text(encoding="utf-8").replace("doc-kind: adr", "doc-kind: not-a-kind")
+            )
+            self.assertIn("PAGE_KIND_INVALID", {item.code for item in VALIDATOR.validate(repo)[0]})
+
+    def test_an_unknown_architecture_family_kind_is_still_rejected(self) -> None:
+        # A kind that claims the architecture family but is absent from the
+        # derived domain must not become a free pass. This also keeps the
+        # shared-conventions canary able to detect a hardcoded kind enum.
+        with mutated_fixture(ADR_PRIMARY) as repo:
+            adr = repo / "docs" / "zj-adr" / "0001-canonical-decision.md"
+            adr.write_text(
+                adr.read_text(encoding="utf-8").replace(
+                    "doc-kind: adr", "doc-kind: architecture-canary-ish"
+                )
+            )
+            self.assertIn("PAGE_KIND_INVALID", {item.code for item in VALIDATOR.validate(repo)[0]})
+
+    def test_the_fixture_exits_zero(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(MODULE_PATH), str(FIXTURES / ADR_PRIMARY)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+
+
 NAMING = "invalid-page-naming"
 STABLE_CONTROL = "docs/architecture/ta-catalog.md"
 EXTERNAL = "valid-external-layout"
@@ -449,6 +527,7 @@ class InlinedConventionsBindingTest(unittest.TestCase):
         expected_maps = {k for k in core["doc-kind"]["values"] if k == "architecture-map"}
         self.assertEqual(expected_kinds, VALIDATOR.VALID_ARCHITECTURE_KINDS)
         self.assertEqual(expected_maps, VALIDATOR.MAP_KINDS)
+        self.assertEqual(set(core["doc-kind"]["values"]), VALIDATOR.VALID_DOC_KINDS)
         self.assertEqual(set(core["authority"]["values"]), VALIDATOR.VALID_AUTHORITIES)
         rules = {r["id"]: r for r in core["naming-syntax-core"]["rules"]}
         self.assertEqual(set(rules["no-status"]["tokens"]), VALIDATOR.NAME_STATUS_TOKENS)

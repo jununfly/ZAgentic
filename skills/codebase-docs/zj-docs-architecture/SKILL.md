@@ -100,6 +100,9 @@ views with an explicit `role: primary` declaration per primary entry (map
 entry level is the only legal declaration position; `role: supporting` exempts
 derived views from the primary contract), each primary view has one mapped
 `authority-id`, source-map targets exist, and the validator exits successfully.
+The view contract applies only to `architecture-*` doc-kinds: a `role: primary`
+ADR is an ontology authority binding, so it keeps authority checks but is not
+held to view naming or section structure.
 A migration stays a proposal until the Human confirms its named moves, rewrites,
 and deletions.
 
