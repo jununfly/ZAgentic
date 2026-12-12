@@ -7,10 +7,11 @@ model-elements: [entity.design]
 
 # zj-knowledge-bundle skill 设计文档（OPM + OKF 驱动的本地资料库策展层）
 
-> **状态：设计已收敛 / 未实现。** 本文固化 2026-12-11 对 Open Knowledge Format、Knowledge Catalog、
-> 本地资料库落点的讨论，以及同日追加的 OPM 语义层、sqlite 索引层与深度追问结论，作为后续实现的
-> SoT。§7.1 列出全部已裁决项；**§7.2 无剩余开放问题**。本文不描述任何已落地的代码，因此不含
-> commit、文件行号或 SHA 断言。
+> **状态：设计已收敛 / 未实现。** 本文固化 2026-12-11 至 12-12 对 Open Knowledge Format、
+> Knowledge Catalog、OPM 数据形状与 sqlite 性能的调研和五轮追问结论，作为后续实现的 SoT。
+> §1.4 是**口径冻结表**（一个概念只定义一次，其余章节只引用，含字段登记元规则）；§7.1 列出全部
+> 已裁决项；**§7.2 无剩余开放问题**。本文不描述任何已落地的代码，因此不含 commit、
+> 文件行号或 SHA 断言。
 
 ## 1. Know Why：为什么不是"另一个资料库 skill"
 
@@ -19,31 +20,32 @@ model-elements: [entity.design]
 资料库 skill 的价值不在"把文件放进去"，而在**让知识可复用、可追责、可迁移、可统一表达**。
 拆成四条约束：
 
-1. **可迁移**：Skill 是安装态单元，只携带自身目录；任何运行时依赖外部目录或客户端能力的方案
-   都违反本仓 `docs/designs/zj-skill-runtime-closure.md` 的闭包原则。**例外边界**：本 skill 不静态
-   引用任何固定外部路径；外部仓库根是 Human 在运行时经 `--repo-root` 显式传入的参数，参数值不写入
-   skill 文件、不写进 ZAgentic 的 tracked 文件。closure-lint 约束的是「写死的外部依赖」，不是
-   「Human 运行时提供的目标路径」——后者与 ADR 0010 的非项目产物问 Human 规则一致。
+1. **可迁移**：Skill 是安装态单元，只携带自身目录；任何运行时依赖固定外部路径或客户端能力的
+   方案都违反本仓 `docs/designs/zj-skill-runtime-closure.md` 的闭包原则。**例外边界**：外部仓库根
+   是 Human 在运行时经 `--repo-root` 显式传入的参数，参数值不写入 skill 文件、不写进 ZAgentic 的
+   tracked 文件。closure-lint 约束的是「写死的外部依赖」，不是「Human 运行时提供的目标路径」——
+   后者与 ADR 0010 的非项目产物问 Human 规则一致。
 2. **可追责**：一个结论必须能回答"从哪来、谁确认、什么时候过期"，否则 agent 维护的语料会随着
    重写次数增加而不可信。
 3. **可复用**：知识必须能脱离产生它的会话与客户端被再次读取；绑定单一客户端的存储不满足此条。
 4. **语义统一**：结构与行为不能用两套互不相认的模型——否则"系统由什么组成"和"系统做什么"
-   之间的连接只能靠人脑补全。OPM 正是为消掉这道缝而存在。
+   之间的连接只能靠人脑补全。OPM 正是为消掉这道缝而存在；其 single-model 哲学要求**一份图数据
+   同时表达结构与行为**，不是两套各自维护的视图。
 
 **关键修正（zj 2026-12-11 拍板）**：WorkBuddy 资料库只能在 WorkBuddy 内使用，**不在本 skill 范围**。
 bundle 指向 **Human 传入的外部本地 git 目录**，不是 ZAgentic 仓内路径；ZAgentic 的 `tmp/` 只作
-scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 是可重建派生索引，git 版本化发生在那个外部仓库。
+scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 只是可选性能挂件（§1.4）。
 
 ### 1.2 四个事实源
 
 | 源 | 定位 | 对本设计的意义 |
 |---|---|---|
-| **OPM（Object-Process Methodology，ISO/PAS 19450:2015 / ISO 19450:2024）** | Dov Dori 提出的概念建模方法；极简本体 = 有状态对象 + 改变对象的过程；图形 OPD 与文本 OPL **语义等价双模态**；OPD 层级可放大/下钻 | **语义层**：用一个模型统一表达系统结构与行为；过程连接表达消耗/产生/状态变化，结构连接表达聚合-参与、泛化-特化 |
-| `GoogleCloudPlatform/open-knowledge-format` | **已 deprecated**，迁至 `open-knowledge-format/open-knowledge-format`，现行 spec **v0.3** | **表示层**：字段契约（来源/信任/新鲜度/索引/链接图），不是可照搬的旧仓 |
+| **OPM（Object-Process Methodology，ISO/PAS 19450:2015 / ISO 19450:2024）** | Dov Dori 提出的概念建模方法；极简本体 = 有状态对象 + 改变对象的过程；本体 = things + typed links + OPD 层级；图形 OPD 与文本 OPL **语义等价双模态** | **语义层**：用一个模型统一表达系统结构与行为；边是独立实体、无所有者（不属于 source 也不属于 target） |
+| `GoogleCloudPlatform/open-knowledge-format` | **已 deprecated**，迁至 `open-knowledge-format/open-knowledge-format`，现行 spec **v0.3** | **表示层**：字段契约（来源/信任/新鲜度/索引/链接图）；markdown link 是 untyped，类型化语义必须走扩展数据 |
 | `GoogleCloudPlatform/knowledge-catalog` | 云平台工具集（原 Dataplex），活跃维护 | **流程参照**：Metadata-as-Code 双向同步状态基线、`kcagent enrich` 的可插拔资料源；平台 API 不进本 skill |
 | WorkBuddy 内置资料库能力 | 空间/节点树/语义检索/剪藏/发布入库 | **不在本 skill 范围**：只能在 WorkBuddy 内使用，不导入、不导出、不作为运行时依赖 |
 
-**结论**：**OPM 给语义，OKF 给表示，Knowledge Catalog 给流程，外部 git 仓库 + sqlite 派生索引给落点。**
+**结论**：**OPM 给语义，OKF 给表示，Knowledge Catalog 给流程，外部 git 仓库目录树给落点。**
 四者不能混成一层。
 
 ### 1.3 术语对齐（OPM）
@@ -52,19 +54,54 @@ zj 的表述是「对象 - 过程 - 状态：用一个模型，统一表达系�
 标准本体是「**有状态对象**（stateful objects）+ **转换它们的过程**（processes that transform
 them）」：状态是对象的属性，而非与对象、过程并列的一等实体。
 
-**本设计处理**：保留 zj 的三元组表述作为面向人的说法；落到 sqlite 表结构时，state 通过
-`state_of` 外键指向 `kind=object` 的 `thing` 行，由 `procedural_link` 的 `from_state`/`to_state`
-记录过程对对象状态的改变。这是**对齐而非推翻**——若后续确认要把状态提升为一等实体，改 §5.2
-的表结构并在 §7.1 增补裁决，不静默漂移。
+**本设计处理**：保留 zj 的三元组表述作为面向人的说法；状态内联为 object 的 `states` 列表（§1.4），
+不独立成文件。这是**对齐而非推翻**——若后续确认要把状态提升为一等实体，改 §1.4 口径表并在 §7.1
+增补裁决，不静默漂移。
+
+### 1.4 口径冻结表（单一定义源）
+
+> 五轮审核证明：同一概念在多处各写一遍会反复引入矛盾。**下表是这些概念的唯一定义**；§2–§5
+> 只引用，不复述、不改口径。要改口径必须改本表并在 §7.1 增补裁决。
+
+| 概念 | 冻结口径 |
+|---|---|
+| 唯一 SoT | 仓库目录树中的**文本**：OKF 条目 `.md`（节点与正文）+ 仓库根**单一** `graph.opm.yaml`（所有边 + OPD 视图）+ 配置 + 根 `index.md`。sqlite 与渲染文本均非 SoT |
+| 节点（thing） | **只在条目 `.md` 的 `x-zj-opm` 定义一次**（`kind`/`id`/`opd_id`/`states`）；节点集合 = 扫描目录树中所有含 `x-zj-opm` 的 `.md`，**无独立节点清单**；`graph.opm.yaml` 只按 id 引用，不重复定义 |
+| 状态（state） | **内联**为 object 的 `states: [...]` 列表，不独立成文件、不是独立 thing。**existence 与 state 正交**：consumption/result 是存在性变化，不占用 state 字段（ISO 19450：无 `non-existent` 状态） |
+| 边（link） | **只在仓库根单一 `graph.opm.yaml` 定义一次**。边无所有者，不写进条目、不按 topic 拆文件——跨 topic 边天然落在同一文件。`source`/`target` **按 ISO 19450 方向语义存**（见字段登记表），不是无向端点 |
+| OPD 视图 | 同在 `graph.opm.yaml`（`opd_id`/`parent_id`/members）；条目正文的 Mermaid 图是其派生文本表达 |
+| OPL / Mermaid 文本 | **纯派生渲染物**：由 `curate` 从结构化定义按 `opm-contract.md` 模板生成，存条目正文；**不是权威**、不手写。手工编辑导致分歧 → audit ERROR，以结构化定义为准重建 |
+| okf_version | 从 bundle 根 `index.md` 的 OKF 原生 `okf_version` frontmatter 读，不另造权威 |
+| schema_version | 配置 `.zj-knowledge-bundle.json`（受 git 跟踪）是唯一权威；指 OPM 模板/schema 版本，变更须提升并重建全部派生渲染物 |
+| sqlite | **可选性能挂件（纯缓存）**：不进 git、不审计、`tree_digest` 不匹配即静默重建。无 tampered 概念、无状态机、无 blocked-reason、无语义等价校验 |
+| bundle 边界 | `--repo-root` 传入的仓库根；条目 id = 相对仓库根路径去 `.md`；topic 仅命名空间 |
+| ERROR 语义 | 仅 `audit` 输出 `ERROR:` 校验报告并以 exit 1 表达校验失败；`rebuild_index` 只输出状态行 |
+| exit code 统一码表 | `0` = 成功（含 `rebuilt`/`skipped-no-change`）；`1` = **校验失败**（仅 `audit`，必须伴随 `ERROR:` 报告）；`2` = **运行时异常**（任何刀的未捕获异常/输入不可读/配置不可解析，不输出 `ERROR:`）。`curate`/`verify` 业务失败一律走 `2`，调用方据码区分而非解析文本 |
+| 断链 | markdown 链接按仓库根解析后目标不存在 → 断链，按 OKF 规则允许存在、不拒绝 bundle、audit 只 WARN。**边引用的节点 id 不存在**是结构化完整性错误 → audit ERROR（两者不同） |
+
+**元规则（机械，不可绕过）**：任何持久化字段（条目 frontmatter、`graph.opm.yaml`、配置）**必须先在本表登记归属**才能进入契约；未登记字段出现即 `audit` ERROR + 非零退出。机器可读白名单维护在 `opm-contract.md` 的 `persisted_fields` 段，必须与本登记表逐字段一致——白名单与登记表不一致本身也是契约违规。本规则的目的：阻断五轮审核中反复出现的「事实双定义」。
+
+**已登记字段清单（截至本版；清单外一律违规）**：
+
+| 持久化位置 | 字段 | 归属与约束 |
+|---|---|---|
+| 条目 `x-zj-opm` | `kind`、`id`、`opd_id`、`states` | 节点唯一权威（见上表「节点」行） |
+| `graph.opm.yaml` 顶层 | `edges`、`opds` | 图文件结构；**无 `nodes` 字段**（节点集合由条目 `.md` 扫描得出，见上表「节点」行） |
+| `graph.opm.yaml.edges[]` | `type`、`source`、`target`、`from_state`、`to_state` | 边唯一权威；`source`/`target` 引用节点 id，**方向按 `type` 遵循 ISO 19450**：`consumption`: object→process；`result`: process→object；`effect`: object→process（`from_state` 为该 object 的起始态、`to_state` 为结束态，双向语义由两个字段承载）；`agent`/`instrument`: object/state→process；`event`/`condition`: 修饰性控制连接，方向随被修饰基础边。**`from_state`/`to_state` 只允许出现在 `effect` 边**，且值必须取自该 object 端点的 `states`；其余 type 带此字段 → ERROR。`consumption`/`result` 是存在性变化，禁止带 state 字段 |
+| `graph.opm.yaml.opds[]` | `id`、`parent_id`、`members` | OPD 视图；`members` 引用节点 id |
+| 配置 `.zj-knowledge-bundle.json` | `schema_version`、`topics` | 配置唯一权威字段 |
+| 根 `index.md` | `okf_version` | OKF 原生字段 |
+| 可选 sqlite 缓存 | 全部 | **非契约、不登记**：纯派生，从目录树重建 |
+
+> 注：`graph.opm.yaml` **不含 `nodes[]`**——节点集合由条目 `.md` 扫描得出，边端点只是引用。这是「每事实只定义一次」的落点；出现 `nodes` 字段即 §1.4 元规则违规（未登记字段）。
 
 ## 2. Do What：定位与硬边界
 
 ### 2.1 一句话定义
 
-**zj-knowledge-bundle 是一个平台无关的知识策展层：用 OPM 的完整 OPD 层级与 OPL 双模态统一表达
-资料的结构与行为，用 OKF 承载可移植的表示契约，把原始资料编译到 Human 传入的外部本地 git 仓库
-（仓库根是 bundle 边界，目录树 SoT + sqlite 派生索引，含 OPM 表与 FTS5 全文索引），提供校验与
-重建；不含导出，不依赖任何客户端存储与权限能力。**
+**zj-knowledge-bundle 是一个平台无关的知识策展层：用 OPM 一份图数据（节点在 OKF 条目、边与视图在
+单一图文件）统一表达资料的结构与行为，把原始资料编译到 Human 传入的外部本地 git 仓库的可版本化
+目录树，提供校验与渲染；核心不依赖 sqlite，sqlite 仅作可选缓存；不含导出，不依赖客户端能力。**
 
 ### 2.2 分层图（zj 原始骨架，去掉我曾擅自加入的 export 箭头）
 
@@ -79,53 +116,56 @@ them）」：状态是对象的属性，而非与对象、过程并列的一等�
    └─ 本地落盘：相对路径 / 隔离区
         │
         ▼
-本地资料库：sqlite（资料库版本号 + OPM 表 + FTS5）+ 目录树 + git 版本化
+本地资料库：目录树（条目 .md + graph.opm.yaml + 配置）+ git 版本化
+        │
+        └── 可选 sqlite 缓存（不进 git，脏了重建）
 ```
 
-> **图注**：git 版本化发生在 Human 传入的**外部本地仓库**，不是 ZAgentic 仓；sqlite 是派生索引，
-> 不入 git；没有 export 节点。**目录树（可迁移、可 diff）+ git 历史（可追溯 + PR）共同保证**
-> 「可迁移、可 diff」。
+> **图注**：git 版本化发生在 Human 传入的**外部本地仓库**，不是 ZAgentic 仓；sqlite 是可选缓存，
+> 不入 git；没有 export 节点。目录树 + git 提供可迁移、可 diff、可追溯。
 
-### 2.3 四个动作（每刀独立可测；exit code 契约统一）
+### 2.3 四个动作（exit code 契约）
 
-**exit code 唯一 owner 是 `audit`**：只有 `audit` 写校验报告并以非零退出码表达 ERROR。
-其他三刀不自行发明 ERROR 语义——`curate`/`verify` 失败抛异常中断；`rebuild_index` 只输出机器可读
-状态（`rebuilt` / `skipped-no-change` / `blocked-reason`），不输出 `ERROR:` 也不决定 exit code。
+**exit code 契约**（引用 §1.4 统一码表）：
+- `0` = 成功（`audit` 无 ERROR、`rebuild_index` 输出 `rebuilt`/`skipped-no-change`）。
+- `1` = 校验失败，仅 `audit` 使用，必须伴随 `ERROR:` 报告。
+- `2` = 运行时异常（未捕获异常/输入不可读/配置不可解析），任何刀都可能，**不输出 `ERROR:`**。
+  `curate`/`verify` 业务失败走 `2`，调用方据退出码区分「校验失败」与「程序崩溃」，不解析文本。
+- `rebuild_index` 是**缓存重建**（不是校验）：正常路径只输出状态行 + exit 0；异常走 `2`。
+  sqlite 脏了就重建，不把缓存抬成需要审计的对象。
 
 | 动作 | 输入 | 输出 | 不做什么 |
 |---|---|---|---|
-| `curate` | 网页/文档/表格 + `--repo-root` + Human 给出的 topic | OKF 条目 + OPM 三元组 + OPD 层级 + OPL 文本，落仓库目录树 | 不上传、不建空间、不导出、不自行改 git 历史 |
-| `verify` | 条目 + 人或机器的确认事件 | `generated` / `verified` 事件，重算 trust tier | 不把 tier 写死成 frontmatter 字段或表列 |
-| `audit` | `--repo-root`（仓库根是 bundle 边界）+ sqlite | 校验报告 + `checked > 0`；ERROR → **非零退出**，是唯一 owner | 不自动修复、不静默跳过 |
-| `rebuild_index` | `--repo-root` + **前置校验通过**（来自 `audit` 或其等价只读校验） | 重建 sqlite（OPM 表 + FTS5）+ 更新 `library_meta` + 状态行 | 不覆盖目录树、不做 curate/verify 的语义修改、不输出 `ERROR:` |
-
-**前置校验统一入口**：`audit --check prereq` 是只读检查，返回 `ok` 或非零，专供 `rebuild_index`
-调用；`audit` 的完整模式在 prereq 之上再跑语义等价与 OPD/OPL 一致性。两者共用同一套检查代码，
-不允许出现"两种 audit 行为"。
+| `curate` | 网页/文档/表格 + `--repo-root` + Human 给出的 topic | 条目 `.md`（节点 + 派生 OPL/Mermaid）+ 更新 `graph.opm.yaml`（边/OPD） | 不上传、不导出、不改 git 历史 |
+| `verify` | 条目 + 人或机器的确认事件 | `generated` / `verified` 事件，重算 trust tier | 不把 tier 写死成 frontmatter 字段或缓存列 |
+| `audit` | `--repo-root`（仓库根是 bundle 边界） | 校验报告 + `checked > 0`；ERROR → 非零退出，是 ERROR 唯一 owner | 不自动修复、不静默跳过、不检查缓存一致性 |
+| `rebuild_index` | `--repo-root` | 从目录树重建 sqlite 缓存（若启用）+ 状态行 | 不覆盖目录树、不做语义修改、不输出 `ERROR:` |
 
 ### 2.4 反目标（写进 SKILL.md）
 
 - 不含 export 刀，不接 WorkBuddy 资料库、不写任何客户端 adapter。
 - 不把 ZAgentic 仓内 `tmp/` 当 SoT：它只作 scratch。
-- 不做 OPM 可视化 UI：OPD 层级与 OPL 文本以文件和表表达，渲染交给外部工具。
-- 不把 OPM 退化成标签字典：必须同时保留结构连接、过程连接、OPD 层级与 OPL 双模态，否则
-  "统一表达结构与行为"落空。
+- 不做 OPM 可视化渲染器：只产出 Mermaid 图与 OPL 段落文本源，渲染交给外部工具。
+- 不把 OPM 退化成标签字典：必须同时保留结构连接、过程连接、OPD 层级与 OPL 双模态。
+- 不把 sqlite 抬成 SoT 或审计对象：它是缓存，脏了重建。
 - 不把证据堆进成品正文：正文只给读者内容，来源与决策链留在 bundle 的证据区。
 - 不把"未知类型/断链/缺索引/缺 OPM 声明"当 fatal。此处「缺 OPM 声明」专指**缺 `x-zj-opm` 扩展键**；
-  `type` 仍是 OKF 自由字段，三选一不是强制。
+  `type` 仍是 OKF 自由字段，三选一不是强制。markdown 断链只 WARN（§1.4）。
 
 ### 2.5 OPM + OKF 的分层契约
 
-OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结构与行为**。
+OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结构与行为**。权威/派生口径一律以 §1.4 为准。
 
 | OPM 概念 | 承载位置 | 约束 |
 |---|---|---|
-| Object / Process / State | OKF 条目 + 扩展键 `x-zj-opm`（`kind` / `id` / `state_of` / `opd_id`） | `type` 是 OKF 自由字段，**不强制三选一**；OPM 声明 = 存在 `x-zj-opm` 且 `kind` ∈ {object, process, state}。本 skill 的 consumer 必须忽略未知扩展键而不拒绝；不要求外部 OKF 工具理解 |
-| 结构连接（聚合-参与 / 泛化-特化） | sqlite 结构连接表 + 正文 OPL 句子 | 表达不随时间变化的关系 |
-| 过程连接（消耗 / 结果 / 影响 / 使能 / 控制） | sqlite 过程连接表 + 正文 OPL 句子 | 表达状态变化；state 必须经 `state_of` 归属某 object |
-| OPD 层级（首刀完整实现） | `index.md` 逐级展开 + sqlite `opd` 表 `parent_id` | 支持放大/下钻；父子环与断链由 audit 报 ERROR |
-| OPL 文本（首刀自动生成） | 条目正文中由模型生成的段落 | 与 OPD/表/连接**语义等价**，是同一模型的权威表达之一；不得手写。手工编辑 OPL 段落 → audit 报 ERROR，以结构化定义为准重建 |
-| 全文检索 | sqlite 内 FTS5 虚表 | 派生索引，随 `rebuild_index` 与 OPM 表同源重建；不是独立索引文件，不是 SoT |
+| Object / Process | 条目 `.md` 的 `x-zj-opm`（`kind`/`id`/`opd_id`/`states`） | `type` 是 OKF 自由字段，**不强制三选一**；OPM 声明 = 存在 `x-zj-opm` 且 `kind` ∈ {object, process}。本 skill 的 consumer 必须忽略未知扩展键而不拒绝；不要求外部 OKF 工具理解 |
+| State | 条目 `x-zj-opm.states` 内联列表 | 不独立成文件；状态变化只由 `effect` 边的 `from_state`/`to_state` 表达（§1.4 登记表）；存在性变化不占 state 字段 |
+| 结构连接（聚合-参与 / 泛化-特化 / 特征化） | **仅** `graph.opm.yaml` 的 `edges[]` | 边无所有者，不写进条目；表达不随时间变化的关系 |
+| Transforming 连接（consumption / result / effect） | **仅** `graph.opm.yaml` 的 `edges[]` | `consumption`/`result` 是**存在性变化**（对象消失/产生），不带 state 字段；`effect` 是状态变化，带 `from_state`/`to_state`。方向按 ISO 19450（见 §1.4 登记表） |
+| 使能 / 控制连接（agent / instrument / event / condition） | **仅** `graph.opm.yaml` 的 `edges[]` | 不改变对象状态，禁止带 state 字段；`exception` 是 process→process 控制连接 |
+| OPD 层级（首刀完整实现） | **仅** `graph.opm.yaml` 的 `opds[]` + 正文 Mermaid 图 + `index.md` | 支持放大/下钻；父子环与断链由 audit 报 ERROR |
+| OPL 文本 | 条目正文中按模板生成的段落 | **派生渲染物**（§1.4）；不得手写。与结构化定义分歧 → audit ERROR，以结构化定义为准重建 |
+| 全文检索 | 可选 sqlite 缓存中的 FTS5 虚表 | 纯性能挂件；无缓存时由 consumer 现算，不属契约 |
 
 术语借用边界：`x-zj-opm` 是**本 skill 的扩展键**，不写进 OKF 核心规范，也不要求其他 OKF 工具理解。
 
@@ -134,74 +174,82 @@ OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结
 ### 3.1 本地资料库 vs 客户端资料库（已决）
 
 选外部本地 git 目录。理由：runtime closure 要求安装态自包含；目录树 + git 提供 diff/blame/PR，
-承接 OKF「知识像代码一样维护」的主张；sqlite 提供 OPM 结构化查询与全文检索；客户端资料库
-只能在客户端内使用，不在本 skill 范围。
+承接 OKF「知识像代码一样维护」的主张；客户端资料库只能在客户端内使用，不在本 skill 范围。
 
-代价：没有开箱即用的云端语义检索。缓解手段是 OPM 图查询 + FTS5 全文索引 + `index.md` 逐级展开。
+代价：无开箱即用的云端语义检索；缓解手段是 OPD 图查询 + `index.md` 逐级展开 + 现算文本检索。
 
-### 3.2 bundle 边界、跨 topic 链接、git 与 sqlite 的分工（已决）
+### 3.2 sqlite：从"索引层"降级为"可选缓存"（已决，附实测）
 
-- **bundle = 外部 git 仓库根，不是单个 topic 子目录**。topic 只是仓库根下的命名空间（`topic-a/...`、
-  `topic-b/...`）。仓库根含配置、根 `index.md`、sqlite；topic 子目录含条目与各自 `index.md`。
+2026-12-12 基准（合成数据，anaconda3 python 3 / PyYAML 6.0.3；正文约 1 KB/条、约 1.2 边/节点，中位数）。
+**注意**：「全文检索 scan」是 substring 包含判断，「FTS5」是 tokenized MATCH，二者语义不等价（中文尤甚）；
+下表数字只作**量级参考**，不作为精确性能对比：
+
+| 条目数 | YAML 全量解析（冷启动） | 全文检索 scan / FTS5 | 反向链接 scan / sqlite | 2 跳遍历 scan / sqlite |
+|---|---|---|---|---|
+| 100 | 30 ms | 0.020 / 0.005 ms | 0.001 / 0.001 ms | 0.003 / 0.001 ms |
+| 1000 | **308 ms** | 0.20 / 0.03 ms | 0.011 / 0.001 ms | 0.024 / 0.001 ms |
+| 5000 | **1.6 s** | 1.4 / 0.38 ms | 0.076 / 0.002 ms | 0.131 / 0.002 ms |
+
+**结论**：查询本身差距可忽略（5000 条时 2 跳 scan 仅 0.13 ms）；真正贵的是每次冷启动解析 YAML
+（1000 条 308 ms，5000 条 1.6 s）。因此：
+- 核心方案**无 sqlite**：目录树是唯一权威，查询可现算；
+- sqlite 降级为**可选缓存**——不进 git、不审计、`tree_digest` 不匹配静默重建，无 tampered 状态机、
+  无 blocked-reason、无语义等价校验。三轮审核围绕缓存建的复杂度全部撤回。
+- 缓存的收益仅在"每次 CLI 冷启动"形态下才显著；若将来确认查询都在长驻进程内，可不启用缓存。
+
+### 3.3 目录树、git 与配置的分工（已决）
+
+- **bundle = 外部 git 仓库根**，不是单个 topic 子目录。topic 只是仓库根下的命名空间。
+  仓库根含配置、根 `index.md`、单一 `graph.opm.yaml`、缓存；topic 子目录含条目与各自 `index.md`。
   仓库根由 Human 经 `--repo-root` 传入；缺失配置即 ERROR，不回落到 ZAgentic 仓内路径。
-- **跨 topic 链接协议**：条目 id = **相对仓库根的路径去 `.md`**（如 `topic-a/entities/foo`）。
-  链接同样按仓库根解析，于是跨 topic 链接天然落在 bundle 内，consumer 规则无需例外。
-  禁止把 id 定义为「相对 topic 子目录」——那会让跨 topic 链接解析到 bundle 外，正是被禁止的。
-- **单仓多 topic 的理由**：跨 topic OPM 链接图是这套设计的核心价值；每 topic 一仓会把图切碎，
-  不采用。
-- **非 git 目录 → ERROR**：`audit --check prereq` 必须检查 `git rev-parse`，不是 git 仓库就
-  报错并要求 Human 初始化，禁止静默降级为"无版本化的资料库"（那是假绿）。
-- **配置** = 仓库根的自描述文件 `.zj-knowledge-bundle.json`（被该仓库跟踪、随库迁移），
-  只含相对路径与 topic 清单，字段至少 `schema_version` / `topics[]`；**ZAgentic 的 tracked 文件内
-  禁写外部绝对路径**。配置本身也在 `audit` 的校验清单内（见 §5.4 #15）。
-- **sqlite 不入 git**：二进制入库使 diff/blame/PR 失效。目录树是唯一 SoT；sqlite（含 FTS5 虚表）
-  是可重建派生索引。
-- **资料库版本号** = `schema_version` + `okf_version` + `tree_digest`（三者组成，不是一列）。
-  `library_meta` 有前三者 + `rebuilt_at` 共四列，`rebuilt_at` 只是重建时间戳，**不是版本号成员**。
-  `tree_digest` 覆盖整个仓库根的受版本控制文本文件（配置、所有 topic 的条目、`index.md`、`log.md`），
-  **排除 sqlite 自身、gitignored 产物与 `.git`**，否则重建改变摘要 → 自指循环、索引永远过期。
-- **audit 的二级检测**：digest 只判"是否需要重建"；篡改由**语义等价校验**判定——从目录树重建到
-  临时库，逐表比对 `thing` / 连接 / `entry`，不比对字节（B-tree page 布局不稳定）。FTS5 作为
-  从 `entry` 与正文确定性派生的索引，校验其索引条目集合与正文派生集合一致，不校验「命中集」
-  （命中集随查询词变化，不是等价判据）。
-- **推翻条件**：若人直接改 sqlite、不再写 markdown，它就成了 SoT，「不入 git」变成权威数据裸奔，
-  必须另立切片；解法应是事件日志或逐表文本作 SoT、sqlite 仍保持派生，不得同时维护两份权威。
+- **跨 topic 链接**：条目 id = **相对仓库根的路径去 `.md`**（如 `topic-a/entities/foo`）；边写在仓库根
+  单一图文件，跨 topic 边天然无归属问题，不按 source 拆文件（§1.4）。
+- **非 git 目录 → ERROR**：`audit` 检查 `git rev-parse`，不是 git 仓库就报错并要求 Human 初始化，
+  禁止静默降级为"无版本化的资料库"。
+- **配置** = 仓库根的 `.zj-knowledge-bundle.json`（受 git 跟踪、随库迁移），只含相对路径与 topic 清单，
+  是 `schema_version` 唯一权威（§1.4）；**ZAgentic 的 tracked 文件内禁写外部绝对路径**。
+- **okf_version** 从根 `index.md` 的 OKF 原生字段读（§1.4），不在配置里另造。
+- **tree_digest** 只用于缓存新鲜度，覆盖受版本控制的文本文件，排除缓存文件、gitignored 产物与 `.git`。
+  它不是"资料库版本号"成员。
+- **推翻条件**：若人直接改缓存、不再写 markdown，它就变成事实数据源——但按 §1.4 缓存不被审计，
+  这种情况视为误用；解法是事件日志或逐表文本作 SoT，另立切片。
 
-### 3.3 采用 OKF 的哪些契约
+### 3.4 采用 OKF 的哪些契约
 
 | 契约 | 采用 | 理由 |
 |---|---|---|
 | 唯一必填 `type`，未知类型不得拒绝 | 是 | 最小互操作面，扩展性强 |
 | `sources[].id` 作脚注 join key | 是 | 按数组位置归因会在 agent 重写后错指；稳定 id 才能机械校验 |
 | `generated.at` / `verified[].at` 比较得 current events | 是 | 防止人确认后代理重写仍冒充已审 |
-| trust tier 由 consumer 计算 | 是 | 写成字段或表列会随内容变化而腐化 |
+| trust tier 由 consumer 计算 | 是 | 写成字段或缓存列会随内容变化而腐化 |
 | `stale_after` 唯一决定 freshness | 是 | 不可解析值不得当新鲜 |
 | `status: draft/stable/deprecated` + `superseded_by` | 是 | 生命周期表达完整且成本低 |
 | `index.md` / `log.md` 保留文件名且永不作条目 | 是 | 渐进披露，避免把目录当知识 |
 | `x-<producer>-<name>` 扩展键 | 是 | `x-zj-opm` 依此命名，与 OKF 未来版本不撞名 |
+| markdown 断链允许存在、只 WARN | 是 | 未写出的知识不是 malformed；§1.4 区分于边引用错误 |
 | `Attested Computation` 需 `runtime` + `attester` | 暂缓 | 首刀不做数值可信链；但 audit 必须能识别"缺 attester 却声称已验证" |
-| OSI+G 语义模型 / Knowledge Catalog aspect | 暂缓 | 属于平台侧契约；OPM 承担本设计的语义层，两者不得叠床架屋 |
+| OSI+G 语义模型 / Knowledge Catalog aspect | 暂缓 | 属于平台侧契约；OPM 承担本设计的语义层，不得叠床架屋 |
 
-### 3.4 本地落点约束（ADR 0010）
+### 3.5 本地落点约束（ADR 0010）
 
 - bundle 根是**非项目产物**：必须由 Human 经 `--repo-root` 传入，禁止默认到 ZAgentic 仓内。
 - ZAgentic 仓内 `tmp/` 只作 scratch，永不作为资料库 SoT；不把外部绝对路径写进任何 tracked 文件。
 - 若本 skill 自身产生 plan/过程材料，落 `docs/plans/` 下 skill 目录（tracked，收摊时清理）。
 - 外部仓库内只写**相对路径**；配置随外部仓库迁移。
 
-### 3.5 信任分级的取舍
+### 3.6 信任分级的取舍
 
 只认 `human:` scheme 为 `human-reviewed`；`team:` 只算 `machine-confirmed`（team 名不指向具体人）；
-`process:` 与非标准 scheme 均为非人。tier 是 advisory signal，不是访问控制，也不落进 sqlite 表。
+`process:` 与非标准 scheme 均为非人。tier 是 advisory signal，不是访问控制，也不落进缓存。
 
 ## 4. Who：角色与责任
 
 | 角色 | 责任 | 拥有的信号 |
 |---|---|---|
 | Human | 传入外部 git 仓库根、初始化非 git 目录、确认事件、裁定 §7.1 裁决的推翻 | `human:<id>` → 可产生 `human-reviewed` |
-| Agent（策展方） | 生成条目、归因来源、构建 OPM 三元组/OPD/OPL 与连接、维护索引 | `generated.by`，`process:` / `<producer>/<version>` |
-| 机器校验 | 重算 tier、检测过期、检查 OPD/OPL/表一致性、sqlite/树语义等价、外部目录 git 状态 | 只有 `audit` 出报告 + 决定 exit code |
-| Consumer | 按 OPD 层级与 bundle 图导航，逐条引用来源 | 必须自己算 tier，不得信硬编码值或表列 |
+| Agent（策展方） | 生成条目、归因来源、构建 OPM 节点/边/OPD 与派生渲染物、维护缓存 | `generated.by`，`process:` / `<producer>/<version>` |
+| 机器校验 | 重算 tier、检测过期、检查条目/图文件完整性、OPD/OPL 一致性 | 仅 `audit` 出 `ERROR:` 报告 + 校验类非零退出（§1.4） |
+| Consumer | 按 OPD 层级与 bundle 图导航，逐条引用来源 | 必须自己算 tier，不得信硬编码值或缓存列 |
 
 ## 5. How：实现轮廓
 
@@ -211,7 +259,7 @@ OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结
 skills/productivity/zj-knowledge-bundle/     # bucket 与命名已定，见 §7.1
 ├── SKILL.md
 ├── bundle-contract.md（拟置于 references/）  # OKF 字段子集 + 本地差异
-├── opm-contract.md（拟置于 references/）     # OPM 三元组/OPD/OPL/连接映射
+├── opm-contract.md（拟置于 references/）     # 节点/边/OPD/OPL/Mermaid 模板
 ├── scripts/
 │   ├── curate.py
 │   ├── verify.py
@@ -220,47 +268,70 @@ skills/productivity/zj-knowledge-bundle/     # bucket 与命名已定，见 §7.
 └── tests/
     ├── test_bundle_contract.py
     ├── test_audit_contract.py
-    ├── test_opd_opl_contract.py
-    └── test_fts_index.py
+    └── test_opm_graph.py
 ```
 
 落地为公共 skill 时需同步：bucket README 与顶层 README 的 name-linked 条目、`zj-guide` 技能名、
 `docs/architecture` 的 productivity 计数**两处**（`ta-zagentic-overview.md` 的 `| productivity/ | N |`
-与 `ta-skill-bucket-productivity.md` 的 `(N entries)`，13 → 14）与 ontology 派生图、`ZJ-CONTEXT.md`
-术语。设计页已在 `docs/README.md` 登记 authority-id。
+与 `ta-skill-bucket-productivity.md` 的 `(N entries)`，13 → 14）、ontology 派生图重跑、
+`ZJ-CONTEXT.md` 术语。设计页已在 `docs/README.md` 登记 authority-id。
 
-### 5.2 bundle 根、配置与 sqlite 表草案（逻辑模型，非最终 DDL）
+### 5.2 磁盘形状（逻辑模型，非最终 DDL）
 
 **bundle 根** = Human 经 `--repo-root` 传入的外部 git 仓库根。仓库根含配置 `.zj-knowledge-bundle.json`、
-根 `index.md`、sqlite；topic 子目录含条目与各自 `index.md`。配置只含相对路径与 topic 清单，
-缺失即 ERROR，不回落到 ZAgentic 仓内路径。
+根 `index.md`、单一 `graph.opm.yaml`、可选缓存；topic 子目录含条目与各自 `index.md`。
 
-| 表 | 关键列 | 作用 |
-|---|---|---|
-| `library_meta` | `schema_version`、`okf_version`、`tree_digest`、`rebuilt_at` | 前三者组成资料库版本号；`rebuilt_at` 是时间戳，不属版本号成员 |
-| `opd` | `id`、`parent_id`、`title` | OPD 层级（父子关系），支持放大/下钻；父子环由 audit 拒绝 |
-| `thing` | `id`、`kind`(object/process/state)、`name`、`opd_id`、`state_of` | OPM 事物统一表；`state_of` 仅 state 使用，→ `thing.id` 且被引用行 `kind=object` |
-| `structural_link` | `from_id` → `thing.id`、`to_id` → `thing.id`、`type` | 聚合-参与 / 泛化-特化 |
-| `procedural_link` | `process_id` → `thing.id`(kind=process)、`thing_id` → `thing.id`、`from_state` → `thing.id`(kind=state)、`to_state` → `thing.id`(kind=state)、`type` | 消耗 / 结果 / 影响 / 使能 / 控制；记录状态改变前后值 |
-| `entry` | `id`、`path`、`type`、`source_ids`、`thing_id` → `thing.id` | OKF 条目与 OPM thing 的绑定；`path` 相对仓库根 |
-| `fts_entry` | FTS5 虚表，索引 `entry.title` + `entry.description` + 条目正文 + 生成的 OPL 段落 | 全文检索；随 `rebuild_index` 同源重建，不落独立文件 |
+**条目 `.md`**（节点唯一权威）：OKF frontmatter + `x-zj-opm`（`kind`/`id`/`opd_id`/`states`）+ 正文
+（派生 OPL 段落与 Mermaid 图）+ sources/generated/verified/status。
 
-**id 统一契约（三套 id 必须归一）**：`x-zj-opm.id` **必须等于** OKF 条目 id
-（条目文件相对**仓库根**的路径去 `.md` 后缀，如 `topic-a/entities/foo`）；sqlite `entry.id` 与
-`thing.id` **复用同一 id**，禁止另设内部 id。所有连接表与跨 topic 链接一律引用该 id。
-这样「条目 ↔ OPM 事物 ↔ 表行 ↔ FTS5 索引项」可机械对账，跨 topic 链接不需要第二套协议。
+**`graph.opm.yaml`**（边与视图唯一权威）：
 
-**OPL 生成契约**：`opm-contract.md` 必须定义 OPL 句法模板（object/process/state 与结构/过程连接各一组），
-`curate` 按模板从结构化定义生成 OPL 段落；OPL 不手写，不作为独立输入。模板变更属于 schema 迁移，
-必须提升 `schema_version` 并全量重建索引。
+```yaml
+edges:
+  # 节点集合不在此声明：扫描条目 .md 中含 x-zj-opm 的文件即得
+  # consumption: object → process（存在性变化，无 state 字段）
+  - type: consumption
+    source: topic-a/entities/raw-material   # kind: object，执行开始时消失
+    target: topic-a/processes/assemble      # kind: process
+  # result: process → object（存在性变化，无 state 字段）
+  - type: result
+    source: topic-a/processes/assemble
+    target: topic-a/entities/product        # kind: object，执行结束时产生
+  # effect: object → process，双向状态语义由 from_state/to_state 承载
+  - type: effect
+    source: topic-a/entities/order          # kind: object，states: [draft, confirmed]
+    target: topic-a/processes/confirm       # kind: process
+    from_state: draft
+    to_state: confirmed
+  # agent: object/state → process（不改变状态，无 state 字段）
+  - type: agent
+    source: topic-a/entities/clerk
+    target: topic-a/processes/confirm
+opds:
+  - id: topic-a/opds/root
+    parent_id: null
+    members: [topic-a/entities/foo]
+```
 
-**不落表**：trust tier、freshness 判定结果（由 consumer 现算）；OPL 文本（由模型生成，存于条目正文）。
+**id 统一契约**：`x-zj-opm.id` **必须等于**条目文件相对**仓库根**的路径去 `.md`
+（如 `topic-a/entities/foo`）；`graph.opm.yaml` 的 `edges[].source`/`target`/`opds[].members`
+一律引用该 id。节点集合由扫描条目得出，不另设清单。这样「条目 ↔ 边端点 ↔ OPD 成员」可机械对账，
+跨 topic 不需要第二套协议。
+
+**派生渲染契约**：`opm-contract.md` 定义 OPL 句法模板（object/process/state 与结构/过程连接各一组）
+与 OPD→Mermaid 映射；`curate` 从结构化定义生成两者，存条目正文。二者不手写、不作独立输入。
+模板变更属于 schema 迁移：提升配置 `schema_version` 并重新生成全部派生文本。
+
+**可选 sqlite 缓存**（非契约）：表 `thing` / `edge` / `opd` / `entry` / `fts_entry`，从目录树重建；
+`tree_digest` 不匹配即静默重建。缓存缺失时 consumer 现算，行为等价。
 
 ### 5.3 Consumer 规则（必须机械验证）
 
 - `--repo-root` 即 bundle 边界；解析相对路径与 `/` 根路径（根 = 仓库根）两种 in-bundle 形式；
   解析到仓库外的不得从本地系统读取。跨 topic 链接因 id 相对仓库根而天然在 bundle 内。
-- 不把 `index.md` / `log.md` 当条目；不因未知 key、未知 `type`、断链、缺 `index.md`、缺 `x-zj-opm` 拒绝 bundle。
+- 不把 `index.md` / `log.md` 当条目；不因未知 key、未知 `type`、缺 `index.md`、缺 `x-zj-opm` 拒绝 bundle。
+  markdown 断链按 §1.4 只 WARN，不拒绝。
+- **边引用的节点 id 不存在** → audit ERROR（结构化完整性，区别于 markdown 断链 WARN）。
 - 空值、空串、空列表等同缺失；`tags` / `sources` / `verified` 的单标量按单元素列表处理，不按逗号切分。
 - 过滤 current knowledge 时排除 `status: deprecated`；遇到 `superseded_by` 应跟随并给出替代条目；
   未知 `status` 值不按 `stable` 处理，显示原值并排除。
@@ -268,13 +339,11 @@ skills/productivity/zj-knowledge-bundle/     # bucket 与命名已定，见 §7.
   早于最后变更的验证事件保留为历史，不得计入 tier。
 - 逐条归因必须用 `sources[].id` 作脚注 label，不得用数组位置。
 - 无法解析的 `stale_after` 不得当新鲜；缺 `runtime` 或 `attester` 不得显示 attested。
-- OPD / OPL / 表 / 连接是同一模型的等价表达；手工编辑 OPL 段落必须与结构化定义冲突并报 audit ERROR，
-  不得当作新权威；以目录树中的结构化定义为准重建。
-- FTS5 是从 `entry` + 正文 + OPL 确定性派生的检索索引：索引条目集合与派生集合不一致 → audit ERROR；
-  「命中集」随查询变化，不作为等价判据。
-- sqlite 与目录树不一致时以目录树为准，并出 audit ERROR；不得静默使用过期索引。
+- OPD / OPL / Mermaid / 条目 / 图文件是同一模型的表达；结构化定义（条目 + 图文件）是权威，
+  OPL/Mermaid 是派生渲染物（§1.4）。手工编辑派生文本导致冲突 → audit ERROR，以结构化定义为准重建。
+- 缓存可用性不影响正确性：有缓存走缓存，无缓存现算，结果必须一致。
 - 回答必须带来源引用，引用指向 bundle 内条目 id 或外部 source id。
-- 外部目录不是 git 仓库、配置缺失或配置 schema 非法 → audit ERROR，不静默降级。
+- 外部目录不是 git 仓库、配置缺失或 schema 非法 → audit ERROR，不静默降级。
 
 ### 5.4 验证策略（TDD + 防假绿）
 
@@ -285,37 +354,48 @@ skills/productivity/zj-knowledge-bundle/     # bucket 与命名已定，见 §7.
 2. `human:` 验证后代理重写正文（新 `generated.at` 晚于 `verified[].at`）→ tier 必须降级。
 3. 坏 `stale_after` → 不得判为 fresh。
 4. 标称已验证但缺 `attester` → 禁止显示 attested。
-5. `x-zj-opm.kind=state` 但 `state_of` 指向非 object → audit ERROR；完全不声明 OPM → 按普通 OKF 条目接受。
-6. 不在 OPD 声明的 `opd_id` → audit ERROR。
+5. `x-zj-opm.kind` 不在 {object, process} → audit ERROR；完全不声明 OPM → 按普通 OKF 条目接受。
+6. 边引用的节点 id 在条目中不存在 → audit ERROR（区别于 #10）。
 7. `status: deprecated` 条目被排除；`superseded_by` 被跟随；未知 status 不当 stable。
 8. 验证事件 `at` 早于 `generated.at` → 不计入 tier。
 9. 逐条归因用数组位置而非 `sources[].id` → audit ERROR。
+10. 按仓库根解析目标不存在的 markdown 链接 → WARN 且不拒绝 bundle（§1.4）。
 
-**OPD / OPL 层**
-10. OPD 父子环 → audit ERROR。
-11. OPD 断链（子指向不存在的父）→ audit ERROR。
-12. 手工编辑 OPL 段落使其与表/连接冲突 → audit ERROR，重建后 OPL 回模板生成结果。
-13. OPL 句法不符合 `opm-contract.md` 模板 → audit ERROR。
+**OPM 图 / 渲染层**
+11. OPD 父子环 → audit ERROR。
+12. OPD 断链（子指向不存在的父）→ audit ERROR。
+13. 手工编辑 OPL 段落使其与结构化定义冲突 → audit ERROR，重建后 OPL 回模板生成结果。
+14. OPL 句法不符合 `opm-contract.md` 模板 → audit ERROR。
+15. Mermaid 图不符合 `opm-contract.md` 的 OPD→Mermaid 映射 → audit ERROR。
+16. 跨 topic 边写入仓库根单一图文件 → 解析成功；若实现成按 source 拆文件 → 单测失败。
 
-**索引层**
-14. `library_meta` 中 `tree_digest` 与当前树摘要不匹配 → `rebuild_index` 重建，重建后语义等价。
-15. `tree_digest` 匹配但 sqlite 表内容与从树重建结果不一致（手工改表）→ audit ERROR。
-16. `library_meta.schema_version` 与配置不一致 → 视为 schema 迁移，全量重建；重建前禁止消费旧索引。
-17. FTS5 索引条目集合与 `entry`+正文+OPL 派生集合不一致 → audit ERROR；重建后一致。
-18. FTS5 查询返回的 entry id 必须能按 id 统一契约对账回条目文件。
+**缓存层（可选，极简）**
+17. 缓存缺失或 `tree_digest` 不匹配 → `rebuild_index` 静默重建，输出 `rebuilt`，无 ERROR。
+18. 有缓存与无缓存的查询结果一致（缓存只影响速度，不影响正确性）。
 
 **边界与治理层**
-19. 外部目录非 git → `audit --check prereq` 非零；`rebuild_index` 在 prereq 非零时拒绝重建并输出 `blocked-reason`，不自行报 `ERROR:`。
+19. 外部目录非 git → `audit` ERROR，要求 Human 初始化，不静默降级。
 20. 配置 `.zj-knowledge-bundle.json` 缺失或 schema 非法 → audit ERROR，不回落到 ZAgentic 仓内路径。
-21. 跨 topic 链接按仓库根解析成功；按 topic 子目录解析失败并报 audit ERROR（钉死 id 基准）。
-22. `canary`：注入一个 `human:` 事件后改变行为，若 tier 不变则说明是硬编码，测试必须失败。
-23. **反导出 canary**：SKILL.md / scripts 中不得出现 export 刀或客户端 adapter 调用，出现即测试失败。
+21. `okf_version` 从根 `index.md` 的 OKF 原生字段读出，与配置无关。
+22. `schema_version` 提升 → 派生 OPL/Mermaid 全量重新生成；缓存同步重建。
+23. `canary`：注入一个 `human:` 事件后改变行为，若 tier 不变则说明是硬编码，测试必须失败。
+24. **反导出 canary**：SKILL.md / scripts 中不得出现 export 刀或客户端 adapter 调用，出现即测试失败。
+25. **字段登记 canary**：条目 `x-zj-opm` 或 `graph.opm.yaml` 出现 §1.4 清单外字段 → audit ERROR。
+26. **白名单一致性**：`opm-contract.md` 的 `persisted_fields` 与 §1.4 清单不一致 → audit ERROR。
+27. 边方向按 `type` 校验（见 §1.4 登记表）：`consumption` 须 object→process、`result` 须 process→object、`effect`/`agent`/`instrument` 须 object→process、`exception` 须 process→process → 方向不符 audit ERROR。
+28. `from_state`/`to_state` 出现在非 `effect` 边 → audit ERROR；`effect` 边缺此字段 → audit ERROR；state 值不在 source object 的 `states` 列表中 → audit ERROR。
+29. `consumption`/`result` 边带 state 字段 → audit ERROR（存在性变化不是状态变化，ISO 19450）。
+30. `graph.opm.yaml` 出现 `nodes` 字段 → audit ERROR（未登记字段，裁决 #19）。
+31. exit code 契约：`audit` 校验失败 → exit 1 + `ERROR:`；`curate`/`verify` 业务失败 → exit 2 且无
+    `ERROR:`；`rebuild_index` 成功 → exit 0 + 状态行（裁决 #20）。
 
-`checked == 0` 不得判 PASS；`ERROR:` 伴随 exit 0 视为假绿；字节相等不是语义等价的判据。
-除 `audit` 外任何刀输出 `ERROR:` 或非约定 exit code 均视为契约违反。
+`checked == 0` 不得判 PASS；`ERROR:` 伴随 exit 0 视为假绿。除 `audit` 外任何刀输出 `ERROR:` 均视为契约违反。
 
 ## 6. 证据与出处
 
+- 性能基准：2026-12-12 本机实测，合成数据（100/1000/5000 条目、约 1 KB 正文/条、约 1.2 边/节点），
+  anaconda3 python 3 / PyYAML 6.0.3，中位数；详见 §3.2 表。局限：合成数据、正文长度固定、边分布均匀；
+  真实资料库若有超长文档或密集子图，数字会变，但「解析远贵于查询」的量级差不变。
 - OPM 标准：ISO/PAS 19450:2015（公开可用规范）、ISO 19450:2024（正式标准，取代前者）；
   国标 **GB/T 39470-2020 等同采用 ISO/PAS 19450:2015**；概念由 Dov Dori 提出。
   一手规范以 ISO 官方标准文本与 Dov Dori 著作为准，本文未引用在线全文。
@@ -325,27 +405,36 @@ skills/productivity/zj-knowledge-bundle/     # bucket 与命名已定，见 §7.
 - 已废弃的旧仓（仅用于确认迁移）：`https://github.com/GoogleCloudPlatform/open-knowledge-format`
 - Knowledge Catalog 工具集：`https://github.com/GoogleCloudPlatform/knowledge-catalog`
 - WorkBuddy 资料库边界依据：`https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Library/Content-Management`（仅证明其为客户端内能力，不构成依赖）
-- 本机事实（2026-12-11 实测）：anaconda3 python 的 sqlite 3.51.0 支持 FTS5；全仓无既有 FTS 实现。
 - 本仓约束：`docs/designs/zj-skill-runtime-closure.md`、`docs/zj-adr/`（ADR 0010 本地持久化）
 
 ## 7. 裁决记录
 
-### 7.1 已裁决项（全部，frontier 为空）
+### 7.1 已裁决项（共 20 项，全部关闭）
 
-| 裁决 | 结论 | 依据 |
-|---|---|---|
-| 命名与 bucket | **`zj-knowledge-bundle`，`productivity/`** | 贴 OKF bundle 术语、避开与客户端「资料库」混淆；日常非代码工作流，非研究方法 |
-| bundle 根 | **Human 传入的单个外部本地 git 仓库根；仓库根即 bundle 边界，topic 为命名空间**；非 git → ERROR；配置存仓库根 | 单仓保跨 topic 链接图；非 git 报错防假绿；配置随库走；不写绝对路径进 ZAgentic |
-| 跨 topic 链接 | 条目 id = **相对仓库根路径去 `.md`**；链接按仓库根解析 | 跨 topic 链接天然在 bundle 内，不引入第二套协议，不违反「不读 bundle 外」 |
-| WorkBuddy 资料库 | **不在本 skill 范围**：无 import、无 export、无 adapter | 只能在 WorkBuddy 内使用，与 runtime closure / 可迁移冲突 |
-| export 功能 | **删除**：无 export 刀、无导出合同面、无 WorkBuddy adapter | zj 原始分层图无此节点；我曾擅自加入，已撤回 |
-| sqlite 是否入 git | **不入**：目录树唯一 SoT，sqlite 为派生索引；版本号 = `schema_version` + `okf_version` + `tree_digest`，digest 排除 sqlite 自身 | 二进制入库使 diff/blame/PR 失效 |
-| OPM 首刀粒度 | **完整 OPD 层级 + OPL 自动生成 + 三方一致性校验**，不做可视化 UI | 三元组不足以表达行为，会把 OPM 退化为标签字典，违反 §2.4 反目标 |
-| 检索形态 | **sqlite 内 FTS5 虚表**，随 `rebuild_index` 与 OPM 表同源重建；不产生独立索引文件 | 单一派生层、零额外依赖；FTS5 本机可用 |
-| exit code 归属 | **仅 `audit` 拥有 ERROR 与非零退出语义**；`rebuild_index` 只输出状态行与 `blocked-reason` | 避免双 audit 行为与假绿 |
-| 外部路径例外边界 | Human 运行时 `--repo-root` 传入，不写死、不进 tracked 文件 | 与 runtime closure 和 ADR 0010 的非项目产物问 Human 一致 |
+| # | 裁决 | 结论 | 依据 |
+|---|---|---|---|
+| 1 | 命名与 bucket | **`zj-knowledge-bundle`，`productivity/`** | 贴 OKF bundle 术语、避开与客户端「资料库」混淆；日常非代码工作流 |
+| 2 | bundle 根 | **Human 传入的单个外部本地 git 仓库根；仓库根即 bundle 边界**，topic 为命名空间；非 git → ERROR | 跨 topic 链接图；非 git 报错防假绿；不写绝对路径进 ZAgentic |
+| 3 | 跨 topic 链接 | 条目 id = **相对仓库根路径去 `.md`**；边按仓库根解析 | 跨 topic 链接天然在 bundle 内，不引入第二套协议 |
+| 4 | WorkBuddy 资料库 | **不在本 skill 范围**：无 import、无 export、无 adapter | 只能在 WorkBuddy 内使用，与 runtime closure / 可迁移冲突 |
+| 5 | export 功能 | **删除**：无 export 刀、无导出合同面 | zj 原始分层图无此节点；我曾擅自加入，已撤回 |
+| 6 | 权威数据形状 | **节点在条目 `.md`、边与视图在仓库根单一 `graph.opm.yaml`**；每事实只定义一次 | 边无所有者；每 topic 拆文件会让跨 topic 边重新有归属 |
+| 7 | 状态表示 | **内联**为 object 的 `states` 列表，不独立成文件 | ISO 19450 中 state 是 object 属性而非独立 thing |
+| 8 | OPL / Mermaid 定位 | **纯派生渲染物**，结构化定义唯一权威；手工编辑冲突 → audit ERROR | 权威与派生不能双定；冻结于 §1.4 |
+| 9 | sqlite 角色 | **可选缓存**：不进 git、不审计、`tree_digest` 不匹配静默重建；无状态机/tampered/blocked-reason | 实测解析远贵于查询（§3.2），但缓存本身不必抬成审计对象 |
+| 10 | okf_version 权威 | 从 bundle 根 `index.md` 的 OKF 原生字段读 | 复用 OKF 已有字段，不另造权威 |
+| 11 | schema_version 权威 | 配置 `.zj-knowledge-bundle.json`（git tracked）唯一权威 | 配置可审计，缓存不可作权威 |
+| 12 | 断链口径 | markdown 断链 → WARN 不拒绝；**边引用节点不存在** → ERROR | OKF 允许未写出的知识；结构化完整性必须严格 |
+| 13 | ERROR 语义 | 仅 `audit` 拥有 `ERROR:` 与校验类非零退出；`rebuild_index` 只输出状态行 | 避免双 audit 行为与假绿 |
+| 14 | 外部路径例外边界 | Human 运行时 `--repo-root` 传入，不写死、不进 tracked 文件 | 与 runtime closure 和 ADR 0010 的非项目产物问 Human 一致 |
+| 15 | OPM 首刀粒度 | 完整 OPD 层级 + OPL 自动生成 + 结构化定义与派生文本的一致性校验，不做可视化渲染器 | 三元组不足以表达行为，避免退化为标签字典 |
+| 16 | 检索形态 | 核心无 sqlite、现算查询；sqlite 仅可选缓存（FTS5） | §3.2 实测：查询绝对耗时可忽略，收益只在冷启动省解析 |
+| 17 | 字段登记元规则 | 任何新增持久化字段必须先登记 §1.4，否则 audit ERROR；白名单与登记表须一致 | 阻断「事实双定义」复发，五轮审核的根本教训 |
+| 18 | 边的方向与 state 归属 | `source`/`target` 按 ISO 19450 方向存（consumption: object→process；result: process→object；effect/agent/instrument: object→process；exception: process→process）；`from_state`/`to_state` **仅** effect 边可用且取自 source object 的 `states`；consumption/result 是存在性变化、不带 state 字段 | ISO 19450:2024 原文——existence 与 state 正交，无 `non-existent` 状态；agent/instrument 不改变状态 |
+| 19 | `nodes[]` 去留 | **删除**：`graph.opm.yaml` 无 `nodes` 字段；节点集合 = 扫描条目 `.md` 中含 `x-zj-opm` 的文件；出现 `nodes` 字段即未登记字段 ERROR | 「每事实只定义一次」——节点在条目定义、边端点只是引用，第三份清单纯冗余 |
+| 20 | exit code 统一码表 | `0` 成功；`1` 校验失败（仅 `audit`，伴 `ERROR:`）；`2` 运行时异常（任何刀，不输出 `ERROR:`）；`curate`/`verify` 业务失败走 `2` | 调用方据码区分校验失败与程序崩溃，不解析文本 |
 
 ### 7.2 剩余开放问题
 
-**无。** 原 5 个开放问题与追问、二轮审核新增的裁决均已关闭。实现时若需推翻任一项，必须在 §7.1
-增补新裁决并说明推翻条件，不得静默漂移。
+**无。** §7.1 的 20 项裁决覆盖原 5 个开放问题、grilling 追问与五轮审核新增项，全部关闭。
+实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
