@@ -13,12 +13,19 @@ from _fixture import new_fixture, SCRIPTS
 class CacheLayer(unittest.TestCase):
     # 17. cache missing / tree_digest mismatch -> rebuild_index silently rebuilds, "rebuilt", no ERROR
     def test_17_stale_cache_rebuilt_silently(self):
+        import subprocess
         tmp, b = new_fixture()
         with tmp:
             b.standard()
             proc = b.run("rebuild_index", expect_code=0)
             self.assertIn("rebuilt", proc.stdout)
             self.assertNotIn("ERROR:", proc.stdout)
+            # cache is a pure derived artifact: must not enter git (design #9)
+            status = subprocess.run(
+                ["git", "status", "--porcelain", "-uall"],
+                cwd=str(b.root), capture_output=True, text=True,
+            ).stdout
+            self.assertNotIn("zj-kb-cache.sqlite3", status)
 
     # 18. cached and uncached query results identical
     def test_18_cache_equivalence(self):

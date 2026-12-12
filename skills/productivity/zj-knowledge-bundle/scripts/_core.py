@@ -395,8 +395,22 @@ def cache_path(root):
     return root / CACHE_NAME
 
 
+def ensure_cache_ignored(root):
+    """Keep the derived cache out of git (design §1.4 / decision #9).
+
+    Append a relative entry to the bundle root's .gitignore, idempotently.
+    Only a relative filename is written — never an absolute path (ADR 0010).
+    """
+    gi = root / ".gitignore"
+    lines = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
+    if CACHE_NAME not in lines:
+        lines.append(CACHE_NAME)
+        gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def rebuild_cache(root):
     """Pure derived cache rebuild; never an authority, never audited."""
+    ensure_cache_ignored(root)
     p = cache_path(root)
     con = sqlite3.connect(str(p))
     try:
