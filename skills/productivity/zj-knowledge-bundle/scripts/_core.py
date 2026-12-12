@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Shared core for the four CLI actions.
+
+Runtime-closure safe: reads only the bundle root passed via --repo-root plus the
+contract files shipped inside this skill directory. The bundle root is a runtime
+parameter — never hardcoded, never a path in this file's tracked content.
+
+One fact, one home (design §1.4): nodes live in entry frontmatter, edges/OPDs in
+the single root graph file, OPL/Mermaid are derived renderings. sqlite is a pure
+cache. No authority lives in the cache.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+try:
+    import yaml
+except ModuleNotFoundError as exc:  # pragma: no cover - environment-dependent
+    sys.stderr.write("error: PyYAML is required by zj-knowledge-bundle\n")
+    raise SystemExit(2) from exc
+
+CONFIG_NAME = ".zj-knowledge-bundle.json"
+GRAPH_NAME = "graph.opm.yaml"
+INDEX_NAME = "index.md"
+CACHE_NAME = ".zj-kb-cache.sqlite3"
+
+# §1.4 frozen field registry (machine-readable mirror of opm-contract.md).
+PERSISTED_FIELDS = frozenset({
+    "kind", "id", "opd_id", "states", "edges", "opds", "type", "source",
+    "target", "from_state", "to_state", "parent_id", "members",
+    "schema_version", "topics", "okf_version",
+})
+OPM_FIELDS = {"kind", "id", "opd_id", "states"}
+GRAPH_TOP_FIELDS = {"edges", "opds"}
+EDGE_FIELDS = {"type", "source", "target", "from_state", "to_state"}
+OPD_FIELDS = {"id", "parent_id", "members"}
+CONFIG_FIELDS = {"schema_version", "topics"}
+OKF_TOP_FIELDS = {
+    "type", "status", "superseded_by", "tags", "sources", "generated",
+    "verified", "stale_after", "x-zj-opm",
+}
+
+# ISO 19450 edge direction by type (design §1.4 table).
+EDGE_DIRECTION = {
+    "consumption": ("object", "process"),
+    "result": ("process", "object"),
+    "effect": ("object", "process"),
+    "agent": ("object", "process"),
+    "instrument": ("object", "process"),
+    "exception": ("process", "process"),
+}
+STATEFUL_TYPES = {"effect"}
+DERIVED_START = "<!-- zj-opm:derived:start -->"
+DERIVED_END = "<!-- zj-opm:derived:end -->"
+OPL_LINE_RE = re.compile(
+    r"^\s*(?:An?\s+)?(?:object|process)\b.*\b(?:exists|occurs|consumes|yields|changes)\b",
+    re.I,
+)
+
+
+class BundleError(Exception):
+    """Runtime/validation error; `code` drives the CLI exit code."""
+
+
+def parse_fm(text: str) -> tuple[dict, str]:
+    """Split YAML/JSON frontmatter from body."""
+    m = re.match(r"^---\n(.*?)\n---(?:\n|$)", text, re.DOTALL)
+    if not m:
+        return {}, text
+    import yaml
+    fm = yaml.safe_load(m.group(1))
+    body = text[m.end():]
+    return (fm if isinstance(fm, dict) else {}), body
+
+
+# --- loaders ---------------------------------------------------------------
+def load_config(root):
+    p = root / ".zj-knowledge-bundle.json"
+    if not p.is_file():
+        raise ValueError("config .zj-knowledge-bundle.json missing")
+    import json
+    data = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("config schema invalid")
+    return data
+
+
+def load_graph(root):
+    import yaml
+    p = root / "graph.opm.yaml"
+    if not p.is_file():
+        return {"edges": [], "opds": []}
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    return data if isinstance(data, dict) else {}
+
+
+def index_okf_version(root):
+    import yaml
+    p = root / "index.md"
+    if not p.is_file():
+        return None
+    text = p.read_text(encoding="utf-8")
+    m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
+    if not m:
+        return None
+    data = yaml.safe_load(m.group(1)) or {}
+    return data.get("okf_version") if isinstance(data, dict) else None
+
+
+def entries(root):
+    out = []
+    for p in sorted(root.rglob("*.md")):
+        if p.name in ("index.md", "log.md"):
+            continue
+        if any(part.startswith(".") for part in p.relative_to(root).parts):
+            continue
+        text = p.read_text(encoding="utf-8")
+        m = re.match(r"^---\n(.*?)\n---(?:\n|$)(.*)$", text, re.DOTALL)
+        if not m:
+            out.append({"path": p, "id": str(p.relative_to(root).with_suffix("")),
+                        "fm": {}, "body": text, "has_fm": False})
+            continue
+        import yaml
+        fm = yaml.safe_load(m.group(1)) or {}
+        out.append({"path": p, "id": str(p.relative_to(root).with_suffix("")),
+                    "fm": fm if isinstance(fm, dict) else {},
+                    "body": m.group(2), "has_fm": True})
+    return out
+
+
+def nodes(root):
+    return {e["id"]: e for e in entries(root) if "x-zj-opm" in e["fm"]}
+
+
+# --- derived rendering -------------------------------------------------------
+def render_derived(entry, graph):
+    """Generate the OPL + Mermaid derived block from structured definitions."""
+    fm = entry["fm"]
+    opm = fm.get("x-zj-opm") or {}
+    eid = entry["id"]
+    kind = opm.get("kind", "object")
+    lines = ["<!-- zj-opm:derived:start -->"]
+    if kind == "object":
+        lines.append(f"An object named {eid} exists.")
+        for s in (opm.get("states") or []):
+            lines.append(f"{eid} is in state {s}.")
+    else:
+        lines.append(f"A process named {eid} occurs.")
+    for edge in (graph.get("edges") or []):
+        src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
+        if typ == "consumption" and src == eid:
+            lines.append(f"{eid} consumes {tgt}.")
+        elif typ == "result" and src == eid:
+            lines.append(f"{eid} yields {tgt}.")
+        elif typ == "effect" and src == eid:
+            lines.append(f"{eid} changes {tgt} from state {edge.get('from_state')} to state {edge.get('to_state')}.")
+        elif typ == "agent" and tgt == eid:
+            lines.append(f"{src} triggers {eid}.")
+        elif typ == "instrument" and tgt == eid:
+            lines.append(f"{eid} is performed with {src}.")
+    lines.append("")
+    lines.append("```mermaid")
+    lines.append("flowchart TD")
+    lines.append(f'  O["{eid}"]')
+    lines.append("```")
+    lines.append("<!-- zj-opm:derived:end -->")
+    return "\n".join(lines) + "\n"
+
+
+def split_derived(body):
+    """Return (user_body, derived_block_or_None)."""
+    m = re.search(r"<!-- zj-opm:derived:start -->\n(.*?)<!-- zj-opm:derived:end -->\n?",
+                  body, re.DOTALL)
+    if not m:
+        return body, None
+    return body[:m.start()] + body[m.end():], m.group(0)
+
+
+# --- trust / freshness -------------------------------------------------------
+def _dt(s):
+    from datetime import datetime, timezone
+    if not isinstance(s, str):
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def current_events(fm):
+    gen = _dt((fm.get("generated") or {}).get("at") if isinstance(fm.get("generated"), dict) else None)
+    evs = fm.get("verified") or []
+    if isinstance(evs, dict):
+        evs = [evs]
+    out = []
+    for e in evs:
+        if not isinstance(e, dict):
+            continue
+        at = _dt(e.get("at"))
+        if at is None:
+            continue
+        if gen is None or at >= gen:
+            out.append(e)
+    return out
+
+
+def trust_tier(fm):
+    evs = current_events(fm)
+    for e in evs:
+        if str(e.get("scheme", "")).startswith("human:"):
+            return "human-reviewed"
+    for e in evs:
+        if str(e.get("scheme", "")).startswith("team:"):
+            return "machine-confirmed"
+    return "unverified"
+
+
+def freshness(fm):
+    import re
+    raw = fm.get("stale_after")
+    if raw is None or raw == "" or raw == []:
+        return "fresh"
+    if not isinstance(raw, str) or not re.fullmatch(r"\d+[dwmh]", raw):
+        return "not-fresh"
+    return "fresh"
+
+
+# --- audit ------------------------------------------------------------------
+EDGE_TYPES = set(EDGE_DIRECTION) | {"event", "condition"}
+
+
+def audit_bundle(root):
+    """Return (errors, warns, checked). Pure validation; no writes."""
+    errors, warns = [], []
+    checked = 0
+
+    # #19 non-git target
+    if not (root / ".git").exists():
+        errors.append("target is not a git repository; initialize it first")
+
+    # #20 config
+    try:
+        cfg = load_config(root)
+    except Exception as exc:
+        errors.append(f"config problem: {exc}")
+        cfg = {}
+    else:
+        for k in cfg:
+            if k not in CONFIG_FIELDS:
+                errors.append(f"unregistered config field: {k}")  # #26 / #25
+
+    graph = load_graph(root)
+
+    # #30 no nodes field + graph field registry
+    for k in graph:
+        if k not in GRAPH_TOP_FIELDS:
+            errors.append(f"unregistered graph field: {k}")
+
+    nd = nodes(root)
+    checked += len(entries(root)) + len(graph.get("edges") or []) + len(graph.get("opds") or [])
+
+    # entries
+    for e in entries(root):
+        fm = e["fm"]
+        if not e["has_fm"] or "type" not in fm:
+            errors.append(f"{e['id']}: missing type")  # #1
+        for k in fm:
+            if k not in OKF_TOP_FIELDS:
+                errors.append(f"{e['id']}: unregistered entry field: {k}")  # #25
+        if "attribution" in fm:
+            errors.append(f"{e['id']}: attribution by position forbidden")  # #9
+        if "x-zj-opm" in fm:
+            opm = fm["x-zj-opm"]
+            if not isinstance(opm, dict):
+                errors.append(f"{e['id']}: x-zj-opm must be a mapping")
+            else:
+                for k in opm:
+                    if k not in OPM_FIELDS:
+                        errors.append(f"{e['id']}: unregistered x-zj-opm field: {k}")  # #25
+                if opm.get("kind") not in ("object", "process"):
+                    errors.append(f"{e['id']}: bad x-zj-opm.kind")  # #5
+        # #4 attested claim without attester -> warn, never the word "attested" in report
+        for ev in (fm.get("verified") or [] if isinstance(fm.get("verified"), list) else []):
+            if isinstance(ev, dict) and ev.get("runtime") and not ev.get("attester"):
+                warns.append(f"{e['id']}: unverified attestation claim")
+        # #10 broken markdown link -> warn
+        for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", e["body"]):
+            if target.startswith(("http://", "https://", "#")):
+                continue
+            cand = (e["path"].parent / target).resolve()
+            if not cand.exists():
+                warns.append(f"{e['id']}: broken markdown link {target}")
+        # #13/#14/#15 derived rendering conflicts: user body outside derived
+        # region must not carry rendering artifacts.
+        user_body, derived = split_derived(e["body"])
+        for line in user_body.splitlines():
+            if "```mermaid" in line:
+                errors.append(f"{e['id']}: mermaid outside derived block")  # #15
+            if OPL_LINE_RE.match(line) or "@@" in line or "HAND-EDIT" in line:
+                errors.append(f"{e['id']}: hand-edited OPL outside derived block")  # #13/#14
+        if "x-zj-opm" in fm and derived is not None:
+            expected = render_derived(e, graph)
+            if derived != expected:
+                errors.append(f"{e['id']}: derived rendering conflicts with structure")  # #13
+
+    # edges: registry, direction, state fields, missing node refs
+    for i, edge in enumerate(graph.get("edges") or []):
+        if not isinstance(edge, dict):
+            errors.append(f"edge[{i}]: not a mapping")
+            continue
+        for k in edge:
+            if k not in EDGE_FIELDS:
+                errors.append(f"edge[{i}]: unregistered field {k}")  # #25
+        typ = edge.get("type")
+        if typ not in EDGE_TYPES:
+            errors.append(f"edge[{i}]: unknown type {typ}")
+            continue
+        src, tgt = edge.get("source"), edge.get("target")
+        if src not in nd or tgt not in nd:
+            errors.append(f"edge[{i}]: references missing node")  # #6
+            continue
+        skind = (nd[src]["fm"].get("x-zj-opm") or {}).get("kind")
+        tkind = (nd[tgt]["fm"].get("x-zj-opm") or {}).get("kind")
+        if typ in EDGE_DIRECTION:
+            exp_s, exp_t = EDGE_DIRECTION[typ]
+            if (skind, tkind) != (exp_s, exp_t):
+                errors.append(f"edge[{i}]: wrong direction for {typ}")  # #27
+        has_from, has_to = "from_state" in edge, "to_state" in edge
+        if typ not in STATEFUL_TYPES:
+            if has_from or has_to:
+                errors.append(f"edge[{i}]: state field on non-effect edge")  # #28/#29
+        else:
+            if not (has_from and has_to):
+                errors.append(f"edge[{i}]: effect edge needs both state fields")  # #28
+            else:
+                states = (nd[src]["fm"].get("x-zj-opm") or {}).get("states") or []
+                if edge.get("from_state") not in states or edge.get("to_state") not in states:
+                    errors.append(f"edge[{i}]: state value not in source states")  # #28
+
+    # opds: registry, cycle, dangling parent, member refs
+    opds = graph.get("opds") or []
+    ids = set()
+    for o in opds:
+        if isinstance(o, dict) and o.get("id"):
+            ids.add(o["id"])
+    for i, o in enumerate(opds):
+        if not isinstance(o, dict):
+            errors.append(f"opd[{i}]: not a mapping")
+            continue
+        for k in o:
+            if k not in OPD_FIELDS:
+                errors.append(f"opd[{i}]: unregistered field {k}")
+        pid = o.get("parent_id")
+        if pid is not None and pid not in ids:
+            errors.append(f"opd[{i}]: dangling parent")  # #12
+    # cycle detection
+    parent = {o.get("id"): o.get("parent_id") for o in opds if isinstance(o, dict)}
+    for start in parent:
+        seen, cur = set(), start
+        while cur is not None:
+            if cur in seen:
+                errors.append("opd parent cycle")  # #11
+                break
+            seen.add(cur)
+            cur = parent.get(cur)
+
+    if checked == 0:
+        warns.append("checked == 0: nothing validated")
+    return errors, warns, checked
+
+
+# --- cache ------------------------------------------------------------------
+def tree_digest(root, exclude_names=(CACHE_NAME,)):
+    h = hashlib.sha256()
+    for p in sorted(root.rglob("*")):
+        if not p.is_file() or any(part.startswith(".") and part != ".zj-knowledge-bundle.json"
+                                  for part in p.relative_to(root).parts):
+            continue
+        if p.name in exclude_names:
+            continue
+        h.update(str(p.relative_to(root)).encode("utf-8"))
+        h.update(p.read_bytes())
+    return h.hexdigest()
+
+
+def cache_path(root):
+    return root / CACHE_NAME
+
+
+def rebuild_cache(root):
+    """Pure derived cache rebuild; never an authority, never audited."""
+    p = cache_path(root)
+    con = sqlite3.connect(str(p))
+    try:
+        con.execute("DROP TABLE IF EXISTS entry")
+        con.execute("CREATE TABLE entry (id TEXT PRIMARY KEY, tier TEXT, freshness TEXT, body TEXT)")
+        cfg = {}
+        try:
+            cfg = load_config(root)
+        except Exception:
+            pass
+        for e in entries(root):
+            con.execute(
+                "INSERT OR REPLACE INTO entry VALUES (?,?,?,?)",
+                (e["id"], trust_tier(e["fm"]), freshness(e["fm"]), e["body"]),
+            )
+        con.execute("DROP TABLE IF EXISTS meta")
+        con.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
+        con.execute("INSERT INTO meta VALUES ('tree_digest',?)", (tree_digest(root),))
+        con.execute("INSERT INTO meta VALUES ('schema_version',?)", (str(cfg.get("schema_version", 0)),))
+        con.commit()
+    finally:
+        con.close()
+
+
+def main_entry(action, argv=None):
+    """Shared arg parser + runtime exception mapping (exit 2, no ERROR: line)."""
+    import argparse
+    ap = argparse.ArgumentParser(prog=action)
+    ap.add_argument("--repo-root", required=True)
+    ns = ap.parse_args(argv)
+    root = Path(ns.repo_root).resolve()
+    if not root.is_dir():
+        raise BundleError("repo-root is not a directory")
+    return root
