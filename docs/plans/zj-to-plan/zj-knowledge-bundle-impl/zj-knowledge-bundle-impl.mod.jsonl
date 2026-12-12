@@ -1,0 +1,1 @@
+{"old": "S2.3 写 tests/test_audit_contract.py 覆盖 #17–18、#20–26（边界与治理层遗漏 #19）", "new": "S2.3 写 tests/test_audit_contract.py 覆盖 #17–18、#19、#20–26（补齐设计 §5.4 第 19 条：外部目录非 git → audit ERROR）", "reason": "冻结 Plan 的 S2 三张票编号合计 30 条（S2.1=12/S2.2=9/S2.3=9），漏掉设计 §5.4 第 19 条；Goals #3 要求 31 条全实现，属 Why/What→How 分配缺口，按冻结纪律写 mod 日志而非原地改 Plan", "source_why_what": "US-git-gate"}
