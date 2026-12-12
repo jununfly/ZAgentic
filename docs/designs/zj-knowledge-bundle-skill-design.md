@@ -7,11 +7,10 @@ model-elements: [entity.design]
 
 # zj-knowledge-bundle skill 设计文档（OPM + OKF 驱动的本地资料库策展层）
 
-> **状态：设计已收敛 / 未实现。** 本文固化 2026-12-11 至 12-12 对 Open Knowledge Format、
+> **状态：设计已收敛 / 已实现。** 本文固化 2026-12-11 至 12-12 对 Open Knowledge Format、
 > Knowledge Catalog、OPM 数据形状与 sqlite 性能的调研和五轮追问结论，作为后续实现的 SoT。
 > §1.4 是**口径冻结表**（一个概念只定义一次，其余章节只引用，含字段登记元规则）；§7.1 列出全部
-> 已裁决项；**§7.2 无剩余开放问题**。本文不描述任何已落地的代码，因此不含 commit、
-> 文件行号或 SHA 断言。
+> 已裁决项；**§7.2 无剩余开放问题**。实现落地情况见 §8；本文不含 commit、文件行号或 SHA 断言。
 
 ## 1. Know Why：为什么不是"另一个资料库 skill"
 
@@ -438,3 +437,27 @@ opds:
 
 **无。** §7.1 的 20 项裁决覆盖原 5 个开放问题、grilling 追问与五轮审核新增项，全部关闭。
 实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
+
+## 8. 实现落地回灌（2026-12-12）
+
+本节记录已实现产物相对本设计的**事实状态与偏差**，不改变 §1.4 口径表、也不新增裁决。裁决仍以 §7.1 为准；实现细节以 skill 内的 `SKILL.md` 与 `references/` 为准。
+
+### 8.1 产物形状
+公共 skill `skills/productivity/zj-knowledge-bundle/` 已实现：`SKILL.md`、`references/bundle-contract.md`、`references/opm-contract.md`、`scripts/{_core,curate,verify,audit,rebuild_index}.py`（共享核心 `_core.py` 承载 §1.4 登记表和校验引擎）、`tests/{_fixture,test_bundle_contract,test_opm_graph,test_audit_contract}.py`。§5.1 的目录建议落地，多出的 `_core.py` 是四刀共用规则单一源，未违反任何裁决。
+
+### 8.2 验收实测
+- §5.4 的 31 条红测先全 FAIL、实现后全绿（`unittest discover`，anaconda3 python）。
+- exit 码表（裁决 #20）：实测 audit 校验失败 `1` + `ERROR:`；`curate`/`verify` 业务失败 `2` 无 `ERROR:`；`rebuild_index` 成功 `0` + `rebuilt`。
+- `persisted_fields` 白名单 16 字段，与 §1.4 登记表逐字段一致（含 `parent_id`/`members`，无 `nodes`）。
+- 端到端演练（真实外部 git 仓库）：curate→verify→audit(0)→rebuild(0)；手改派生文本后 audit exit 1；curate 还原后 audit 0；删缓存后 `verify` 结果一致。
+
+### 8.3 执行期偏差（均为实现层修复，非设计翻转）
+| 项 | 偏差 | 处置 |
+| --- | --- | --- |
+| 验收 #19 | 冻结 Plan 的 S2 三票编号合计 30，漏掉本设计 §5.4 第 19 条（非 git 目录 → audit ERROR） | 走 `.mod.jsonl`（`source_why_what=US-git-gate`）补到 S2.3，未原地改 Plan；#19 现已实现并测试 |
+| 红测假绿 | 脚本未实现时 stdout 为空，`assertNotIn(x, stdout)` 误过——测试在实现前"绿"违反 §5.4 | fixture 加 CLI seam 存在性守卫，确保实现前全红 |
+| #31 覆盖 | 测试名义覆盖 exit 码表但漏 `curate`/`verify` exit 2 | 补两条断言，record 进 `.diff.jsonl` |
+| 缓存入库 | 设计裁决 #9 要求 sqlite 缓存「不进 git」，演练发现缓存作为 untracked 暴露 | `rebuild_index` 幂等追加缓存名到外部仓库根 `.gitignore`（只写相对路径，合 ADR 0010）；test_17 锁定 |
+| V5 基线 | 验收页写 prose WARN ≤ 68，实况基线为 76（含冻结 plan 指向 skill 目录的结构性相对路径） | 不属缺陷；记 `.diff.jsonl` 待 ontology pass 裁决，未改冻结 Plan |
+
+以上偏差均落在**实现与验收执行层**，§1.4 的口径与 §7.1 的 20 项裁决无一被推翻。过程材料（spec / 冻结 Plan / mod / diff / finding 证据）按 ADR 0010 于 closeout 后清理，其持久语义已回灌至本节与 skill 契约文件。
