@@ -203,6 +203,7 @@ Off the main flow entirely.
 - **`/zj-scaffold-exercises`** — scaffold lintable exercise sections, problems, solutions, and explainers.
 - **`/zj-setup-pre-commit`** — set up Husky, lint-staged, type checking, and tests at commit time.
 - **`/zj-review-findings`** — triage and respond to review findings on your own change: confirm which ref the reviewer read, verify before accepting or refuting, and prove a "covered" claim instead of asserting it.
+- **`/zj-knowledge-bundle`** — curate scattered material (web pages, documents, spreadsheets) into a portable, git-versioned local knowledge bundle in a Human-supplied external git repository. One OPM graph unifies structure and behavior; four actions: curate / verify / audit / rebuild_index.
 
 ## Scope of this router
 

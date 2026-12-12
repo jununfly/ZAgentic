@@ -8,6 +8,7 @@ General workflow tools, not code-specific.
 - **[zj-handoff](./zj-handoff/SKILL.md)** — Compact the current conversation into a handoff document so another agent can continue the work.
 - **[zj-show-me](./zj-show-me/SKILL.md)** — Explain the current topic visually with concise inline sketches (pseudocode, call trees, component/file trees, Mermaid, diffs) and focused HTML artifacts.
 - **[zj-wait-what](./zj-wait-what/SKILL.md)** — Re-pitch the last message — it didn't land. User-only; supplements with project glossary terms from `ZJ-CONTEXT.md` and ASD-STE100 simplified English.
+- **[zj-knowledge-bundle](./zj-knowledge-bundle/SKILL.md)** — Curate scattered material into a portable, git-versioned local knowledge bundle: OPM nodes in OKF entries, edges/OPD in one graph file, sqlite only as an optional cache. Four CLI actions: curate / verify / audit / rebuild_index.
 - **[zj-write-a-skill](./zj-write-a-skill/SKILL.md)** — Create new skills with proper structure, progressive disclosure, and bundled resources.
 - **[zj-writing-for-agents](./zj-writing-for-agents/SKILL.md)** — Reference for writing any document an agent consumes (skills, AGENTS.md/CLAUDE.md, pointer-reached docs): context pointers, progressive disclosure, leading words, pruning.
 - **[zj-teach](./zj-teach/SKILL.md)** — Teach the user a new skill or concept over multiple sessions via a stateful teaching workspace (mission, resources, lessons, reference, glossary, learning records).

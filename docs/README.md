@@ -22,6 +22,7 @@ doc-kind: doc-map
 | ZAgentic 用什么词汇？ | [ZJ-CONTEXT.md](../ZJ-CONTEXT.md) | 根级外部文档入口；术语表拥有词汇 |
 | 该用哪个技能/流程？ | [根 README](../README.md) 与 [`zj-guide`](../skills/engineering/zj-guide/SKILL.md) | 公共技能目录与路由，非架构权威 |
 | Agent 在本仓库须怎么工作？ | [AGENTS.md](../AGENTS.md) | 即时仓库规则；协议按需惰性创建 |
+| 如何策展可迁移的本地资料库？ | [`zj-knowledge-bundle`](../skills/productivity/zj-knowledge-bundle/SKILL.md) | 外部 git 目录树 SoT；OPM 一份图统一结构与行为 |
 
 ## 文档实体清单（按本体类型）
 

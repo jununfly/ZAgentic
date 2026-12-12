@@ -46,7 +46,8 @@ The bucket covers:
 - decision capture and routing (`zj-to-questionnaire`),
 - inline visual explanation (`zj-show-me`),
 - skill-creation discipline (`zj-write-a-skill`,
-  `zj-writing-for-agents`).
+  `zj-writing-for-agents`),
+- portable knowledge bundles (`zj-knowledge-bundle`).
 
 ## Owned state
 
@@ -102,6 +103,8 @@ The bucket covers:
   multi-session teaching.
 - [zj-show-me](../../skills/productivity/zj-show-me/SKILL.md) — inline
   visual explanation with sketches and focused HTML artifacts.
+- [zj-knowledge-bundle](../../skills/productivity/zj-knowledge-bundle/SKILL.md) —
+  portable, git-versioned knowledge curation with one OPM graph.
 - [zj-write-a-skill](../../skills/productivity/zj-write-a-skill/SKILL.md)
   and
   [zj-writing-for-agents](../../skills/productivity/zj-writing-for-agents/SKILL.md) —

@@ -15,6 +15,14 @@ has its own `README.md` listing its skills with a one-line description. See
 `AGENTS.md` for the bucket policy.
 _Avoid_: category, folder, group
 
+**Knowledge bundle**:
+一个由 `zj-knowledge-bundle` 策展的、可迁移的本地资料库：落点是 Human 在运行时经 `--repo-root` 传入的外部 git 仓库目录树。唯一 SoT 是文本（OKF 条目 `.md` + 仓库根单一 `graph.opm.yaml` + 配置 + 根 `index.md`）；sqlite 只是脏了即重建的可选缓存，从不作权威。OPM 一份图同时表达结构与行为。
+_Avoid_: 资料库 skill（易与 WorkBuddy 内置资料库混淆，后者不在本 skill 范围）, database
+
+**x-zj-opm**:
+`zj-knowledge-bundle` 的 OPM 扩展键，写在条目 `.md` 的 frontmatter 中，承载 `kind`/`id`/`opd_id`/`states`。节点只在此定义一次；节点集合由扫描含此键的条目得出，`graph.opm.yaml` 不设 `nodes` 字段。状态内联为对象的 `states` 列表，存在性变化（`consumption`/`result`）不占 state 字段。
+_Avoid_: node list, nodes field
+
 **Installed-copy drift**:
 已装副本漂移。`~/.workbuddy/skills/<name>/`（扁平安装桶）里的副本与仓库源码
 `skills/<bucket>/<name>/` 长期不同步的状态。更新只能走「删-重装」——scanner

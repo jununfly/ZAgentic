@@ -55,7 +55,7 @@ and each kind has its own authority boundary; this section lists them.
   | --- | --- | --- |
   | `engineering/` | 21 | Daily code work; daily engineering decisions. Merge skills moved to `maintainer/` (maintainer-only). |
   | `codebase-docs/` | 6 | One-codebase documentation governance; documentation architecture; opt-in doc health metering; DP-driven task orchestration. |
-  | `productivity/` | 13 | Daily non-code workflow skills. |
+  | `productivity/` | 14 | Daily non-code workflow skills. |
   | `misc/` | 6 | Kept around but infrequently used. |
   | `research/` | 6 | Evidence production and domain-study methods. |
   | `ui/` | 11 | UI agent-skill chain: contract base (S0) + ten stages (S1..S10) from intake to handoff. |

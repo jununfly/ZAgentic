@@ -200,6 +200,7 @@ expects, and it accepts either `python3` or `python` on `PATH`.
 - [zj-handoff](./skills/productivity/zj-handoff/SKILL.md) — Create a compact handoff for another human or agent.
 - [zj-show-me](./skills/productivity/zj-show-me/SKILL.md) — Explain the current topic visually with concise inline sketches and focused HTML artifacts.
 - [zj-wait-what](./skills/productivity/zj-wait-what/SKILL.md) — Re-pitch the last message when it did not land.
+- [zj-knowledge-bundle](./skills/productivity/zj-knowledge-bundle/SKILL.md) — Curate raw material into a portable, git-versioned knowledge bundle with one OPM graph; four actions (curate/verify/audit/rebuild_index).
 - [zj-write-a-skill](./skills/productivity/zj-write-a-skill/SKILL.md) — Create a skill with progressive disclosure and bundled resources.
 - [zj-writing-for-agents](./skills/productivity/zj-writing-for-agents/SKILL.md) — Write skills, rules, and agent-consumed documents clearly.
 - [zj-teach](./skills/productivity/zj-teach/SKILL.md) — Teach a concept across multiple sessions in a stateful workspace.
