@@ -132,11 +132,25 @@ class GovernanceLayer(unittest.TestCase):
         tmp, b = new_fixture()
         with tmp:
             b.standard()
+            # Manufacture a real validation failure: an unregistered field.
+            b.write_entry("topic-a/entities/foo.md", extra_top_field="rogue_field")
             bad = b.run("audit", expect_code=1)
             self.assertIn("ERROR:", bad.stdout)
-            b.write_config()  # valid
+            # rebuild_index succeeds regardless of validation state (cache only).
             ok = b.run("rebuild_index", expect_code=0)
             self.assertNotIn("ERROR:", ok.stdout)
+            # #31: curate/verify business failure -> exit 2, no ERROR: on stdout.
+            (b.root / ".zj-knowledge-bundle.json").unlink()
+            vf = b.run("verify", expect_code=2)
+            self.assertNotIn("ERROR:", vf.stdout)
+            import subprocess, sys
+            from _fixture import SCRIPTS
+            cf = subprocess.run(
+                [sys.executable, str(SCRIPTS / "curate.py"), "--repo-root", "/nonexistent-zj-kb-root"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(cf.returncode, 2)
+            self.assertNotIn("ERROR:", cf.stdout)
 
 
 if __name__ == "__main__":
