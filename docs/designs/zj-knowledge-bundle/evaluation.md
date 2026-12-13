@@ -1,0 +1,86 @@
+---
+doc-kind: reference
+authority: supporting
+authority-id: eval.knowledge-bundle-skill
+model-elements: [entity.evaluation]
+status: living
+created: 2026-12-12
+---
+
+# zj-knowledge-bundle 长期功能评测
+
+> **用途**：这是 skill 的**长期功能评测台账**，不是一次性报告。每次真实使用后追加一节
+> use-case 记录，持续跟踪四个动作的契约符合度、边界行为与回归风险。体验层面的主观反馈
+> 单列在 `feedback.md`，本文只记**可机械验证的功能事实**。
+>
+> 评测口径以 `design.md` §1.4 口径冻结表 / §7.1 裁决表为 SoT；任何"偏差"必须先判断是
+> 实现层 bug 还是设计翻转，禁止静默归入"已接受偏差"。
+
+## 1. 评测动作与断言表
+
+对每个动作，评测只看**可观测输出**（exit code、stdout、磁盘产物），不解析文本语义。
+评测基线与断言来源：`/Users/bilibili/.workbuddy/skills/zj-knowledge-bundle/tests/` 与 `SKILL.md`。
+
+| 动作 | 成功码 | 失败码 | 关键断言 | 反目标（不应发生） |
+|---|---|---|---|---|
+| `curate` | 0 | 2 | 每个含 `x-zj-opm` 的 entry 派生块被重生成；输出 `curated: N entry(ies)` | 不改 graph；不新建 entry；不上传/导出 |
+| `verify` | 0 | 2 | 重算 trust tier / freshness，产出 generated/verified 事件 | 不把 tier 落库为字段或缓存列 |
+| `audit` | 0（通过）/ 1（校验失败带 `ERROR:`） | 2（运行时异常） | 报告含 `checked: N`；结构性错误（边引用缺失节点、未登记字段、方向错、effect 状态非法）为 ERROR | 不自动修复；不静默跳过；不读缓存 |
+| `rebuild_index` | 0 | 2 | 输出 `rebuilt`；缓存 digest 写入 meta；缓存名写入 `.gitignore` | 不覆盖目录树；不输出 `ERROR:` |
+
+**exit code 是唯一契约**：调用方据码分支，不读文案。
+
+## 2. 长期跟踪指标
+
+| 指标 | 定义 | 当前基线（2026-12-12） | 目标 |
+|---|---|---|---|
+| 契约字段数 | persisted_fields 白名单长度 | 16（与 design §1.4 逐字段一致） | 变更须先过 §1.4 登记，保持不变或显式增补 |
+| `checked` 覆盖 | audit 检查的 entry+edge+opd 计数 | 20（10 entry + 9 edge + 1 opd） | 每次摄入后应 > 0，空库 = 0 为预期 WARN |
+| 派生块一致率 | 含 x-zj-opm 的 entry 中派生块与结构一致的比例 | 100%（9/9，curate 后 audit 0 ERROR） | 恒 100%；手改派生块 = ERROR |
+| 缓存入库 | sqlite 缓存是否被 git 跟踪 | 否（`.gitignore` 自动追加 `.zj-kb-cache.sqlite3`） | 恒否（裁决 #9） |
+| 摄入自动化度 | 从原始材料到可 audit 库所需的手动步骤 | **低**：需手工建 entry + graph（curate 不建 entry） | 见 §4 改进项 |
+
+## 3. Use-case 记录（追加式，最新在上）
+
+### UC-001 · 2026-12-12 · 摄入微信公众号长文（AINMM 五级成熟度模型）
+
+- **来源**：`https://mp.weixin.qq.com/s/VBbr0jqHSQQn1W-iwRuG8g`（大淘宝技术，木直，2026-07-15）。
+- **环境**：macOS；repo-root `/Users/bilibili/Documents/SyncthingDrive/zagentic-kb/`（外部 git 仓库，
+  运行时 `--repo-root` 传入，未写入 skill tracked 文件）。
+- **前置**：目标目录为空且非 git → 手工 `git init` + 建最小骨架（config / index.md / graph.opm.yaml）。
+- **建模**：10 entry（1 source + 9 节点：6 object + 3 process）；graph 9 边（agent/instrument/result）
+  + 1 root OPD（9 members）。刻意避开 effect 边，规避 `from_state/to_state` 必须取自 source states 的校验。
+- **执行链**：curate → audit → rebuild_index，三次均 exit 0。
+
+| 断言 | 期望 | 实测 | 结论 |
+|---|---|---|---|
+| curate 重生成派生块 | N=9 | `curated: 9 entry(ies)` | PASS |
+| audit 无 ERROR/WARN | checked>0, 0 ERROR | `checked: 20`, 0 WARN | PASS |
+| audit 校验失败码 | 1 + `ERROR:` | 本轮未触发 | NOT EXERCISED（见 §4） |
+| rebuild 缓存 | `rebuilt` + gitignore | 均满足 | PASS |
+| 空库 audit | WARN checked==0 | 骨架阶段实测 WARN，exit 0 | PASS |
+
+- **提交**：`6249677` chore（骨架）/ `4b7750e` feat（摄入，11 files 631 insertions）；未 push。
+
+## 4. 发现的改进项（功能层）
+
+按"是否设计缺陷"分类，避免把实现层问题误记为设计问题。
+
+| # | 观察 | 分类 | 建议 |
+|---|---|---|---|
+| 1 | `curate` 不建 entry，摄入需人工从原始材料切分节点、写 frontmatter、写 graph | **设计如此**（§2.3 四动作不含 ingest） | 若降低摄入门槛，新增独立 `ingest` 刀或在 SKILL.md 给出"建 entry 模板 + OPM 建模 checklist"，不改 curate 语义 |
+| 2 | 边类型选择有方向/状态陷阱：effect 需 `from_state/to_state` 且在 source `states` 内；方向按 ISO 19450 | 设计约束，非 bug | 在 SKILL.md 增加常见错误示例（尤其 effect 与 consumption/result 的 state 禁区） |
+| 3 | `opd_id` 必须指向真实存在的 OPD，否则语义悬挂（audit 当前不强制校验引用存在） | 潜在校验缺口 | audit 增一条：entry 的 `opd_id` 若给出须在 `opds[].id` 集合内（记忆点：本次人工修正过） |
+| 4 | 外部 git 仓库需人工 `git init`；audit 对非 git 报 ERROR 但无 init 辅助 | 设计如此（裁决 #14 Human 提供仓库） | SKILL.md 明示"首次需 git init"作为前置步骤 |
+| 5 | 空库 audit 仅 WARN checked==0，无 ERROR | 设计如此 | 可接受；CI 场景若要强制非空，调用方检查 `checked>0` |
+
+> 改进项只登记，不在评测文档内直接改设计。若要推翻裁决，走 `design.md` §7.1 增补。
+
+## 5. 回归检查清单（每次 skill 变更后重跑）
+
+- [ ] 31 条红测先全 FAIL、实现后全绿（design §5.4）
+- [ ] exit 码表：audit 失败 1 + `ERROR:`；curate/verify 业务失败 2 无 `ERROR:`；rebuild 成功 0 + `rebuilt`
+- [ ] persisted_fields 16 字段与 §1.4 逐字段一致，无 `nodes`
+- [ ] 手改派生文本 → audit exit 1；curate 还原 → audit 0
+- [ ] 删缓存 → verify 结果一致
+- [ ] 本次 UC 的端到端链：建库 → curate → audit → rebuild 全 0
