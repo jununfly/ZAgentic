@@ -324,7 +324,7 @@ skill 负责到"算胜通过"为止，往下不重造执行载体：
 
 1. ~~**dp-driven 映射可跑性验证**~~ **已完成**（2026-12-14）：真机跑 G2 映射，证伪耦合路线、锚定解耦裁决（见执行机制章），未写 skill 代码。
 2. ~~**ReAct 状态机骨架**~~ **已完成**（2026-12-14）：临时脚本（gitignored）跑通 G2 单议程空转——Thought 五状态量 + D1–D5 路由、Action 三类、Observation 回灌、双判据收敛、两种残缺态 canary 全过；暴露并修正"Thought 与闸门口径不一致"（F-12）。无真实内容、不含校验器、未写 skill 代码。
-3. ~~**真实闭环验证**~~ **讨论期已完成**（2026-12-14）：真实议题（raw-to-bundle A/B）按 G1–G6 走 ReAct 循环，P1/P2/P3 共 7 项 Human 签发、三次正确 HOLD、Agent 零越权，6 canary 全过。产出 status=discussion-phase-accepted 快照（`slice3_closeout.json`）。暴露 4 个 SoT 修订信号（F-13/15/16 待裁决、F-14 已闭环）。G5 暂停在 P3（待执行期 POC 重算），G6 未开始。
+3. ~~**真实闭环验证**~~ **全流程完成**（2026-12-14）：真实议题（raw-to-bundle A/B）按 G1–G6 走 ReAct 循环，含跨期 POC 实测 → 转 B → 重算胜通过 → G6 交接。10 项 Human 签发、三次正确 HOLD、Agent 零越权，6 canary 全过。产物 status=accepted（`slice3_closeout.json`）移交 zj-to-plan。暴露 5 个 finding：F-13/15/16 已回写 SoT、F-14 闭环、F-17 新立项线索。
 4. **骨层**：结构化 SoT + 校验器 + canary；缺陷态必红、修复后必绿，含"上游未对齐禁推下游"与"双判据"守卫；加 canary 证明"流程层无法签发 decisions"。
 5. **入口与 session 投影**：CLI resume + 现场快照 + canary；SKILL.md 描述兜底。
 6. **执行衔接与加固**：算胜通过 → Plan 骨架自动生成 → 交给执行期 dp-driven；再按价值追加校准回路等扩展。
@@ -358,6 +358,7 @@ skill 负责到"算胜通过"为止，往下不重造执行载体：
 | F-11 | `mode: mvp` 的"可裁剪"与固定议程 G1–G6"不可跳过"存在语义张力 | **已确认（定稿）** | Human 拍板：MVP = 六步骨架不变、只精简每步产出；边界已固化在讨论过程章护栏段，无遗留 |
 | F-12 | Slice 2 实跑暴露：Thought 路由表只看 decisions/状态量，在双判据未满足时仍输出 `ADVANCE`，与收敛闸门矛盾 | **已修正并内化** | Thought 的 `ADVANCE` 分支加"议程已显式终态"前提；锁为 canary（路由给出与闸门相反的指令即红） |
 | F-13 | Slice 3 真实闭环中，Human 在 P1-4 否决了 SoT agreement 的静态优先级公式，给出动态框架 | **已裁决并回写 SoT** | 2026-12-14 Human 裁决"保留示例+加动态框架"；SoT agreement §怎么判断该做 第 2 条已加 Amendment，动态框架为基准、三阶段公式降为参考锚点 |
-| F-14 | Slice 3 真实闭环（讨论期部分完成）：P1 四项 + P2 两项 + P3 一项共 7 项由 Human 签发，ReAct 在 P1/P2/P3 三次正确 HOLD，全程 Agent 零越权裁决；6 canary 全过 | **讨论期已闭环** | 快照落 `slice3_closeout.json`；讨论期产物 status=discussion-phase-accepted；draft 去向按 F-2 由 Human 定 |
+| F-14 | Slice 3 真实闭环**全流程走通**：P1/P2/P3/G5/G6 共 10 项 Human 签发，ReAct 在 P1/P2/P3 三次正确 HOLD，全程 Agent 零越权裁决；6 canary 全过；跨期 POC 实测→转 B→重算胜通过→G6 交接 | **全闭环完成** | 快照 `slice3_closeout.json` status=accepted；产物移交 zj-to-plan；draft 去向按 F-2 由 Human 定 |
 | F-15 | P2 裁决「DRI 全归 Human」收窄了 SoT「KeyActor 可为 Human 或 Agent」——Agent 可为成员但不可担 DRI | **已裁决并回写 SoT** | 2026-12-14 Human 裁决"明确 DRI 全归 Human"；SoT method 第二步关键规则已加 DRI 归属条 + Amendment |
 | F-16 | P3 裁决「认跨期回路」：算胜不过的根因若是执行期前置（如第三条路的 POC 未跑），合法路径 = 派执行期 POC → 拿代价结论回 G5 重算胜 | **已裁决并回写 SoT** | 2026-12-14 Human 裁决"加一行跨期回路"；SoT 回退表已加行 + 跨期回路说明（不计入 3 轮上限）+ Amendment；与 F-5 算胜校准回路相关 |
+| F-17 | 跨期 POC 实测 A 的地不可承受（ML 栈全缺 + decisions 数据 0 条 + 16GB 存疑），Human 裁定转 B；POC 结论是「当前代价」，若愿投 ML 栈+积累数据则 A 可改善 | 已记录（新立项线索） | 落 `poc_feasibility.json`；A 的重启属新立项、非本次闭环裁定，不在本设计范围 |
