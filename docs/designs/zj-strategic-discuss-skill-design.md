@@ -346,8 +346,8 @@ skill 负责到"算胜通过"为止，往下不重造执行载体：
 | id | 发现 | 状态 | 去向 |
 |---|---|---|---|
 | F-1 | `zj-roadmap-driven` 与 `zj-wayfinder` 已于 `619a6e3`（#321）退役并合并到 `zj-dp-driven`；项目记忆里的旧不变量条目已更新为现行执行链 | 已处理 | 无需再动；若架构页仍有活体引用，另开治理切片 |
-| F-2 | 方法 SoT 已提交到本地 main 但未推 origin；两份 draft（过程材料目录下的 `okr-all-in-one-context-draft` / `okr-overall-planning-draft`）仍是未跟踪文件 | 待处理 | 阶段 3 由 Human 决定 draft 转正或保持未跟踪，勿以 draft 状态被误当完成实例 |
-| F-3 | 两份 draft 违反方法元规则：北极星 / 交集 / 放弃 / 优先级全"待对齐"却已推到完整 OKR 与算胜核对；且 DRI 全"待指派"，算胜存疑 A=3 / B=2 均 >1，严格按判据都不通过 | 待处理 | 阶段 3 真实闭环时清掉，并作为"上游未对齐禁推下游"守卫的 canary 素材 |
+| F-2 | 两份 draft 未跟踪、内容已被真实闭环取代 | **已清理** | 2026-12-15 Human 裁决"清理掉"：两份 draft 以 `mv` 备份到 gitignored 归档区（可恢复），未用 `rm`；git status 归零。SoT 修订已 commit，未推 origin |
+| F-3 | 两份 draft 违反元规则（上游全"待对齐"却推到算胜、DRI 全待指派） | **已闭环** | 真实闭环的 6 canary（含 dual-criteria A/B、F-12）已实现"上游未对齐禁推下游"守卫，draft 不再承担 canary 素材角色 |
 | F-4 | 方法 SoT 自身无 frontmatter `doc-kind`，在文档地图里是 `UNMAPPED_PAGE` 警告；新设计页已按 Design 页约定注册 | 待处理 | 后续治理切片决定 SoT 页归类（协议 / capability spec），本设计不动它 |
 | F-5 | 算胜校准回路需要跨 run 数据存储，与 `zj-dp-driven` 的 §9.1 calibration rollup 机制同构（其 `calibrated=true` 须 Human ratified，机器不自行定阈值） | 待裁决 | 做校准回路前先复用该机制与门槛，不另造阈值；注意这是思想借鉴，不重启运行时耦合 |
 | F-6 | 文档地图预存一条 dangling link：知识 bundle 设计页条目指向的文件不存在，与本设计无关 | 已知，不处理 | 归属既有治理债，不在此任务修 |
