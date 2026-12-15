@@ -115,6 +115,27 @@ def index_okf_version(root):
     return data.get("okf_version") if isinstance(data, dict) else None
 
 
+def load_experiment(root):
+    """Read the bundle-root experiment declaration (meta layer, S1).
+
+    The declaration is a standalone YAML at the bundle root — NOT an entry
+    frontmatter field, so it never touches the frozen persisted_fields whitelist.
+    Returns (state, summary): state ∈ {ok, missing, invalid}; summary is a
+    short human-readable string for verify output.
+    """
+    import yaml
+    p = root / "experiment.yaml"
+    if not p.is_file():
+        return "missing", "experiment: missing"
+    try:
+        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        return "invalid", f"experiment: invalid (parse: {exc})"
+    if not isinstance(data, dict) or not data.get("target") or not data.get("condition"):
+        return "invalid", "experiment: invalid (target/condition required)"
+    return "ok", f"experiment: ok | target={data['target']} condition={data['condition']}"
+
+
 def entries(root):
     out = []
     for p in sorted(root.rglob("*.md")):

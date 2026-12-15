@@ -85,9 +85,14 @@ class BundleFixture:
         )
 
     def standard(self, *, kind: str = "object"):
-        """Write a minimal valid bundle: config + index + one object + empty graph."""
+        """Write a minimal valid bundle: config + index + experiment + one object + empty graph."""
         self.write_config()
         self.write_index()
+        # S1: a valid bundle carries the meta-layer experiment declaration.
+        (self.root / "experiment.yaml").write_text(
+            "target: test-bundle\ncondition: deterministic-replay\nraw_ref: topic-a/entities/foo\n",
+            encoding="utf-8",
+        )
         self.write_entry(
             "topic-a/entities/foo.md",
             opm={"kind": kind, "id": "topic-a/entities/foo",

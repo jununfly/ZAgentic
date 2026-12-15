@@ -83,6 +83,27 @@ implemented in the first cut).
 - `okf_version` is read from the bundle root `index.md` native frontmatter field,
   never from configuration and never invented here.
 
+## Experiment declaration (bundle root, meta layer)
+
+A valid bundle carries a standalone `experiment.yaml` at the bundle root. It
+declares the conditions of the replay experiment — the **meta layer** — and is
+deliberately NOT an entry frontmatter field: `raw/` is the quantitative input,
+`decisions` the variable, and the experiment condition describes *which run*
+produced them. Keeping it out of entry frontmatter avoids polluting the frozen
+`persisted_fields` whitelist (drift between that list and §1.4 is itself an ERROR).
+
+```yaml
+target: raw-to-bundle            # required: experiment identifier
+condition: deterministic-replay # required: replay condition label
+raw_ref: topic-a/entities/foo   # optional: pointer to the quantitative input
+```
+
+`verify` requires the file to exist and carry `target` + `condition`; a missing
+or malformed declaration is a business failure (exit 2, no `ERROR:` line).
+
+Authority: b-deterministic-bundle Plan §S1 / V1 (strategic-discuss G6 handoff).
+This declaration is a new contract surface, not a persisted entry field.
+
 ## Governance
 
 Every persisted field must be registered in the frozen §1.4 table before use.
