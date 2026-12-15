@@ -29,6 +29,7 @@ model-elements: [entity.agreement]
 - **`gh` 不在默认 PATH**：一律用 `/opt/homebrew/bin/gh`；issue/PR 长正文写 `/tmp/*.md` 后 `--body-file` 引用，不走 shell 内联（zsh 会吃引号/反引号）。
 - **跑 skill 测试用 anaconda3 python3**（`/Users/bilibili/anaconda3/bin/python3`）：系统/托管 Python 被 sitecustomize 劫持 `tempfile`/`os.mkdir`，且缺 PyYAML 会让部分测试静默 skip。
 - **Bash 默认超时 120s**（退出码 137=超时，不是失败）；`python -m unittest discover -s .` 不递归进 `tests/`，全量要根目录与 `tests/` 各跑一次。
+- **任何改动先切分支、结束走 PR，禁直推 `main`**：required checks（`closure-lint` / `ui-contract`）只拦 PR 合并、不拦直推——直推 main 必然 `Bypassed rule violations`，门禁形同虚设（2026-12-15 已发生一次）。见 `entry-agent-conventions.md` §1.1/§1.4。
 - **Grep 工具静默跳过隐藏目录**：`.github/`、`.workbuddy/` 等搜不到且无提示——任何「零命中/不存在」的否定性结论必须换 `git ls-files` / Read 交叉验证后才能下。
 
 ## 使用规则

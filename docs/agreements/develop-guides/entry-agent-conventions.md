@@ -32,14 +32,29 @@ model-elements: [entity.agreement]
 | 触发时机 | 强制动作 |
 | --- | --- |
 | 动手写代码之前 | 先澄清意图与原因；小改动在对话中确认，项目级改动写设计文档 |
+| **动手改任何文件之前**（含 docs） | **先切开发分支**（`git checkout -b <topic>`），不在 `main` 上直接改；确认起点与 `origin/main` 同步 |
 | 设计批准后 | 建隔离分支/工作区，验证干净测试基线 |
 | 计划确认后 | 拆成 self-verifying-step（自带测试周期、可被新 reviewer 独立把关），每项含验证步骤；路径粒度按载体寿命决定 |
 | 实现中 | RED-GREEN-REFACTOR：先写失败测试，再写最小实现 |
 | 新增 guard 时 | 保留一条能让目标缺陷在正确原因上变红的代表负例；撤回修复后该用例必须失败 |
 | 任务之间 | 对照计划审查；关键问题阻塞后续 |
+| **任务完成后** | **推分支 → 开 PR**，让 required checks 在 PR 上跑；**禁止直推 `main`**（直推绕过门禁，见 §1.4） |
 | 任务完成后 | 验证测试，给出合并/PR/保留/丢弃选项，清理工作区 |
 
 这些是强制流程，不是建议。技能在相关时机自动触发，无需人工记起。
+
+**「先分支、后 PR」纪律（2026-12-15 确立）**
+
+- **定义**：任何改动——代码、docs、skill——都从 `main` 切出 topic 分支开始；开发验证在分支上完成，
+  结束后推分支、开 PR 合并，不在 `main` 上直接 commit/push。
+- **优点**：PR 是 required checks（`closure-lint` / `ui-contract`）真正生效的唯一入口；改动在合并前
+  可被独立 review，失败不污染主干；`main` 保持随时可发布状态。
+- **缺点**：多一次切分支/开 PR 的操作开销；单人仓库看似"绕路"。
+- **结论**：采纳。**理由不是流程洁癖，而是机械事实**——本仓 main 保护配置为「required 只拦 PR
+  合并、不拦直推」且 `enforce_admins=false`，直推 main 必然触发
+  `Bypassed rule violations: N of N required status checks are expected`，门禁形同虚设。
+  纪律只靠人记会漏（2026-12-15 已发生一次），因此固化为本条 + §1.4 的闸门说明。
+  修复路径：`git checkout -b <topic>` → 开发验证 → `git push -u origin <topic>` → 开 PR。
 
 ### 1.2 上下文分层与机械约束（来自 ECC）
 
@@ -109,6 +124,12 @@ Common questions / It's working if）与路由页。路由页若列出已不存�
 | 设计 CI 分层 | PR 只放快检（fmt / 小矩阵 lint / 单平台测试），重矩阵放合后；同一检查能用单一构建系统表达时，优先把 PR 版放进该系统 |
 
 **理由**：GitHub 在依赖失败时默认 skip 下游 job；若 required check 被 skip，保护规则会显示成功——这是结构性假绿，须在闸门层消除。
+
+**required check 的生效边界**：分支保护里标记为 required 的 check 只在 **PR 合并**时拦截，不拦对
+受保护分支的**直推**（除非另开 branch restriction / `enforce_admins`）。因此「测试全绿后直推 main」
+看似严谨，实则让 required checks 完全没有机会运行——remote 会回一句
+`Bypassed rule violations: N of N required status checks are expected`。修复路径唯一：走分支 + PR，
+让 checks 跑在 PR 上；不要在直推后补开 PR 假装经过门禁（此时改动已在 main，PR 无意义）。
 
 **机械 verifier 必须声明能力边界**：写明它能证明什么、不能证明什么（例如 oracle 是否独立、远端是否设为 required、语义取舍是否正确）。边界内的结论交给工具，边界外仍由 Reviewer 依真实系统证据裁决；审计投影由仓库事实重生成，不入库、不手工编辑、不反向定义事实。
 
