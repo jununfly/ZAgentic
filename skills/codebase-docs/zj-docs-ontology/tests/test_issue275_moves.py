@@ -143,6 +143,61 @@ class MovesRulingTest(unittest.TestCase):
         payload = json.loads(proc.stdout)
         self.assertIn("RENAME_AWAITING_CONFIRMATION", codes(payload))
 
+    def test_confirmed_move_exempts_via_cli_validate_with_topic(self) -> None:
+        """CLI seam: a Human-confirmed move in the on-disk proposal must exempt
+        under `--validate --topic`, matching the public `report(proposal=...)`
+        API. Regression for the main() gap where proposal was never read back."""
+        repo = make_repo("mv-cli-confirmed")
+        git(repo, "mv", PAGE, MOVED)
+        (repo / "docs" / "team-map.md").write_text(
+            "# Team map\n\n- [Payment](prds/renamed.md)\n", encoding="utf-8"
+        )
+        topic = "cli-confirm"
+        case = repo / TOOL.DEFAULT_OUT / topic
+        case.mkdir(parents=True)
+        proposal = {
+            "moves": [{"from": PAGE, "to": MOVED}],
+            "proposed_actions": [],
+        }
+        (case / "proposal.json").write_text(
+            json.dumps(proposal, ensure_ascii=False), encoding="utf-8"
+        )
+        TOOL.emit_checklist(proposal, repo / TOOL.DEFAULT_OUT, topic)
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), str(repo), "--validate", "--topic", topic],
+            capture_output=True, text=True,
+        )
+        payload = json.loads(proc.stdout)
+        self.assertNotIn(
+            "RENAME_AWAITING_CONFIRMATION", codes(payload),
+            f"CLI must read back confirmed moves: {proc.stdout}",
+        )
+        self.assertNotIn("UNDECLARED_RETIREMENT", codes(payload))
+
+    def test_unconfirmed_move_still_signals_via_cli_with_topic(self) -> None:
+        """Guard: a proposal without the move must NOT exempt — the CLI read-back
+        cannot become a blanket pass. Step 5 witness is supplied so the only
+        rename-class signal under test is RENAME_AWAITING_CONFIRMATION."""
+        repo = make_repo("mv-cli-unconfirmed")
+        git(repo, "mv", PAGE, MOVED)
+        (repo / "docs" / "team-map.md").write_text(
+            "# Team map\n\n- [Payment](prds/renamed.md)\n", encoding="utf-8"
+        )
+        topic = "cli-unconfirmed"
+        case = repo / TOOL.DEFAULT_OUT / topic
+        case.mkdir(parents=True)
+        proposal = {"proposed_actions": []}  # no moves
+        (case / "proposal.json").write_text(
+            json.dumps(proposal, ensure_ascii=False), encoding="utf-8"
+        )
+        TOOL.emit_checklist(proposal, repo / TOOL.DEFAULT_OUT, topic)
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), str(repo), "--validate", "--topic", topic],
+            capture_output=True, text=True,
+        )
+        payload = json.loads(proc.stdout)
+        self.assertIn("RENAME_AWAITING_CONFIRMATION", codes(payload))
+
     def test_unstaged_mv_is_fail_closed_until_staged(self) -> None:
         """A plain filesystem `mv` (unstaged) is indistinguishable from a
         deletion to git — the new path is untracked, so neither porcelain nor
