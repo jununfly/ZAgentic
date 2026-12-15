@@ -1,0 +1,24 @@
+{
+  "schema": "zjsd-calibration-config/v1",
+  "note": "Clean-room 算胜校准回路的机读契约（ADR 0017 / F-5）。本配置只声明『度量什么』——metric 键、判读事件、先验 Target 种子；机制骨架（档位条件、readiness 公式、Human ratified 门禁、drift 锁）在 calibration.py 中固定并由 canary 钉死。运行时只读本文件（runtime closure），不读 docs、不读 zj-dp-driven。",
+  "tool_name": "zj-strategic-discuss",
+  "event_types": ["prediction", "outcome", "verdict", "deviation"],
+  "verdicts": ["kept", "split", "regrouped"],
+  "metrics": {
+    "accuracy": {
+      "label": "算胜预判准确率",
+      "unit": "%",
+      "tier": "B",
+      "direction": "gte",
+      "seed_threshold": 80.0,
+      "evidence": "verdict 事件里 kept / annotated（annotated = 已对账的预判数）",
+      "rationale": "算胜预判经执行期对账后判 kept 的比例；B 档 = 测试种子值，达档后由 Human 决定是否采纳 80%",
+      "tier_rationale": "要求 ≥3 distinct fingerprint 且 pooled annotated ≥10，避免薄样本 80% 误当成绩"
+    }
+  },
+  "tiers": {
+    "A": {"min_distinct": 2, "label": "建立区间：首份数据只描述、不设验收线"},
+    "B": {"min_distinct": 3, "min_denominator": 10, "label": "检验种子：数据可确认或修订初估"},
+    "C": {"min_distinct": 1, "require_zero_violations": true, "label": "确认不变量：违规是 bug，不放宽阈值"}
+  }
+}
