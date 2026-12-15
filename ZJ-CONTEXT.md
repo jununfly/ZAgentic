@@ -833,6 +833,36 @@ export, so shipping one is an out-of-band human act.
 _Avoid_: calibration set (that is the blind-Judge sense), ledger (the sealed-evidence sense), rollup as
 a network sync, mean of per-run percentages, auto-reflowing thresholds
 
+### Deterministic bundle route（确定性 bundle 路线）
+
+Vocabulary for the execution route where a bundle's raw material is regenerated into
+`decisions` e2e-replayably. The strategy-level term for this family is 算胜校准回路 (see the
+strategic-discuss design); these are the execution-time objects it produces.
+
+**Harness 规则 / Harness rule**:
+A reusable judgment rule distilled from a Human-signed baseline decision — Human knowledge made
+machine-applicable. Every rule is reference-style: it anchors one real resolved decision, so a
+rule with no Human basis is not a rule (it is fabrication). Expanding the library is a Human act.
+_Avoid_: model prompt, heuristic, inferred rule, learned weight
+
+**Decisions envelope / decisions 包络**:
+The versioned carrier a Provider emits from raw material + experiment conditions + Harness rules.
+Its schema is owned by the framework, not the Provider: a Provider fills values only, which is what
+makes Providers interchangeable. Replay reads the persisted envelope and never re-invokes a Provider.
+_Avoid_: model output, raw answer, provider-specific result, prompt response
+
+**Provider 可替换适配层 / replaceable Provider**:
+The swappable component that turns fixed raw material + an experiment declaration + Harness rules
+into a decisions envelope. Interchangeability is a schema property: two Providers on identical
+input yield the same schema, so swapping one never changes generation logic.
+_Avoid_: model client, LLM wrapper, inference engine (those are implementations, not the seam)
+
+**AB 评估 / AB evaluation**:
+The comparison of several Provider envelopes against one Human-supplied baseline on fixed raw
+material — node-level recall plus fact-level sampling. The evaluator computes and reports numbers;
+a recall threshold is a Human judgment point the machine never fills in.
+_Avoid_: benchmark score, pass/fail gate, acceptance test (the machine does not judge)
+
 ### Issue / Triage
 
 **Issue tracker**:

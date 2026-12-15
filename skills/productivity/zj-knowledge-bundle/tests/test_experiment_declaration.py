@@ -5,9 +5,9 @@ The declaration is a BUNDLE-ROOT file `experiment.yaml` (meta layer), NOT an
 entry frontmatter field — so it never touches the frozen persisted_fields
 whitelist (drift between whitelist and §1.4 is itself an ERROR).
 
-Authority: b-deterministic-bundle Plan §S1 / V1, derived from strategic-discuss
-P1 framing (raw/ = quantitative; decisions = variable; experiment condition =
-meta layer, distinct from object layer).
+Authority: references/bundle-contract.md §Experiment declaration (B-route S1 /
+V1), derived from strategic-discuss P1 framing (raw/ = quantitative; decisions =
+variable; experiment condition = meta layer, distinct from object layer).
 """
 from __future__ import annotations
 
