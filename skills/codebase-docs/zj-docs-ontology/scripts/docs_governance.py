@@ -1957,6 +1957,22 @@ def main() -> int:
         )
         return 2
     base = resolve_out_base(args.repo.resolve(), args.out)
+    # A Human-confirmed proposal lives at <base>/<topic>/proposal.json with its
+    # `moves`. The public report(proposal=...) API honours those moves, but the
+    # CLI never read the file back — so `--validate --topic` kept flagging a
+    # confirmed rename as RENAME_AWAITING_CONFIRMATION. Read it back here.
+    # Integrity is preserved: inspect_checklist() compares the stored proposal's
+    # confirmation_id against the checklist, so an edited-but-not-re-emitted
+    # proposal still fails UNCONFIRMED_MUTATION. This is read-back, not a
+    # --confirm shortcut: the CLI still never writes moves itself.
+    confirmed_proposal: dict[str, object] | None = None
+    if args.validate and args.topic:
+        proposal_path = base / args.topic / "proposal.json"
+        if proposal_path.is_file():
+            try:
+                confirmed_proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                confirmed_proposal = None  # malformed baseline is inspect_checklist's diagnostic
     payload = report(
         args.repo.resolve(),
         validate_links=args.validate,
@@ -1965,6 +1981,7 @@ def main() -> int:
         topic=args.topic,
         out=base,
         preset_path=args.preset,
+        proposal=confirmed_proposal,
         object=args.object,
     )
     if args.proposal and args.topic and args.emit_checklist:
