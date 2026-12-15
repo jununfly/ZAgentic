@@ -1,3 +1,10 @@
+---
+doc-kind: agreement
+authority: primary
+authority-id: agreement.strategic-discussion-method
+model-elements: [entity.agreement]
+---
+
 # 战略讨论方法（Strategic Discussion Method）
 
 > 状态：方法 SoT。用户 2026-12-13 口述，Agent 整理。

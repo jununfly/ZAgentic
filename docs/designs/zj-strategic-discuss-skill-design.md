@@ -7,7 +7,8 @@ model-elements: [entity.design]
 
 # zj-strategic-discuss — 战略讨论 skill 设计
 
-> 状态：设计已收敛（产品形状、讨论过程、执行机制），实现未开始。
+> 状态：设计已收敛（产品形状、讨论过程、执行机制）；slice1-5 已实现并验证，
+> 正式 skill 提升中（见文末 Amendment 2026-12-15）。
 > 方法 SoT 在 [`../prds/strategic-discussion-method.md`](../prds/strategic-discussion-method.md)，
 > 本文只定义它如何产品化为一个 skill，不复述方法内容。
 > 讨论过程参照 [zj-discuss 设计](zj-discuss/design.md) §3.3 的"固定议程 + 动态议程 + Human 逐轮拍板"范式；
@@ -339,6 +340,41 @@ skill 负责到"算胜通过"为止，往下不重造执行载体：
 - **双判据被简化**：只查 decisions 落盘就推进 → 伪完成态 → canary 锁两种残缺态（decisions 全但议程未置终态 / 议程终态但 decisions 未全）。
 - **信任锚的极限**：落盘为准防漂移、防遗忘、防狡辩，防不了伪造的语义改动；分级 confirm 缓解（关键裁决由 Human 亲自落命令），剩余风险接受，不建更多机制。
 
+## Amendment (2026-12-15) — 正式 skill 提升裁决与 SoT 分工
+
+> 经 zj-grilling 设计树逐节点裁决（Q1–Q4/Q7/Q8 全部收敛），把 slice4/5 原型提升为
+> 正式 public skill（`productivity/zj-strategic-discuss/`）；slice6 留作后续增量。
+> 本节记录裁决与事实，不改上文任何设计判决。
+
+### 裁决摘要
+- **Q1 时机边界**：现在只提 slice4+5（最小可用形态），slice6 后续增量。
+- **Q2 bucket**：`productivity/`（与 zj-discuss/zj-grilling 讨论族同桶；用途定气质，非实现定）。
+- **Q3 SoT 分工（本 Amendment 核心）**：见下「SoT 分工」。
+- **Q4 索引漂移**：先单独 chore 重生成修复 `zagentic-skills-list` 的既存漂移，再做提升 feat。
+- **Q7 命令面**：正式 SKILL.md 只写已实现的 `okr resume`，未实现的 init/status/diff 不写入（诚实边界）。
+- **Q8 commit**：chore① regen list → chore② docs 事实修复（本 Amendment + PRD frontmatter + F-4）→ feat skill 提升。
+
+### SoT 分工（Q3=A 分工制）
+机械比对证明 `method-sot.json` 与 `strategic-discussion-method.md` **既非判据等价、也非全文等价**：
+前者是 agenda/route/threshold 模型的**校验器配置**（validator config），后者是方法规范正文
+（purpose 五条、三种成员构成、该做动态框架、五事表、四条红线、五行回退表、跨期回路、
+E-E-E 归并、三条 Amendment 理由——JSON 全无；结构上 PDCA 缺失、算胜在 JSON 是独立 G5
+而非第三步门禁）。故"合并到 JSON 再从 JSON 生成 PRD"与"从 PRD 派生 JSON"两案均不成立。
+
+定案为**分工制**，两份是不同职责而非同一事实的两份拷贝：
+- **PRD `strategic-discussion-method.md` = 人读方法语义权威**：`doc-kind: agreement` /
+  `authority: primary` / `authority-id: agreement.strategic-discussion-method`，已在 doc-map
+  Agreement 段绑定；承载 why / 裁决史 / 完整方法规范。
+- **skill 内 `method-sot.json` = 机读判据（validator config）**：只装校验器实际执行的
+  agenda/decision/threshold/status-token/diagnostic-code；**不再称 SoT**（避免第三重虚假权威声明）。
+- 两者无生成器同步；漂移由人工在改方法时同步判据，属纪律而非机械门禁（当前仅一个消费者 skill，
+  DRY×runtime-closure 的 generate-time inline 管道是多消费者才需要的成本）。
+
+### 提升形态
+`skills/productivity/zj-strategic-discuss/SKILL.md` + `scripts/`（validate.py / adjudication.py /
+scene.py / cli_resume.py + 两个 JSON）+ `tests/`（16+14 canary）。运行时仅读 skill 自身文件
+（`Path(__file__).resolve().parent`），不依赖 `docs/`，closure 合规。
+
 ## Findings（临时区，处理完后删除本 section）
 
 > 这些是对齐过程中浮现的事实与待办，不属设计结论。逐项处理后整段删除。
@@ -348,7 +384,7 @@ skill 负责到"算胜通过"为止，往下不重造执行载体：
 | F-1 | `zj-roadmap-driven` 与 `zj-wayfinder` 已于 `619a6e3`（#321）退役并合并到 `zj-dp-driven`；项目记忆里的旧不变量条目已更新为现行执行链 | 已处理 | 无需再动；若架构页仍有活体引用，另开治理切片 |
 | F-2 | 两份 draft 未跟踪、内容已被真实闭环取代 | **已清理** | 2026-12-15 Human 裁决"清理掉"：两份 draft 以 `mv` 备份到 gitignored 归档区（可恢复），未用 `rm`；git status 归零。SoT 修订已 commit，未推 origin |
 | F-3 | 两份 draft 违反元规则（上游全"待对齐"却推到算胜、DRI 全待指派） | **已闭环** | 真实闭环的 6 canary（含 dual-criteria A/B、F-12）已实现"上游未对齐禁推下游"守卫，draft 不再承担 canary 素材角色 |
-| F-4 | 方法 SoT 自身无 frontmatter `doc-kind`，在文档地图里是 `UNMAPPED_PAGE` 警告；新设计页已按 Design 页约定注册 | 待处理 | 后续治理切片决定 SoT 页归类（协议 / capability spec），本设计不动它 |
+| F-4 | 方法 SoT 自身无 frontmatter `doc-kind`，在文档地图里是 `UNMAPPED_PAGE` 警告；新设计页已按 Design 页约定注册 | **已处理**（2026-12-15） | 归类为 `doc-kind: agreement`（方法论 SSOT），补 `authority-id: agreement.strategic-discussion-method` 并在 doc-map Agreement 段绑定；见本页 Amendment 2026-12-15 |
 | F-5 | 算胜校准回路需要跨 run 数据存储，与 `zj-dp-driven` 的 §9.1 calibration rollup 机制同构（其 `calibrated=true` 须 Human ratified，机器不自行定阈值） | 待裁决 | 做校准回路前先复用该机制与门槛，不另造阈值；注意这是思想借鉴，不重启运行时耦合 |
 | F-6 | 文档地图预存一条 dangling link：知识 bundle 设计页条目指向的文件不存在，与本设计无关 | 已知，不处理 | 归属既有治理债，不在此任务修 |
 | F-7 | 本设计参照 zj-discuss 范式，但明确不继承其"防回声承重警告"（本 skill 无角色扮演、无隔离视角），只继承"结论须可执行"与"停规则"；两技能同处 productivity/discussion 语义族，边界需防止后续被误合并 | 已在本页界定 | 实现 SKILL.md 时确认无角色扮演语义即可，无需额外动作 |
