@@ -1,0 +1,35 @@
+{
+  "schema_version": "okr-handoff/v1",
+  "note": "Handoff skeleton config for zj-strategic-discuss slice6. Every value the generator acts on lives here (section order, mapping, placeholders, required closure tokens, draft status, topic naming). Canaries inject values to prove the code reads config, not a hardcoded copy. Runtime closure: resolved via __file__, ships inside this skill.",
+  "plan_status": "draft",
+  "frozen_status": "frozen",
+  "sections": [
+    {"key": "Context", "heading": "Context / Background", "source": "handoff_contract", "required": true},
+    {"key": "Goals", "heading": "Goals", "source": "handoff_contract", "required": true},
+    {"key": "Non-goals", "heading": "Non-goals", "source": "handoff_contract", "required": true},
+    {"key": "Scope", "heading": "Scope / Impacted Files", "source": "handoff_contract", "required": true},
+    {"key": "Implementation Steps", "heading": "Implementation Steps", "source": "placeholder", "required": true},
+    {"key": "Risks & Edge Cases", "heading": "Risks & Edge Cases", "source": "placeholder", "required": true},
+    {"key": "Verification", "heading": "Verification / Test Plan", "source": "handoff_contract", "required": true}
+  ],
+  "placeholder": "<!-- TODO (zj-to-plan): Human confirm then fill this section -->",
+  "frontmatter": {
+    "doc-kind": "plan",
+    "authority-id-prefix": "plan.",
+    "fields": ["doc-kind", "authority-id", "status", "created"]
+  },
+  "closure_gate": {
+    "all_agendas_key": "all_agendas",
+    "required_agenda_marker": "G1-G6",
+    "decisions_signed_key": "decisions_signed_total",
+    "decisions_map_key": "decisions",
+    "all_resolved_status": "resolved",
+    "error_code": "E_HANDOFF_NOT_PASSED"
+  },
+  "log_files": [".mod.jsonl", ".diff.jsonl"],
+  "topic_naming": {
+    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "error_code": "E_TOPIC_INVALID"
+  },
+  "source_approach_note": "Source: strategic-discussion handoff (authority-id agreement.strategic-discussion-method); Human confirms and freezes in zj-to-plan."
+}
