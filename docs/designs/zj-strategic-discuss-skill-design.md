@@ -9,7 +9,7 @@ model-elements: [entity.design]
 
 > 状态：设计已收敛（产品形状、讨论过程、执行机制）；slice1-5 已实现并验证，
 > 正式 skill 已提升（2026-12-15）；F-5 校准回路已裁决，见文末两份 Amendment 2026-12-15。
-> 方法 SoT 在 [`../prds/strategic-discussion-method.md`](../prds/strategic-discussion-method.md)，
+> 方法 SoT 在 [`../agreements/strategic-discussion-method.md`](../agreements/strategic-discussion-method.md)，
 > 本文只定义它如何产品化为一个 skill，不复述方法内容。
 > 讨论过程参照 [zj-discuss 设计](zj-discuss/design.md) §3.3 的"固定议程 + 动态议程 + Human 逐轮拍板"范式；
 > 执行机制以 **ReAct（Reasoning + Acting）为核心**，**借鉴** [zj-dp-driven 设计](zj-dp-driven-skill-design.md)
@@ -362,9 +362,10 @@ E-E-E 归并、三条 Amendment 理由——JSON 全无；结构上 PDCA 缺失�
 而非第三步门禁）。故"合并到 JSON 再从 JSON 生成 PRD"与"从 PRD 派生 JSON"两案均不成立。
 
 定案为**分工制**，两份是不同职责而非同一事实的两份拷贝：
-- **PRD `strategic-discussion-method.md` = 人读方法语义权威**：`doc-kind: agreement` /
+- **Agreement `strategic-discussion-method.md` = 人读方法语义权威**：`doc-kind: agreement` /
   `authority: primary` / `authority-id: agreement.strategic-discussion-method`，已在 doc-map
-  Agreement 段绑定；承载 why / 裁决史 / 完整方法规范。
+  Agreement 段绑定（2026-12-15 落位归正：从 `docs/prds/` 移入 `docs/agreements/`，类别未变）；
+  承载 why / 裁决史 / 完整方法规范。
 - **skill 内 `method-sot.json` = 机读判据（validator config）**：只装校验器实际执行的
   agenda/decision/threshold/status-token/diagnostic-code；**不再称 SoT**（避免第三重虚假权威声明）。
 - 两者无生成器同步；漂移由人工在改方法时同步判据，属纪律而非机械门禁（当前仅一个消费者 skill，

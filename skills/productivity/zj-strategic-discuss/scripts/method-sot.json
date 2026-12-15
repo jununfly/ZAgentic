@@ -1,6 +1,6 @@
 {
   "schema_version": "method-sot/v1",
-  "note": "Validator config for zj-strategic-discuss (machine-readable criteria, NOT the method SoT — the human-readable method SoT is docs/prds/strategic-discussion-method.md, authority-id agreement.strategic-discussion-method). Every value the validator acts on lives here; the validator never hardcodes an agenda id, decision key, threshold, status token or diagnostic code. Runtime closure: resolved via __file__, ships inside this skill.",
+  "note": "Validator config for zj-strategic-discuss (machine-readable criteria, NOT the method SoT — the human-readable method SoT is docs/agreements/strategic-discussion-method.md, authority-id agreement.strategic-discussion-method). Every value the validator acts on lives here; the validator never hardcodes an agenda id, decision key, threshold, status token or diagnostic code. Runtime closure: resolved via __file__, ships inside this skill.",
   "agenda_order": ["G1", "G2", "G3", "G4", "G5", "G6"],
   "agenda_meta": {
     "G1": {

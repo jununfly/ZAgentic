@@ -7,10 +7,39 @@ model-elements: [entity.agreement]
 
 # 战略讨论方法（Strategic Discussion Method）
 
+## Question
+
+zj 与 AI 搭档在战略/复杂设计问题上，如何做到决策与 Human 充分对齐、目标定义优先、
+第一性原理一事一议、批判不盲从、讨论前 AI 先给建议，并把结论落到可执行的 OKR 与 PDCA？
+
+## Scope
+
+本页拥有：对齐纪律（purpose）、Human/Agent 权责（Parties / roles-and-authority）、
+"该做"框架与四步主链（Terms：agreement / method）、算胜门禁与回退规则、产物 schema
+（artifacts）、裁剪原则、变更裁决规则（Change process）。具体议题的 OKR 结论由 method
+产出的两份文档承载；机读校验判据由 skill 内 `method-sot.json` 承载，本页不复述。
+
+## Boundaries
+
+- 本页是方法论语义权威，不代替任何具体战略结论或 OKR 产物。
+- 采用本方法不授权实现、发布或不可逆副作用；执行按对应 workflow 另行对齐。
+- 本页与 `method-sot.json` 非判据等价、非全文等价：后者是 validator config，
+  本页是人读语义权威；两者分工依据见设计页「SoT 分工」段。
+
 > 状态：方法 SoT。用户 2026-12-13 口述，Agent 整理。
 > 用途：zj 与 AI 搭档后续处理战略/复杂设计问题的共用方法。
 > 执行约定：使用时严格遵循 purpose 的对齐纪律；按 method 四步推进；产物落盘为
 > `okr-all-in-one-context` 与 `okr-overall-planning` 两份文档。兵无常势，按需裁剪。
+
+## Parties
+
+本协议两方：**Human = 决策主体**、**Agent = 建议/执行者**。完整权责规则、实例化清单与
+三种成员构成下的约束见 `## roles-and-authority（权责分配）`——本段只做引用，不重述。
+
+## Terms
+
+本协议的条款正文由 `purpose` / `roles-and-authority` / `agreement` / `method` / `artifacts`
+五段承载；本段只做索引，条款定义不在此重复。
 
 ## purpose
 
@@ -247,3 +276,22 @@ Objective 的 `from-to + scope + context + decisions + related-objectives + rela
 整个方法**不需要完全照搬**。兵无常势，水无常形：
 - 复杂如公司 → 应用最完整实践，充分求解复杂性问题；
 - 简单如个人 → 应用 MVP 实践，简单、清晰、有效就足够。
+
+## Change process
+
+本页条款（含 purpose 五条、roles-and-authority 元规则、算胜判据与收敛上限、
+artifacts 冻结字段名）只能由 **Human 显式裁决** 修改；Agent 不得自行放宽判据、
+改字段名或把"未落盘的口头对齐"当作已对齐。改动以文内 `Amendment <日期>（编号，Human 裁决）`
+形式追加，并同步 skill 内 `method-sot.json` 的机读判据（人工同步纪律，非生成器：
+单一消费者，见设计页 SoT 分工段）。
+
+## Source map
+
+- 权威来源：zj 2026-12-13 口述；Amendments 2026-12-14（F-13 / F-15 / F-16，Human 裁决）。
+- 机读判据：[`../../skills/productivity/zj-strategic-discuss/scripts/method-sot.json`](../../skills/productivity/zj-strategic-discuss/scripts/method-sot.json)（validator config，非本页副本）。
+- 产品化设计：[`../designs/zj-strategic-discuss-skill-design.md`](../designs/zj-strategic-discuss-skill-design.md)（SoT 分工、提升形态）。
+- 文档地图：[`../README.md`](../README.md)（`agreement.strategic-discussion-method` 绑定）。
+
+## Related authority
+
+- [zj-strategic-discuss skill 设计](../designs/zj-strategic-discuss-skill-design.md) — 产品化裁决史，不重述本页方法。

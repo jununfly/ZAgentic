@@ -10,7 +10,7 @@ source: zagentic
 （议题名 / 未决项数 / 卡点 / resume 类型 / 建议下一步）。不注入"请先跑状态"的静态提示，
 不靠语义猜议题——快照由 `scripts/scene.py` 纯派生读取生成，与产物现场永远一致。
 
-> 方法规范（人读语义权威）在 `docs/prds/strategic-discussion-method.md`（authority-id
+> 方法规范（人读语义权威）在 `docs/agreements/strategic-discussion-method.md`（authority-id
 > `agreement.strategic-discussion-method`）。本 skill 运行时**不读 docs**；`scripts/method-sot.json`
 > 是校验器配置（机读判据），不是方法 SoT。设计见 `docs/designs/zj-strategic-discuss-skill-design.md`。
 
