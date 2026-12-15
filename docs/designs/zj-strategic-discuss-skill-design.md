@@ -8,7 +8,7 @@ model-elements: [entity.design]
 # zj-strategic-discuss — 战略讨论 skill 设计
 
 > 状态：设计已收敛（产品形状、讨论过程、执行机制）；slice1-5 已实现并验证，
-> 正式 skill 提升中（见文末 Amendment 2026-12-15）。
+> 正式 skill 已提升（2026-12-15）；F-5 校准回路已裁决，见文末两份 Amendment 2026-12-15。
 > 方法 SoT 在 [`../prds/strategic-discussion-method.md`](../prds/strategic-discussion-method.md)，
 > 本文只定义它如何产品化为一个 skill，不复述方法内容。
 > 讨论过程参照 [zj-discuss 设计](zj-discuss/design.md) §3.3 的"固定议程 + 动态议程 + Human 逐轮拍板"范式；
@@ -375,6 +375,29 @@ E-E-E 归并、三条 Amendment 理由——JSON 全无；结构上 PDCA 缺失�
 scene.py / cli_resume.py + 两个 JSON）+ `tests/`（16+14 canary）。运行时仅读 skill 自身文件
 （`Path(__file__).resolve().parent`），不依赖 `docs/`，closure 合规。
 
+## Amendment (2026-12-15) — F-5 算胜校准回路裁决
+
+> 经 zj-grilling 设计树 4 轮 8 节点收敛（Q1–Q8 全部裁决），F-5 从"待裁决"定案。
+> 本切片只固化裁决 + 从 tk2 拆出校准回路 ticket；执行衔接与校准回路实现均留后续轮次。
+
+### 裁决矩阵
+| 节点 | 裁决 |
+|---|---|
+| Q1 边界 | 本轮裁 F-5 + 拆 B 票；tk2 只做执行衔接（代码另轮） |
+| Q2 同构程度 | 全形状借鉴：sidecar 事件通道 + 匿名 export + fingerprint 去重 + pooled/readiness + Human gate |
+| Q3 存储 | 两层分离：逐 run 原始落 gitignored `tmp/skills-outputs/zj-strategic-discuss/calibration/<topic>/`；ratified 判据 + 累积汇总落 skill 自带的 calibration 参考页（git-tracked、随包） |
+| Q4 门禁 | 照搬 §9.1：机制只报 readiness、不写阈值；ratified 才可 `calibrated` |
+| Q5 拆票 | 新票挂 task0、`blocks` 从 tk2 来，ref `design#slice6-calibration`（对账需先有执行衔接送达预判） |
+| Q6 落位 | F-5 行更新 + 本 Amendment + 另开 ADR 0017（机制/批准分离） |
+| Q7 阈值类别 | 只 ratify 指标 Target 值；档位阈值（A≥2 / B≥3 且分母≥10 / C≥1 且零违规）机制固定、测试钉死，与 §9.1 同构 |
+| Q8 本轮范围 | 只文档固化 + 拆票；执行衔接实现另轮 |
+
+### 事实依据（机械核查）
+- §9.1 的 `calibrated:true` 仅表示 Human ratified（`CALIBRATION_KEY`/`CALIBRATION_RATIFIED`），不表示数据达档；rollup 从不写阈值，只算 pooled 分布 + 逐档 readiness。
+- 档位是机制固定常量、测试钉死；只有指标 Target 值经 Human 批准。
+- ratified 门禁是纯 dict 比较、无 import，可 clean-room 移植；但 metrics 模块整体 import dp_driven_model，需替换错误类型 + 重命名全部 `CALIBRATION_*`/schema 串——**不调用 CLI、不共用 carrier、不接受 optimizer**。
+- 跨 run 存活的只有 git-tracked ledger（如 dp-driven 技能自带的 calibration 参考页）；events sidecar 与 sqlite carrier 在 closeout 删除。ADR 0010 要求逐 run 原始落 gitignored 过程区、ratified 值构建期内联进 skill references。
+
 ## Findings（临时区，处理完后删除本 section）
 
 > 这些是对齐过程中浮现的事实与待办，不属设计结论。逐项处理后整段删除。
@@ -385,7 +408,7 @@ scene.py / cli_resume.py + 两个 JSON）+ `tests/`（16+14 canary）。运行�
 | F-2 | 两份 draft 未跟踪、内容已被真实闭环取代 | **已清理** | 2026-12-15 Human 裁决"清理掉"：两份 draft 以 `mv` 备份到 gitignored 归档区（可恢复），未用 `rm`；git status 归零。SoT 修订已 commit，未推 origin |
 | F-3 | 两份 draft 违反元规则（上游全"待对齐"却推到算胜、DRI 全待指派） | **已闭环** | 真实闭环的 6 canary（含 dual-criteria A/B、F-12）已实现"上游未对齐禁推下游"守卫，draft 不再承担 canary 素材角色 |
 | F-4 | 方法 SoT 自身无 frontmatter `doc-kind`，在文档地图里是 `UNMAPPED_PAGE` 警告；新设计页已按 Design 页约定注册 | **已处理**（2026-12-15） | 归类为 `doc-kind: agreement`（方法论 SSOT），补 `authority-id: agreement.strategic-discussion-method` 并在 doc-map Agreement 段绑定；见本页 Amendment 2026-12-15 |
-| F-5 | 算胜校准回路需要跨 run 数据存储，与 `zj-dp-driven` 的 §9.1 calibration rollup 机制同构（其 `calibrated=true` 须 Human ratified，机器不自行定阈值） | 待裁决 | 做校准回路前先复用该机制与门槛，不另造阈值；注意这是思想借鉴，不重启运行时耦合 |
+| F-5 | 算胜校准回路需要跨 run 数据存储，与 `zj-dp-driven` 的 §9.1 calibration rollup 机制同构（其 `calibrated=true` 须 Human ratified，机器不自行定阈值） | **已裁决**（2026-12-15，zj-grilling 8 节点收敛） | 全形状借鉴 §9.1 机制形状、clean-room 不耦合；两层存储（逐 run 原始 gitignored + ratified 值 skill references）；只 ratify 指标 Target、档位固定；见本页 F-5 Amendment + ADR 0017。校准回路已从 tk2 拆为 `design#slice6-calibration` 票（依赖 tk2） |
 | F-6 | 文档地图预存一条 dangling link：知识 bundle 设计页条目指向的文件不存在，与本设计无关 | 已知，不处理 | 归属既有治理债，不在此任务修 |
 | F-7 | 本设计参照 zj-discuss 范式，但明确不继承其"防回声承重警告"（本 skill 无角色扮演、无隔离视角），只继承"结论须可执行"与"停规则"；两技能同处 productivity/discussion 语义族，边界需防止后续被误合并 | 已在本页界定 | 实现 SKILL.md 时确认无角色扮演语义即可，无需额外动作 |
 | F-8 | 曾考虑把 dp-driven 前移为讨论期引擎、两期共用 carrier——已由 F-9 真机证据否决 | **已裁决（否决）** | 解耦：ReAct 自研状态机，dp-driven 退回执行期专用；本页已按此定稿 |

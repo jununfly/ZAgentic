@@ -92,6 +92,7 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 - [0014](zj-adr/0014-open-item-carry-fork-on-closeout.md) — open finding/ticket 为何用 fork-on-closeout 跨 run 接续而非跨 run 台账文档（issue #352）？
 - [0015](zj-adr/0015-debrief-neat-freak-merge.md) — debrief 为何并入 neat-freak、C1 正交裁决为何被推翻（accepted，已被 0016 supersede）？
 - [0016](zj-adr/0016-retire-neat-freak.md) — 为何删除 neat-freak、整理意图为何由 ontology 单一承接（accepted，supersede 0015）？
+- [0017](zj-adr/0017-suan-sheng-calibration-mechanism-ratification-separation.md) — 算胜校准回路为何机制算 readiness、Human 批准 Target、借鉴 §9.1 形状但 clean-room 不耦合（accepted）？
 
 ### Agreement（方法论 SSOT，authority: primary）
 - [prds/strategic-discussion-method.md](prds/strategic-discussion-method.md) — 战略讨论方法 SoT（人读语义权威；机读判据在 zj-strategic-discuss skill 内 method-sot.json）; authority-id: `agreement.strategic-discussion-method`
