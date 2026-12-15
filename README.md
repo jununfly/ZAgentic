@@ -197,6 +197,7 @@ expects, and it accepts either `python3` or `python` on `PATH`.
 - [zj-caveman](./skills/productivity/zj-caveman/SKILL.md) — Switch to ultra-compressed communication mode.
 - [zj-composer](./skills/productivity/zj-composer/SKILL.md) — Compose a reviewable, versioned task Plan from a goal, constraints, evidence needs, and permission boundaries.
 - [zj-grilling](./skills/productivity/zj-grilling/SKILL.md) — Stress-test a plan, decision, or idea through structured questions.
+- [zj-strategic-discuss](./skills/productivity/zj-strategic-discuss/SKILL.md) — Project the live checkpoint scene of a strategic discussion (open decisions, blocker, resume kind, next action) via a deterministic `okr resume`; multi-checkpoint needs Human designation.
 - [zj-handoff](./skills/productivity/zj-handoff/SKILL.md) — Create a compact handoff for another human or agent.
 - [zj-show-me](./skills/productivity/zj-show-me/SKILL.md) — Explain the current topic visually with concise inline sketches and focused HTML artifacts.
 - [zj-wait-what](./skills/productivity/zj-wait-what/SKILL.md) — Re-pitch the last message when it did not land.

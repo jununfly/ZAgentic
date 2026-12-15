@@ -1,0 +1,25 @@
+{
+  "schema_version": "okr-resume/v1",
+  "note": "Resume params for zj-strategic-discuss. Every threshold/token the resolver and projector act on lives here; canaries inject values to prove the code reads config, not a hardcoded copy. Runtime closure: resolved via __file__, ships inside this skill.",
+  "active_status_token": "draft",
+  "terminated_status_token": "accepted",
+  "default_threshold_hours": 24,
+  "branch_codes": {
+    "single": "unique_active",
+    "ambiguous": "multiple_active_no_ai_guess",
+    "none": "no_active_checkpoint",
+    "human_choice": "human_designated"
+  },
+  "candidate_facts": ["topic", "last_active", "open_decisions", "blocker"],
+  "resume_kinds": {
+    "cross_day": "draft + unresolved + age over threshold -> run diff --since",
+    "interrupted": "draft + unresolved + age within threshold -> project only",
+    "not_resumable": "no active checkpoint or all decisions resolved",
+    "no_decision_record": "active but no append-only decision log"
+  },
+  "next_action": {
+    "cross_day": "run diff --since then resume at blocker",
+    "interrupted": "project scene, resume at blocker",
+    "other": "none"
+  }
+}

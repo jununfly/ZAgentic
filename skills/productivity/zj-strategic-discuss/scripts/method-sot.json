@@ -1,0 +1,123 @@
+{
+  "schema_version": "method-sot/v1",
+  "note": "Validator config for zj-strategic-discuss (machine-readable criteria, NOT the method SoT — the human-readable method SoT is docs/prds/strategic-discussion-method.md, authority-id agreement.strategic-discussion-method). Every value the validator acts on lives here; the validator never hardcodes an agenda id, decision key, threshold, status token or diagnostic code. Runtime closure: resolved via __file__, ships inside this skill.",
+  "agenda_order": ["G1", "G2", "G3", "G4", "G5", "G6"],
+  "agenda_meta": {
+    "G1": {
+      "name": "\u542f\u52a8",
+      "decisions": [],
+      "downstream_sections": ["G2", "G3", "G4", "G5", "G6"]
+    },
+    "G2": {
+      "name": "\u6218\u7565\u8ba8\u8bba",
+      "decisions": ["P1-north-star", "P1-intersection", "P1-abandon", "P1-priority"],
+      "downstream_sections": ["G3", "G4", "G5", "G6"]
+    },
+    "G3": {
+      "name": "\u884c\u52a8\u80fd\u529b",
+      "decisions": ["P2-route", "P2-dri"],
+      "downstream_sections": ["G4", "G5", "G6"]
+    },
+    "G4": {
+      "name": "\u843d\u5730\u8def\u5f84",
+      "decisions": [],
+      "downstream_sections": ["G5", "G6"]
+    },
+    "G5": {
+      "name": "\u7b97\u80dc\u95e8\u7981",
+      "decisions": ["P3-suan-sheng"],
+      "downstream_sections": ["G6"]
+    },
+    "G6": {
+      "name": "\u4ea4\u63a5",
+      "decisions": [],
+      "downstream_sections": []
+    }
+  },
+  "routes": [
+    {
+      "id": "D1",
+      "trigger": "participants_not_declared",
+      "action": "back-to-G1"
+    },
+    {
+      "id": "D2",
+      "trigger": "upstream_decisions_unresolved",
+      "action": "HOLD + back-to-current-agenda"
+    },
+    {
+      "id": "D3",
+      "trigger": "dri_coverage_incomplete",
+      "action": "back-to-G3"
+    },
+    {
+      "id": "D4",
+      "trigger": "suan_sheng_redline_fail",
+      "action": "back-to-G3-G2-G4"
+    },
+    {
+      "id": "D5",
+      "trigger": "doubts_exceed_limit",
+      "action": "focus-round"
+    },
+    {
+      "id": "HOLD",
+      "trigger": "gate_not_satisfied",
+      "action": "HOLD@current-agenda (dual criteria unmet)"
+    },
+    {
+      "id": "ADVANCE",
+      "trigger": "all_pass_and_agenda_closed",
+      "action": "next-agenda"
+    }
+  ],
+  "route_thresholds": {
+    "dri_coverage_min": 1.0,
+    "doubts_max": 1,
+    "rounds_max": 3
+  },
+  "dual_criteria": {
+    "conditions": ["decisions_all_resolved", "agenda_explicitly_terminal"],
+    "terminal_status_token": "\u5df2\u5b8c\u6210",
+    "unresolved_status_token": "\u672a\u5b8c\u6210"
+  },
+  "upstream_gate": {
+    "rule": "if the current agenda's decisions are not all resolved, every downstream section must be empty",
+    "enforced_on": "downstream_sections"
+  },
+  "schema_fields": {
+    "required_top_level": [
+      "agenda_status",
+      "decisions",
+      "north_star_resolved",
+      "participants_declared",
+      "dri_coverage",
+      "suan_sheng",
+      "tension",
+      "current_agenda",
+      "downstream_sections"
+    ],
+    "required_suan_sheng": ["red_lines", "doubts", "rounds"]
+  },
+  "diagnostic_codes": [
+    "E_UPSTREAM_NOT_ALIGNED",
+    "E_DUAL_DECISIONS_UNSIGNED",
+    "E_DUAL_AGENDA_NOT_TERMINAL",
+    "E_ROUTE_GATE_CONTRADICTION",
+    "E_DOUBTS_EXCEEDED",
+    "E_ROUNDS_EXCEEDED",
+    "E_AGENDA_NOT_IN_SOT",
+    "E_SCHEMA_FIELD_MISSING",
+    "E_DECISION_KEY_UNDECLARED",
+    "E_DOWNSTREAM_SECTION_UNKNOWN"
+  ],
+  "adjudication": {
+    "signing_role": "Human",
+    "witness_required": true,
+    "forged_code": "E_FLOW_FORGED_DECISION"
+  },
+  "modes": {
+    "full": "G1-G6 with all sections",
+    "mvp": "G1-G6 skeleton kept; only per-agenda output trimmed"
+  }
+}
