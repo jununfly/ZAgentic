@@ -101,8 +101,108 @@ raw_ref: topic-a/entities/foo   # optional: pointer to the quantitative input
 `verify` requires the file to exist and carry `target` + `condition`; a missing
 or malformed declaration is a business failure (exit 2, no `ERROR:` line).
 
-Authority: b-deterministic-bundle Plan §S1 / V1 (strategic-discuss G6 handoff).
+Authority: this section is the contract itself (B-route S1 / V1, from the
+strategic-discuss G6 handoff; the frozen execution Plan was retired at closeout).
 This declaration is a new contract surface, not a persisted entry field.
+
+## Decisions envelope (provider-generated, S2)
+
+A Provider consumes three inputs — `raw/` entries + the experiment declaration +
+the Harness rule library — and emits a versioned `decisions` envelope. The
+**decisions schema is framework-owned**: `scripts/provider.py` fixes the ordered
+field set `DECISION_FIELDS = (id, verdict, basis, harness_ref)` and rejects any
+record with extra/missing fields (`E_PROVIDER_SCHEMA`). A provider fills values
+only, never the shape — this is what makes providers swappable without touching
+generation logic (Plan V2: two providers, identical schema on identical input).
+
+```json
+{
+  "schema_version": "decisions/v1",
+  "experiment": {"target": "...", "condition": "...", "raw_ref": "..."},
+  "harness_refs": ["H1"],
+  "decisions": [
+    {"id": "topic-a/entities/foo", "verdict": "keep", "basis": "...", "harness_ref": "H1"}
+  ]
+}
+```
+
+The envelope is a distinct contract surface, **not** an entry frontmatter field —
+it never touches the frozen `persisted_fields` whitelist. Replay loads the
+persisted envelope verbatim (`load_decisions`) and never invokes a provider:
+provider is generation-time only, never replay-time (Plan V5 determinism boundary).
+At S2 an empty Harness rule library is a legal input; the seed library lands in S3.
+
+Authority: this section is the contract itself (B-route S2 / V2 / V5; frozen
+execution Plan retired at closeout).
+
+## Harness rule library (S3, traceable)
+
+`scripts/harness_rules.py` holds the seed Harness rules: Human judgments distilled
+into reusable rules. Each rule is **reference-style** — it names a real `resolved`
+decision in a signed snapshot (`source: {file, decision}`) — so `validate_traceability`
+mechanically rejects a fabricated rule (`E_HARNESS_UNTRACEABLE`, V3). The machine
+never invents a rule without a Human basis; expanding the library is a Human act
+anchored to new signed decisions.
+
+```yaml
+id: H-dri-human-only
+rule: DRI 必须是 Human，Agent 不担任 DRI、不签发 decisions
+source: {file: p2_route_signed.json, decision: P2-dri-owner}
+```
+
+Shape is S2-compatible: `id` + `rule` feed `ProviderInput.harness_rules`; the extra
+`source` is provenance, not a persisted entry field (stays out of the frozen
+`persisted_fields` whitelist). Seed rules anchor slice3 signed decisions
+(`p1_signed.json` / `p2_route_signed.json` / `g5_g6_signed.json`), gitignored
+process zone — the rules ship inside the skill; the raw snapshots do not.
+
+Authority: this section is the contract itself (B-route S3 / V3; frozen
+execution Plan retired at closeout).
+
+## AB evaluation (S4)
+
+`scripts/evaluate.py` compares provider decision envelopes against a **Human-
+supplied baseline** (`baseline-decisions/v1`: `decisions` maps node id →
+`{verdict}`). It reports node-level recall (baseline `keep` set ∩ generated
+`keep` set) and optional fact-level sampling, deterministically. `evaluate_ab`
+runs several provider envelopes against the same baseline side by side.
+
+```yaml
+threshold: null        # always — V4 is a Human judgment point, never machine-filled
+calibrated: false      # always
+node_level: {true_positive: 1, baseline_positive: 2, recall_pct: 50.0}
+fact_level: {sampled: 2, agreed: 1}
+```
+
+`threshold` is null and `calibrated` false by contract: the evaluator computes
+and reports, it never judges pass/fail. A missing/invalid baseline is an error
+(`E_EVAL_BASELINE`) — ground truth is never fabricated. Recall is `null` when
+there are no baseline positives (missing datum ≠ 0). Replay reads the persisted
+decisions envelope only (V5), no live provider.
+
+Authority: this section is the contract itself (B-route S4 / V2 / V4 / V5;
+frozen execution Plan retired at closeout).
+
+## End-to-end replay (S5)
+
+`scripts/e2e.py` closes the chain: `generate(root, provider, harness_rules, out)`
+reads raw + experiment + rules, calls the provider once, and writes a canonically
+serialized decisions envelope (`sort_keys`, fixed indent, trailing newline) to the
+explicit `out` path. `replay(root, decisions_path, out)` takes NO provider parameter
+— it reads the persisted envelope and re-serializes it with the same canonical
+form, so replay output is byte-equal to generation output. Two generate runs on
+fixed raw are byte-equal too (determinism).
+
+Guarantees: zero Human-input parameters (generation is zero-intervention); the
+bundle tree is never mutated (artifacts go only to `out`); replay never calls a
+provider (V5 — enforced structurally by the absent parameter, not by a prompt).
+Canonical serialization is the single source of byte-equality — no ad-hoc
+formatting at either phase. The decisions artifact is a process output; place
+`out` in gitignored process zone (`tmp/skills-outputs/zj-knowledge-bundle/<topic>/`),
+never inside the durable bundle tree.
+
+Authority: this section is the contract itself (B-route S5 / V5; frozen
+execution Plan retired at closeout).
 
 ## Governance
 

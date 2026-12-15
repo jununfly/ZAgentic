@@ -30,6 +30,42 @@ cache that is rebuilt when stale.
 `2` runtime exception (any action, no `ERROR:`). `curate`/`verify` business
 failures exit `2`.
 
+### Execution-time extension (B route, in progress)
+
+Not part of the four public actions: `scripts/provider.py` is the **Provider
+replaceable adapter** for the deterministic-bundle execution route
+(B-route S2; contract in `references/bundle-contract.md` §Decisions envelope).
+It turns `raw/ + experiment.yaml + Harness
+rules → decisions`. The decisions schema is framework-owned and fixed
+(`DECISION_FIELDS`); a provider fills values only, so swapping providers on
+identical input yields identical schema (V2). Replay loads the persisted envelope
+without ever calling a provider (V5). See `references/bundle-contract.md` §Decisions
+envelope. This is a library surface consumed by the execution route, not a CLI
+action — do not expose it as a fifth user-facing action.
+
+`scripts/harness_rules.py` is the **seed Harness rule library** (S3): Human
+knowledge distilled into reusable judgment rules, each anchored to a real signed
+baseline decision (`source = {file, decision}`). `validate_traceability` rejects
+fabricated rules (V3: no rule without a Human basis). The seed library is
+S2-compatible (`id` + `rule`) and feeds `ProviderInput.harness_rules`.
+
+`scripts/evaluate.py` is the **AB test evaluator** (S4): given two provider
+decision envelopes + a Human-supplied baseline, it computes node-level recall and
+optional fact-level sampling. It is a pure function of its inputs (deterministic)
+and consumes only the persisted envelope, never a live provider (V5). Hard
+boundary: it reports numbers only — `threshold: null` / `calibrated: false`
+always; V4 (the recall threshold) is a Human judgment point, never filled by the
+machine. No baseline ⇒ error, never a fabricated ground truth.
+
+`scripts/e2e.py` closes the chain (S5): `generate()` runs the provider once on a
+fixed bundle and writes a canonically-serialized decisions envelope to an
+explicit `out` path (zero Human-input parameters, bundle tree untouched);
+`replay()` has NO provider parameter at all — it reads the persisted envelope
+and re-serializes it byte-identically. Two canonically-serialized runs of fixed
+raw are byte-equal, and replay never invokes a provider (V5). All B-route scripts
+(`provider` / `harness_rules` / `evaluate` / `e2e`) are internal library surfaces
+for the execution route, not user-facing CLI actions.
+
 ## Know Why — hard boundaries
 
 - **One fact, one home.** Nodes are defined once in entry `x-zj-opm`; edges and

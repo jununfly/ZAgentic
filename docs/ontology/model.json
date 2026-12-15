@@ -3,41 +3,6 @@
   "object": "whole docs system of ZAgentic (bootstrap, Module D)",
   "entities": [
     {
-      "id": "entity.skill",
-      "name": "Skill",
-      "bounded_question": "仓库里有哪些技能、各自做什么？"
-    },
-    {
-      "id": "entity.skill-bucket",
-      "name": "SkillBucket",
-      "bounded_question": "技能按什么分类归桶、桶边界是什么？"
-    },
-    {
-      "id": "entity.platform",
-      "name": "Platform",
-      "bounded_question": "技能安装到哪些平台副本根？"
-    },
-    {
-      "id": "entity.docpage",
-      "name": "DocPage",
-      "bounded_question": "每个文档页是什么类型、回答什么有界问题？"
-    },
-    {
-      "id": "entity.docmap",
-      "name": "DocMap",
-      "bounded_question": "文档地图怎么声明绑定与导航？"
-    },
-    {
-      "id": "entity.architecture-view",
-      "name": "ArchitectureView",
-      "bounded_question": "架构当前是什么、哪页答哪问？"
-    },
-    {
-      "id": "entity.design",
-      "name": "Design",
-      "bounded_question": "设计决策的权威表述在哪？"
-    },
-    {
       "id": "entity.adr",
       "name": "ADR",
       "bounded_question": "不易逆转决策的史据在哪？"
@@ -46,6 +11,11 @@
       "id": "entity.agreement",
       "name": "Agreement",
       "bounded_question": "方法论 SSOT 在哪？"
+    },
+    {
+      "id": "entity.architecture-view",
+      "name": "ArchitectureView",
+      "bounded_question": "架构当前是什么、哪页答哪问？"
     },
     {
       "id": "entity.capability-spec",
@@ -58,19 +28,24 @@
       "bounded_question": "机器可读契约随谁安装、约束什么？"
     },
     {
-      "id": "entity.validator",
-      "name": "Validator",
-      "bounded_question": "谁机械校验什么？"
+      "id": "entity.design",
+      "name": "Design",
+      "bounded_question": "设计决策的权威表述在哪？"
     },
     {
-      "id": "entity.pipeline",
-      "name": "Pipeline",
-      "bounded_question": "安装/校验/治理流程怎么端到端跑？"
+      "id": "entity.docmap",
+      "name": "DocMap",
+      "bounded_question": "文档地图怎么声明绑定与导航？"
     },
     {
-      "id": "entity.process-material",
-      "name": "ProcessMaterial",
-      "bounded_question": "过程材料的生命周期是什么？"
+      "id": "entity.docpage",
+      "name": "DocPage",
+      "bounded_question": "每个文档页是什么类型、回答什么有界问题？"
+    },
+    {
+      "id": "entity.evaluation",
+      "name": "功能评测台账",
+      "bounded_question": "skill 的长期功能评测台账记录什么？四个动作的契约符合度如何随真实使用演进？"
     },
     {
       "id": "entity.evidence-surface",
@@ -78,9 +53,49 @@
       "bounded_question": "证据面在哪、什么永不入库？"
     },
     {
+      "id": "entity.feedback",
+      "name": "体验反馈台账",
+      "bounded_question": "真实使用者的主观体验、摩擦点与改进建议记录在哪里？"
+    },
+    {
+      "id": "entity.lifecycle",
+      "name": "摄入生命周期",
+      "bounded_question": "一个网页从 URL 到可审计知识节点、再到提交的生命周期经过哪些阶段与验证关卡？"
+    },
+    {
       "id": "entity.ontology-home",
       "name": "OntologyHome",
       "bounded_question": "统一本体的概念主干与机械抽取/校验住在哪？"
+    },
+    {
+      "id": "entity.pipeline",
+      "name": "Pipeline",
+      "bounded_question": "安装/校验/治理流程怎么端到端跑？"
+    },
+    {
+      "id": "entity.platform",
+      "name": "Platform",
+      "bounded_question": "技能安装到哪些平台副本根？"
+    },
+    {
+      "id": "entity.process-material",
+      "name": "ProcessMaterial",
+      "bounded_question": "过程材料的生命周期是什么？"
+    },
+    {
+      "id": "entity.skill",
+      "name": "Skill",
+      "bounded_question": "仓库里有哪些技能、各自做什么？"
+    },
+    {
+      "id": "entity.skill-bucket",
+      "name": "SkillBucket",
+      "bounded_question": "技能按什么分类归桶、桶边界是什么？"
+    },
+    {
+      "id": "entity.validator",
+      "name": "Validator",
+      "bounded_question": "谁机械校验什么？"
     }
   ],
   "attributes": [
@@ -314,26 +329,68 @@
   ],
   "pages": [
     {
+      "path": "docs/agreements/agent-workflow/domain-docs.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/agent-workflow/issue-tracker.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/agent-workflow/triage-labels.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides-baseline-entry.md",
+      "elements": [
+        "entity.agreement",
+        "rule.baseline-entry-repo-init"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides/entry-agent-conventions.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides/entry-human-agent-collaboration.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/develop-guides/entry-human-roles.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/open-source-capability-fit-decision-model.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
+      "path": "docs/agreements/product-project-graphical-cross-comparison-model.md",
+      "elements": [
+        "entity.agreement"
+      ]
+    },
+    {
       "path": "docs/architecture/README.md",
-      "elements": [
-        "entity.architecture-view"
-      ]
-    },
-    {
-      "path": "docs/architecture/ta-zagentic-overview.md",
-      "elements": [
-        "entity.architecture-view",
-        "rule.bucket-count-single-source"
-      ]
-    },
-    {
-      "path": "docs/architecture/ta-zagentic-layers.md",
-      "elements": [
-        "entity.architecture-view"
-      ]
-    },
-    {
-      "path": "docs/architecture/ta-zagentic-pipelines.md",
       "elements": [
         "entity.architecture-view"
       ]
@@ -345,25 +402,25 @@
       ]
     },
     {
-      "path": "docs/architecture/ta-skill-bucket-engineering.md",
-      "elements": [
-        "entity.architecture-view"
-      ]
-    },
-    {
       "path": "docs/architecture/ta-skill-bucket-codebase-docs.md",
       "elements": [
         "entity.architecture-view"
       ]
     },
     {
-      "path": "docs/architecture/ta-skill-bucket-productivity.md",
+      "path": "docs/architecture/ta-skill-bucket-engineering.md",
       "elements": [
         "entity.architecture-view"
       ]
     },
     {
       "path": "docs/architecture/ta-skill-bucket-misc.md",
+      "elements": [
+        "entity.architecture-view"
+      ]
+    },
+    {
+      "path": "docs/architecture/ta-skill-bucket-productivity.md",
       "elements": [
         "entity.architecture-view"
       ]
@@ -381,25 +438,57 @@
       ]
     },
     {
+      "path": "docs/architecture/ta-zagentic-layers.md",
+      "elements": [
+        "entity.architecture-view"
+      ]
+    },
+    {
+      "path": "docs/architecture/ta-zagentic-overview.md",
+      "elements": [
+        "entity.architecture-view",
+        "rule.bucket-count-single-source"
+      ]
+    },
+    {
       "path": "docs/architecture/ta-zagentic-personal-tree.md",
       "elements": [
         "entity.architecture-view"
       ]
     },
     {
+      "path": "docs/architecture/ta-zagentic-pipelines.md",
+      "elements": [
+        "entity.architecture-view"
+      ]
+    },
+    {
+      "path": "docs/designs/engineering-best-practice/human-coding-with-ai-best-practices-screening-criteria.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/engineering-best-practice/human-coding-with-ai-best-practices.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/engineering-best-practice/zj-repo-init-skill-design.md",
+      "elements": [
+        "entity.design",
+        "entity.contract"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-composer-plan-product-form.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
       "path": "docs/designs/zj-cross-stage-skills.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/designs/zj-skill-frontmatter-schema.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/designs/zj-discuss/product.md",
       "elements": [
         "entity.design"
       ]
@@ -417,7 +506,72 @@
       ]
     },
     {
-      "path": "docs/designs/zj-composer-plan-product-form.md",
+      "path": "docs/designs/zj-discuss/product.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-docs-architecture-skill-design.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-docs-convention-distillation-playbook.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-docs-metrics-skill-design.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-docs-ontology-skill-design.md",
+      "elements": [
+        "entity.design",
+        "entity.docmap",
+        "entity.validator",
+        "entity.contract",
+        "rule.ontology-two-modules",
+        "rule.evidence-never-committed"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-dp-driven-skill-design.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-knowledge-bundle/design.md",
+      "elements": [
+        "entity.design"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-knowledge-bundle/evaluation.md",
+      "elements": [
+        "entity.evaluation"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-knowledge-bundle/feedback.md",
+      "elements": [
+        "entity.feedback"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-knowledge-bundle/the-life-of-a-webpage.md",
+      "elements": [
+        "entity.lifecycle"
+      ]
+    },
+    {
+      "path": "docs/designs/zj-skill-frontmatter-schema.md",
       "elements": [
         "entity.design"
       ]
@@ -430,9 +584,21 @@
       ]
     },
     {
-      "path": "docs/designs/zj-docs-convention-distillation-playbook.md",
+      "path": "docs/designs/zj-strategic-discuss-skill-design.md",
       "elements": [
         "entity.design"
+      ]
+    },
+    {
+      "path": "docs/prds/codebase-docs-capability.md",
+      "elements": [
+        "entity.capability-spec"
+      ]
+    },
+    {
+      "path": "docs/prds/strategic-discussion-method.md",
+      "elements": [
+        "entity.agreement"
       ]
     },
     {
@@ -521,79 +687,6 @@
       ]
     },
     {
-      "path": "docs/agreements/open-source-capability-fit-decision-model.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/product-project-graphical-cross-comparison-model.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/prds/codebase-docs-capability.md",
-      "elements": [
-        "entity.capability-spec"
-      ]
-    },
-    {
-      "path": "docs/designs/zj-docs-ontology-skill-design.md",
-      "elements": [
-        "entity.design",
-        "entity.docmap",
-        "entity.validator",
-        "entity.contract",
-        "rule.ontology-two-modules",
-        "rule.evidence-never-committed"
-      ]
-    },
-    {
-      "path": "docs/designs/zj-dp-driven-skill-design.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/designs/zj-docs-architecture-skill-design.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/designs/zj-docs-metrics-skill-design.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/designs/engineering-best-practice/zj-repo-init-skill-design.md",
-      "elements": [
-        "entity.design",
-        "entity.contract"
-      ]
-    },
-    {
-      "path": "docs/designs/engineering-best-practice/human-coding-with-ai-best-practices.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/designs/engineering-best-practice/human-coding-with-ai-best-practices-screening-criteria.md",
-      "elements": [
-        "entity.design"
-      ]
-    },
-    {
-      "path": "docs/agreements/develop-guides-baseline-entry.md",
-      "elements": [
-        "entity.agreement",
-        "rule.baseline-entry-repo-init"
-      ]
-    },
-    {
       "path": "docs/zj-adr/0014-open-item-carry-fork-on-closeout.md",
       "elements": [
         "entity.adr"
@@ -612,45 +705,9 @@
       ]
     },
     {
-      "path": "docs/agreements/agent-workflow/issue-tracker.md",
+      "path": "docs/zj-adr/0017-suan-sheng-calibration-mechanism-ratification-separation.md",
       "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/agent-workflow/triage-labels.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/agent-workflow/domain-docs.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/develop-guides.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/develop-guides/entry-agent-conventions.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/develop-guides/entry-human-agent-collaboration.md",
-      "elements": [
-        "entity.agreement"
-      ]
-    },
-    {
-      "path": "docs/agreements/develop-guides/entry-human-roles.md",
-      "elements": [
-        "entity.agreement"
+        "entity.adr"
       ]
     }
   ]
