@@ -165,3 +165,15 @@ A > B1 > B2 > C > B3
 - [Composer and Plan product form](../designs/zj-composer-plan-product-form.md)
 - [zj-discuss full specification](../designs/zj-discuss/design.md)
 
+## Parties
+
+本模型的约定方：**Human** 是决策主体，拥有目标需求 `R`（含优先级与验收标准）、关键能力认定与最终 A/B/C/D 拍板权；**Agent** 是建议与执行者，负责固定候选版本、建 `R × O` 矩阵、估 `E`、给出可复核的推荐分类，无最终裁决权；各 evidence artifact owner 拥有具体候选的事实与版本 pin。Agent 之间不得自行达成采用结论绕过 Human。
+
+## Terms
+
+本协议的条款正文由 `Scope` / `Boundaries` / `核心模型` / `两个判定量` / `决策分类` / `可控 B 的边界` / `递归评估流程` / `搜索与停止规则` / `决策记录要求` 九段承载；本段只做索引，不重述定义。其中"关键能力缺失不得由非关键覆盖率抵消""`D` 为搜索回环态而非终态否决""优先顺序 A > B1 > B2 > C > B3 非强制、偏离须记录理由"三条为不可静默放宽的硬条款。
+
+## Change process
+
+模型本体定义（判定量、分类判据、B 细分、边界规则、阈值口径）只能由 **Human 显式裁决**修改，以文内 `Amendment <日期>（编号，Human 裁决）` 形式追加理由，并同步 `zj-open-source-capability-fit` skill 内 `scripts/capability_fit.py` 的硬编码逻辑与 `references/model-application.md`；Agent 不得自行放宽判据或改阈值。新增候选、证据更新、PoC 结论变化只重跑单轮评估与决策记录，不改本文定义。本页的变更不授权实现、发布或不可逆副作用。
+
