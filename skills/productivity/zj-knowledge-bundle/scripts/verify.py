@@ -22,12 +22,9 @@ def main():
         okf = C.index_okf_version(root)
         print(f"okf_version: {okf if okf is not None else 'unknown'}")
         print(f"schema_version: {cfg.get('schema_version', 'unknown')}")
-        # S1: bundle-root experiment declaration (meta layer). Missing/invalid
-        # is a business failure -> exit 2, no ERROR: (contract test #31).
-        exp_state, exp_summary = C.load_experiment(root)
-        print(exp_summary)
-        if exp_state != "ok":
-            return 2
+        # Slice #5 (decision #21): experiment.yaml is a B-route input, NOT a
+        # gate on this public action. provider/e2e enforce it independently
+        # (provider.load_provider_input). verify reads any OKF bundle.
         for e in C.entries(root):
             fm = e["fm"]
             status = fm.get("status")

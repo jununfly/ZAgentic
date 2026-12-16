@@ -64,6 +64,14 @@ derived text and rebuilds the cache.
 - aggregation-participation: `<part> is a part of <whole>.`
 - generalization-specialization: `<specific> is a <general>.`
 - characterization: `<object> is characterized by <feature>.`
+- classification-instantiation: `<instance> is an instance of <class>.`
+
+The four structural links follow GB/T 39470-2020 (== ISO/PAS 19450:2015, the
+standard this skill follows per decision #24). They are typed `type` values on
+`edges[]`, both endpoints are objects, and their direction is the OPL semantic
+order (`part→whole`, `specific→general`, `object→feature`, `instance→class`) —
+audit special-cases them to "both endpoints object" rather than applying the
+`EDGE_DIRECTION` kind-pair rule.
 
 ### OPD → Mermaid mapping
 

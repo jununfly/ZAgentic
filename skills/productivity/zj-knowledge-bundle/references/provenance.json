@@ -1,0 +1,69 @@
+{
+  "entries": [
+    {
+      "decision": "P1-abandon",
+      "file": "p1_signed.json",
+      "sha256": "c34d3ced6eb5879453db49f20278c23a1b97a1fa9fd7f9c6e312dad2b8fc1a69",
+      "signed_at": "2026-12-14T22:15:35+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "P1-north-star",
+      "file": "p1_signed.json",
+      "sha256": "e9549a5dc37059ae841a55c975072b71a41c727431b90443217d2133fa94276d",
+      "signed_at": "2026-12-14T22:15:35+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "P1-priority",
+      "file": "p1_signed.json",
+      "sha256": "a3caa2107323af37065ee8a32de050378cd996306e39d70e3d5f3caabc44be19",
+      "signed_at": "2026-12-14T22:15:35+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "P2-dri-owner",
+      "file": "p2_route_signed.json",
+      "sha256": "0fd8c2c601f1de910f2e4686a7766976201d1e1e6ebd64ecca4d43319bffedc0",
+      "signed_at": "2026-12-14T22:20:40+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "P2-route",
+      "file": "p2_route_signed.json",
+      "sha256": "3a79b15440256810e68841408fc31ea00eb642a8f435602031083586157ba8a3",
+      "signed_at": "2026-12-14T22:20:40+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "G5-poc-verdict",
+      "file": "g5_g6_signed.json",
+      "sha256": "7659e589fe8c3bea80166a8a6afcd71b8f36c53e6653b3ab5c720e568919417c",
+      "signed_at": "2026-12-14T23:50:02+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "G5-suan-sheng",
+      "file": "g5_g6_signed.json",
+      "sha256": "0d134a87777a67d9f7e1cf784631622f6e1064ec7728629935b083fb09cda737",
+      "signed_at": "2026-12-14T23:50:02+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    },
+    {
+      "decision": "G6-handoff",
+      "file": "g5_g6_signed.json",
+      "sha256": "e0ddf2e5b0f27e4aa50efbab95eed571d2fea49bf918c67267d9b3fa786239f8",
+      "signed_at": "2026-12-14T23:50:02+0800",
+      "signed_by": "zj (Human, 决策主体)",
+      "status": "resolved"
+    }
+  ],
+  "schema_version": "provenance/v1"
+}

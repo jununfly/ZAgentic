@@ -58,6 +58,12 @@ EDGE_DIRECTION = {
     "exception": ("process", "process"),
 }
 STATEFUL_TYPES = {"effect"}
+# GB/T 39470-2020 structural links (decision #24): four kinds, both ends object,
+# directed by OPL semantic order (part->whole etc.), NOT by EDGE_DIRECTION kinds.
+STRUCTURAL_TYPES = {
+    "aggregation-participation", "generalization-specialization",
+    "characterization", "classification-instantiation",
+}
 DERIVED_START = "<!-- zj-opm:derived:start -->"
 DERIVED_END = "<!-- zj-opm:derived:end -->"
 OPL_LINE_RE = re.compile(
@@ -115,27 +121,6 @@ def index_okf_version(root):
     return data.get("okf_version") if isinstance(data, dict) else None
 
 
-def load_experiment(root):
-    """Read the bundle-root experiment declaration (meta layer, S1).
-
-    The declaration is a standalone YAML at the bundle root — NOT an entry
-    frontmatter field, so it never touches the frozen persisted_fields whitelist.
-    Returns (state, summary): state ∈ {ok, missing, invalid}; summary is a
-    short human-readable string for verify output.
-    """
-    import yaml
-    p = root / "experiment.yaml"
-    if not p.is_file():
-        return "missing", "experiment: missing"
-    try:
-        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-    except yaml.YAMLError as exc:
-        return "invalid", f"experiment: invalid (parse: {exc})"
-    if not isinstance(data, dict) or not data.get("target") or not data.get("condition"):
-        return "invalid", "experiment: invalid (target/condition required)"
-    return "ok", f"experiment: ok | target={data['target']} condition={data['condition']}"
-
-
 def entries(root):
     out = []
     for p in sorted(root.rglob("*.md")):
@@ -162,12 +147,68 @@ def nodes(root):
 
 
 # --- derived rendering -------------------------------------------------------
+# OPL subject direction per opm-contract (decision #24). The tuple is
+# (sentence-formatter) keyed by edge type; source/target follow ISO 19450
+# direction in the graph, but the OPL subject follows the standard's sentence.
+def _opl_for_edge(edge):
+    """Return the OPL sentence for one edge, or None for an unknown type."""
+    src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
+    if typ == "consumption":      # object -> process; OPL: <process> consumes <object>
+        return f"{tgt} consumes {src}."
+    if typ == "result":           # process -> object; OPL: <process> yields <object>
+        return f"{src} yields {tgt}."
+    if typ == "effect":           # object -> process; OPL: <process> changes <object> ...
+        return f"{tgt} changes {src} from state {edge.get('from_state')} to state {edge.get('to_state')}."
+    if typ == "agent":            # object -> process; OPL: <object> triggers <process>
+        return f"{src} triggers {tgt}."
+    if typ == "instrument":       # object -> process; OPL: <process> is performed with <instrument>
+        return f"{tgt} is performed with {src}."
+    if typ == "exception":        # process -> process
+        return f"{src} is interrupted by {tgt}."
+    if typ == "aggregation-participation":
+        return f"{src} is a part of {tgt}."
+    if typ == "generalization-specialization":
+        return f"{src} is a {tgt}."
+    if typ == "characterization":
+        return f"{src} is characterized by {tgt}."
+    if typ == "classification-instantiation":
+        return f"{src} is an instance of {tgt}."
+    if typ in ("event", "condition"):
+        return f"{typ}: {src} -> {tgt}."
+    return None
+
+
+# Mermaid edge label per type (decision #24 / opm-contract mapping).
+_MERMAID_LABEL = {
+    "consumption": "consumes", "result": "yields",
+    "effect": None,  # from_state -> to_state, built inline
+    "agent": "agent", "instrument": "instrument", "exception": "exception",
+    "aggregation-participation": "part of",
+    "generalization-specialization": "is a",
+    "characterization": "characterized by",
+    "classification-instantiation": "instance of",
+    "event": "event", "condition": "condition",
+}
+
+
 def render_derived(entry, graph):
-    """Generate the OPL + Mermaid derived block from structured definitions."""
+    """Generate the OPL + Mermaid derived block from structured definitions.
+
+    Full mapping per opm-contract (decision #24): object nodes square, process
+    nodes round, typed edge labels, state notes, OPD subgraph; OPL sentences
+    use the standard's subject direction and cover the four structural links.
+    A block renders the local neighborhood: the entry itself plus edges where
+    it is an endpoint — the OPD full graph is a separate concern (decision 6A).
+    """
     fm = entry["fm"]
     opm = fm.get("x-zj-opm") or {}
     eid = entry["id"]
     kind = opm.get("kind", "object")
+    edges = graph.get("edges") or []
+    opds = graph.get("opds") or []
+    nearby = [e for e in edges if isinstance(e, dict)
+              and (e.get("source") == eid or e.get("target") == eid)]
+
     lines = ["<!-- zj-opm:derived:start -->"]
     if kind == "object":
         lines.append(f"An object named {eid} exists.")
@@ -175,22 +216,35 @@ def render_derived(entry, graph):
             lines.append(f"{eid} is in state {s}.")
     else:
         lines.append(f"A process named {eid} occurs.")
-    for edge in (graph.get("edges") or []):
-        src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
-        if typ == "consumption" and src == eid:
-            lines.append(f"{eid} consumes {tgt}.")
-        elif typ == "result" and src == eid:
-            lines.append(f"{eid} yields {tgt}.")
-        elif typ == "effect" and src == eid:
-            lines.append(f"{eid} changes {tgt} from state {edge.get('from_state')} to state {edge.get('to_state')}.")
-        elif typ == "agent" and tgt == eid:
-            lines.append(f"{src} triggers {eid}.")
-        elif typ == "instrument" and tgt == eid:
-            lines.append(f"{eid} is performed with {src}.")
+    for edge in nearby:
+        sentence = _opl_for_edge(edge)
+        if sentence:
+            lines.append(sentence)
     lines.append("")
     lines.append("```mermaid")
     lines.append("flowchart TD")
-    lines.append(f'  O["{eid}"]')
+    owning = [o for o in opds if isinstance(o, dict) and eid in (o.get("members") or [])]
+    indent = "  "
+    if owning:
+        lines.append(f'  subgraph {owning[0].get("id", "opd")}["{owning[0].get("id", "opd")}"]')
+        indent = "    "
+    shape = f'("{eid}")' if kind == "process" else f'["{eid}"]'
+    lines.append(f"{indent}N_{eid.replace('/', '_')}{shape}")
+    states = opm.get("states") or []
+    if states:
+        lines.append(f'{indent}note for N_{eid.replace("/", "_")} "states: {", ".join(states)}"')
+    for edge in nearby:
+        src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
+        if typ == "effect":
+            label = f"{edge.get('from_state')} -> {edge.get('to_state')}"
+        else:
+            label = _MERMAID_LABEL.get(typ)
+        if label is None:
+            continue
+        other = tgt if src == eid else src
+        lines.append(f"{indent}N_{eid.replace('/', '_')} -->|{label}| N_{other.replace('/', '_')}")
+    if owning:
+        lines.append("  end")
     lines.append("```")
     lines.append("<!-- zj-opm:derived:end -->")
     return "\n".join(lines) + "\n"
@@ -244,18 +298,50 @@ def trust_tier(fm):
     return "unverified"
 
 
-def freshness(fm):
+def freshness(fm, now=None):
+    """Wall-clock freshness (design decision #22).
+
+    `stale_after` is a duration from `generated.at`; the entry is `not-fresh`
+    once generated + duration < now. Missing / empty stale_after makes no
+    freshness claim -> `fresh`. An unparseable value, or a stale_after with no
+    generated start point, cannot be honored -> `not-fresh`.
+
+    `now` is injectable so tests are deterministic (R6: no --now public flag);
+    when omitted it defaults to the current UTC time for the verify path.
+    """
     import re
+    from datetime import timedelta, datetime, timezone
+
     raw = fm.get("stale_after")
     if raw is None or raw == "" or raw == []:
         return "fresh"
     if not isinstance(raw, str) or not re.fullmatch(r"\d+[dwmh]", raw):
         return "not-fresh"
-    return "fresh"
+    gen = _dt((fm.get("generated") or {}).get("at") if isinstance(fm.get("generated"), dict) else None)
+    if gen is None:
+        return "not-fresh"
+    amount, unit = int(raw[:-1]), raw[-1]
+    delta = {
+        "h": timedelta(hours=amount),
+        "d": timedelta(days=amount),
+        "w": timedelta(weeks=amount),
+        "m": timedelta(days=30 * amount),
+    }[unit]
+    if now is None:
+        now = datetime.now(timezone.utc)
+    elif isinstance(now, str):
+        now = _dt(now)
+    if now is None:
+        return "not-fresh"
+    if gen.tzinfo is None:
+        gen = gen.replace(tzinfo=timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return "not-fresh" if gen + delta < now else "fresh"
 
 
 # --- audit ------------------------------------------------------------------
-EDGE_TYPES = set(EDGE_DIRECTION) | {"event", "condition"}
+EDGE_TYPES = set(EDGE_DIRECTION) | {"event", "condition"} | STRUCTURAL_TYPES
 
 
 def audit_bundle(root):
@@ -308,6 +394,11 @@ def audit_bundle(root):
                         errors.append(f"{e['id']}: unregistered x-zj-opm field: {k}")  # #25
                 if opm.get("kind") not in ("object", "process"):
                     errors.append(f"{e['id']}: bad x-zj-opm.kind")  # #5
+                # x-zj-opm.id MUST equal the entry path relative to the bundle root
+                # minus .md (design §5.2 / opm-contract). Otherwise node identity
+                # and edge endpoints diverge — a latent double-definition.
+                if opm.get("id") != e["id"]:
+                    errors.append(f"{e['id']}: x-zj-opm.id != entry path minus .md")
         # #4 attested claim without attester -> warn, never the word "attested" in report
         for ev in (fm.get("verified") or [] if isinstance(fm.get("verified"), list) else []):
             if isinstance(ev, dict) and ev.get("runtime") and not ev.get("attester"):
@@ -350,7 +441,12 @@ def audit_bundle(root):
             continue
         skind = (nd[src]["fm"].get("x-zj-opm") or {}).get("kind")
         tkind = (nd[tgt]["fm"].get("x-zj-opm") or {}).get("kind")
-        if typ in EDGE_DIRECTION:
+        if typ in STRUCTURAL_TYPES:
+            # structural link: both endpoints must be objects; direction is the
+            # OPL semantic order (source->target), not an EDGE_DIRECTION kind pair.
+            if (skind, tkind) != ("object", "object"):
+                errors.append(f"edge[{i}]: structural link endpoints must both be objects")
+        elif typ in EDGE_DIRECTION:
             exp_s, exp_t = EDGE_DIRECTION[typ]
             if (skind, tkind) != (exp_s, exp_t):
                 errors.append(f"edge[{i}]: wrong direction for {typ}")  # #27
@@ -436,7 +532,10 @@ def rebuild_cache(root):
     con = sqlite3.connect(str(p))
     try:
         con.execute("DROP TABLE IF EXISTS entry")
-        con.execute("CREATE TABLE entry (id TEXT PRIMARY KEY, tier TEXT, freshness TEXT, body TEXT)")
+        # tier/freshness are read-time computations, never persisted to a cache
+        # column (SKILL.md / bundle-contract trust tiers; design §4). The cache
+        # stores only the raw text so a consumer recomputes with current events.
+        con.execute("CREATE TABLE entry (id TEXT PRIMARY KEY, body TEXT)")
         cfg = {}
         try:
             cfg = load_config(root)
@@ -444,8 +543,8 @@ def rebuild_cache(root):
             pass
         for e in entries(root):
             con.execute(
-                "INSERT OR REPLACE INTO entry VALUES (?,?,?,?)",
-                (e["id"], trust_tier(e["fm"]), freshness(e["fm"]), e["body"]),
+                "INSERT OR REPLACE INTO entry VALUES (?,?)",
+                (e["id"], e["body"]),
             )
         con.execute("DROP TABLE IF EXISTS meta")
         con.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")

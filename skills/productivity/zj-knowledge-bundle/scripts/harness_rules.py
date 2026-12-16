@@ -16,6 +16,7 @@ so it can be passed straight into ProviderInput.harness_rules.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 E_UNTRACEABLE = "E_HARNESS_UNTRACEABLE"
@@ -83,38 +84,60 @@ def seed_rules() -> list[dict]:
     return copy.deepcopy(SEED_RULES)
 
 
-def _load_decisions(base: Path, filename: str) -> dict:
-    p = base / filename
-    if not p.is_file():
-        raise HarnessError(E_UNTRACEABLE, f"source file not found: {filename}")
+MANIFEST_SCHEMA = "provenance/v1"
+
+
+def _load_manifest(path: Path) -> dict:
+    p = Path(path)
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise HarnessError(E_UNTRACEABLE, f"source unreadable: {filename} ({exc})") from exc
-    return data.get("decisions") or {}
+        raise HarnessError(E_UNTRACEABLE, f"manifest unreadable: {exc}") from exc
+    if not isinstance(data, dict) or data.get("schema_version") != MANIFEST_SCHEMA:
+        raise HarnessError(E_UNTRACEABLE, "manifest schema_version mismatch")
+    entries = data.get("entries")
+    if not isinstance(entries, list):
+        raise HarnessError(E_UNTRACEABLE, "manifest.entries must be a list")
+    return data
 
 
-def validate_traceability(rules: list[dict], baseline_dir: Path, *, strict: bool = False) -> dict:
-    """Check every rule resolves to a `resolved` decision in a signed snapshot.
+def validate_traceability(rules: list[dict], *, manifest: Path,
+                          strict: bool = False, snapshot_dir: Path | None = None) -> dict:
+    """Check every rule anchors a Human-signed decision in the shipped manifest.
+
+    V3 after decision #23: the raw signed snapshots stay in the gitignored
+    process zone; a build-time-generated manifest ships inside the skill. This
+    gate reads ONLY the manifest — `snapshot_dir` is accepted but never read
+    (it exists so tests can prove the gate is snapshot-independent). A rule is
+    traceable only if its (file, decision) resolves to an entry with status
+    'resolved', a non-empty signed_by, and a well-formed sha256 claim.
 
     Non-strict: return a report with violations (audit surface).
     Strict: raise E_UNTRACEABLE on the first violation (generation gate).
     """
-    baseline_dir = Path(baseline_dir)
+    data = _load_manifest(manifest)
+    index = {(e.get("file"), e.get("decision")): e for e in data["entries"]
+             if isinstance(e, dict)}
     violations: list[dict] = []
-    cache: dict[str, dict] = {}
     for r in rules:
         src = r.get("source") or {}
         filename, key = src.get("file"), src.get("decision")
         if not filename or not key:
             violations.append({"rule": r.get("id"), "reason": "missing source file/decision"})
             continue
-        if filename not in cache:
-            cache[filename] = _load_decisions(baseline_dir, filename)
-        decisions = cache[filename]
-        dec = decisions.get(key)
-        if not isinstance(dec, dict) or dec.get("status") != "resolved":
+        entry = index.get((filename, key))
+        if not isinstance(entry, dict):
+            violations.append({"rule": r.get("id"), "reason": f"decision {filename}:{key} not in manifest"})
+            continue
+        if entry.get("status") != "resolved":
             violations.append({"rule": r.get("id"), "reason": f"decision {filename}:{key} not resolved"})
+            continue
+        if not entry.get("signed_by"):
+            violations.append({"rule": r.get("id"), "reason": f"decision {filename}:{key} has no Human signature"})
+            continue
+        sha = entry.get("sha256")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            violations.append({"rule": r.get("id"), "reason": f"decision {filename}:{key} bad sha256"})
     report = {"checked": len(rules), "violations": violations}
     if strict and violations:
         raise HarnessError(E_UNTRACEABLE, json.dumps(violations, ensure_ascii=False))
