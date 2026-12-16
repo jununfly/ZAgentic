@@ -129,5 +129,54 @@ class EdgeDirectionAndState(unittest.TestCase):
             b.run("audit", expect_code=1)
 
 
+class NodeIdentity(unittest.TestCase):
+    # red-team #1: x-zj-opm.id MUST equal the entry path relative to bundle root minus .md.
+    def test_opm_id_must_equal_entry_path(self):
+        tmp, b = new_fixture()
+        with tmp:
+            b.standard()
+            # overwrite the entry with a frontmatter id that does not match its path
+            b.write_entry("topic-a/entities/foo.md", opm={
+                "kind": "object", "id": "WRONG/NODE/ID",
+                "opd_id": "topic-a/opds/root", "states": ["draft", "confirmed"],
+            })
+            b.run("audit", expect_code=1)
+
+
+class StructuralLinks(unittest.TestCase):
+    # decision #24: four GB/T 39470-2020 structural links, both ends object.
+    def test_01_four_structural_types_between_objects_pass(self):
+        tmp, b = new_fixture()
+        with tmp:
+            b.standard()
+            b.write_entry("topic-a/entities/bar.md", opm={
+                "kind": "object", "id": "topic-a/entities/bar",
+                "opd_id": "topic-a/opds/root", "states": [],
+            })
+            types = ["aggregation-participation", "generalization-specialization",
+                     "characterization", "classification-instantiation"]
+            edges = [{"type": t, "source": "topic-a/entities/foo",
+                      "target": "topic-a/entities/bar"} for t in types]
+            b.write_graph({"edges": edges, "opds": [
+                {"id": "topic-a/opds/root", "parent_id": None,
+                 "members": ["topic-a/entities/foo", "topic-a/entities/bar"]}
+            ]})
+            b.run("audit", expect_code=0)
+
+    def test_02_structural_link_with_process_endpoint_errors(self):
+        tmp, b = new_fixture()
+        with tmp:
+            b.standard()
+            b.write_entry("topic-a/processes/p.md", opm={
+                "kind": "process", "id": "topic-a/processes/p",
+                "opd_id": "topic-a/opds/root", "states": [],
+            })
+            b.write_graph({"edges": [
+                {"type": "aggregation-participation",
+                 "source": "topic-a/entities/foo", "target": "topic-a/processes/p"}
+            ], "opds": []})
+            b.run("audit", expect_code=1)
+
+
 if __name__ == "__main__":
     unittest.main()

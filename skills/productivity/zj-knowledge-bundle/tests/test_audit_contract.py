@@ -6,6 +6,7 @@ Includes #19 (external non-git -> audit ERROR) restored via the frozen Plan's
 """
 
 import unittest
+from pathlib import Path
 
 from _fixture import new_fixture, SCRIPTS
 
@@ -63,17 +64,24 @@ class BoundaryAndGovernance(unittest.TestCase):
             out = b.run("verify").stdout
             self.assertIn("9.9", out)
 
-    # 22. schema_version bump -> all derived OPL/Mermaid regenerated, cache rebuilt
+    # 22. schema_version bump -> derived rebuilt, cache meta synced (R2/R7)
     def test_22_schema_bump_regenerates_derived(self):
+        import sqlite3
         tmp, b = new_fixture()
         with tmp:
             b.standard()
             p = b.root / "topic-a/entities/foo.md"
-            original = p.read_text(encoding="utf-8")
             b.write_config(schema_version=2)
             b.run("curate", expect_code=0)
             b.run("rebuild_index", expect_code=0)
             self.assertIn("schema_version: 2", b.run("verify").stdout)
+            # cache meta must reflect the bumped config value (R7)
+            con = sqlite3.connect(str(b.root / ".zj-kb-cache.sqlite3"))
+            try:
+                meta = dict(con.execute("SELECT key, value FROM meta"))
+            finally:
+                con.close()
+            self.assertEqual(meta.get("schema_version"), "2")
 
     # 23. canary: inject a human: event -> behavior/tier changes (not a hardcoded enum)
     def test_23_human_event_canary_flips_tier(self):
@@ -121,6 +129,36 @@ class BoundaryAndGovernance(unittest.TestCase):
                 encoding="utf-8",
             )
             b.run("audit", expect_code=1)
+
+
+class CacheAuthority(unittest.TestCase):
+    # red-team #2: tier/freshness are computed at read time, never persisted to a cache column.
+    def test_cache_does_not_persist_tier_or_freshness(self):
+        import sqlite3
+        tmp, b = new_fixture()
+        with tmp:
+            b.standard()
+            b.run("rebuild_index", expect_code=0)
+            cache = b.root / ".zj-kb-cache.sqlite3"
+            self.assertTrue(cache.is_file())
+            con = sqlite3.connect(str(cache))
+            try:
+                cols = {row[1] for row in con.execute("PRAGMA table_info(entry)")}
+            finally:
+                con.close()
+            self.assertNotIn("tier", cols, "tier must be computed at read time, not cached")
+            self.assertNotIn("freshness", cols, "freshness must be computed at read time, not cached")
+
+
+class AuditDerivationGuard(unittest.TestCase):
+    # decision #24 / S4.6: derived-block validation has ONE authority — byte
+    # comparison against render_derived. No second regex parser may creep in.
+    def test_audit_uses_render_derived_not_second_parser(self):
+        core = (Path(__file__).resolve().parent.parent / "scripts" / "_core.py").read_text(encoding="utf-8")
+        audit_fn = core.split("def audit_bundle")[1].split("def tree_digest")[0]
+        self.assertIn("render_derived(e, graph)", audit_fn, "audit must byte-compare against render_derived")
+        self.assertNotIn("mermaid_re", audit_fn, "no second mermaid parser in audit body")
+        self.assertNotIn("opl_re", audit_fn, "no second OPL parser in audit body")
 
 
 if __name__ == "__main__":

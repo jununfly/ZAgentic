@@ -32,7 +32,7 @@ verified:
   - scheme: human            # human: | team: | process: | <producer>/<version>
     id: human:reviewer-1
     at: 2026-12-12T10:00:00Z
-stale_after: 30d             # sole freshness input; unparseable values are NOT fresh
+stale_after: 30d             # freshness duration from generated.at; elapsed -> not-fresh; unparseable -> not-fresh
 # --- x-zj-opm extension ---
 x-zj-opm:
   kind: object               # object | process; other values -> audit ERROR
@@ -51,7 +51,7 @@ x-zj-opm:
 | `generated` | Last material change. A verification event at or after `generated.at` is current; earlier events are history. |
 | `verified[]` | Verification events; scalar is treated as a one-element list. |
 | `status` | `deprecated` entries are excluded from current knowledge; `superseded_by` is followed; unknown status is shown verbatim and excluded. |
-| `stale_after` | Sole freshness input; an unparseable value is not fresh. |
+| `stale_after` | Sole freshness input — a duration from `generated.at` (`h`/`d`/`w`/`m`, m=30d). Elapsed (`generated.at + stale_after < now`) → not-fresh; unparseable or no `generated.at` → not-fresh; missing/empty → fresh. `now` is injectable for tests; no `--now` CLI flag. |
 | `tags` | Scalar or list; scalar is one element. |
 
 ## Trust tiers (computed at read time, never stored)
@@ -73,6 +73,13 @@ implemented in the first cut).
 
 ## Freshness, lifecycle, provenance
 
+- Freshness is wall-clock (decision #22): an entry is `not-fresh` once
+  `generated.at + stale_after < now`; otherwise `fresh`. `stale_after` parses as
+  `<int><unit>` with unit `h`/`d`/`w`/`m` (m = 30 days). Missing/empty
+  `stale_after` → `fresh` (no claim); an unparseable value, or a `stale_after`
+  without `generated.at`, → `not-fresh`. `now` is injectable for deterministic
+  tests; the verify path uses system UTC. Freshness is orthogonal to trust tier
+  (which anchors on current verification events, not `generated.at`).
 - Empty value, empty string, or empty list all count as missing.
 - Broken markdown links resolve against the bundle root; a missing target only
   WARNs and never rejects the bundle.
@@ -98,12 +105,17 @@ condition: deterministic-replay # required: replay condition label
 raw_ref: topic-a/entities/foo   # optional: pointer to the quantitative input
 ```
 
-`verify` requires the file to exist and carry `target` + `condition`; a missing
-or malformed declaration is a business failure (exit 2, no `ERROR:` line).
+**Gate ownership (revised by contract-hardening decision #21):** the public
+`verify` action does **not** read this file — it verifies any OKF bundle. The
+declaration is required only by the B-route library surface:
+`provider.load_provider_input` / `e2e` demand `target` + `condition` and raise
+`E_PROVIDER_INPUT` on a missing or malformed declaration. Do not delete
+`experiment.yaml` from a bundle that runs the deterministic route.
 
 Authority: this section is the contract itself (B-route S1 / V1, from the
-strategic-discuss G6 handoff; the frozen execution Plan was retired at closeout).
-This declaration is a new contract surface, not a persisted entry field.
+strategic-discuss G6 handoff; gate ownership revised by decision #21 — see
+`docs/plans/zj-to-plan/zj-kb-contract-hardening/`). This declaration is a new
+contract surface, not a persisted entry field.
 
 ## Decisions envelope (provider-generated, S2)
 
@@ -156,8 +168,27 @@ Shape is S2-compatible: `id` + `rule` feed `ProviderInput.harness_rules`; the ex
 (`p1_signed.json` / `p2_route_signed.json` / `g5_g6_signed.json`), gitignored
 process zone — the rules ship inside the skill; the raw snapshots do not.
 
-Authority: this section is the contract itself (B-route S3 / V3; frozen
-execution Plan retired at closeout).
+## Provenance manifest (decision #23, clean-install V3)
+
+`references/provenance.json` (`provenance/v1`) is a build-time-generated,
+git-tracked manifest that ships inside the skill. Each entry is
+`{file, decision, status, signed_by, signed_at, sha256}` — `signed_by`/`signed_at`
+are inherited from the signed snapshot's top level (individual decisions carry
+only status/verdict/value), and `sha256` is over the canonical decision JSON.
+The repo-side generator `scripts/gen_provenance.py` (NOT shipped with the skill)
+reads the gitignored snapshots and rewrites the manifest byte-identically on
+every run; changing any decision changes its hash.
+
+`validate_traceability(rules, manifest=..., strict=...)` reads ONLY this manifest
+— `snapshot_dir` is accepted but never read, so the gate passes in a clean
+install with no snapshots. A rule resolves only if its `(file, decision)` has
+`status: resolved`, a non-empty `signed_by` (the Human-basis boundary), and a
+well-formed 64-hex `sha256`; anything else is `E_UNTRACEABLE`. Content-tamper
+detection is the generator's byte-equal canary, not a re-hash at validate time
+(the manifest deliberately does not carry the raw decision text).
+
+Authority: this section is the contract itself (decision #23, contract-hardening
+slice #6; B-route S3 / V3 baseline).
 
 ## AB evaluation (S4)
 
