@@ -4,7 +4,7 @@ authority: historical
 status: accepted
 model-elements: [entity.adr]
 ---
-> 时点说明：本页为历史决策记录，所述数量、路径与状态陈述截至 2026-11-08；现行规则以 `AGENTS.md` 与 `docs/architecture/` 为准。
+> 时点说明：本页为历史决策记录，判决与原始事实陈述截至 2026-11-08；后续事实指针修正见文末 Amendment。现行规则以 `AGENTS.md` 与 `docs/architecture/` 为准。
 
 # 跨项目对齐单位改为固定场景集（场景锚定）
 
@@ -59,7 +59,7 @@ model-elements: [entity.adr]
 
 原 agreement 把 `V_i` 定义为 `F_i ∪ T_i`，两类都是可独立验收的能力单元；一手材料中另有既非 F 也非 T 的四类事实（非功能约束、数据契约、外部依赖、参与主体）。若它们无处安放，两个都 `native` 支撑同一场景的项目会显得结构相同，产品定位差异不可见。四类事实的定义、例子与「为什么不扩 `V`」的完整论证见 [产品项目图式横比模型](../agreements/product-project-graphical-cross-comparison-model.md) 的「上下文条目」节；本 ADR 不复述理由。
 
-母模型先例见 `docs/agreements/open-source-capability-fit-decision-model.md`（`C = Compose(...)` 定义见 L42 / L164）；其同构分工的完整表述见 [横比模型](../agreements/product-project-graphical-cross-comparison-model.md) 的「与母模型的关系」表。仓库另已有 `constraints`、`数据边界`、`Non-goals` 等旁挂清单惯例。
+母模型先例见 `docs/agreements/open-source-capability-fit-decision-model.md`（`C = Compose(...)` 定义在「核心模型」段）；其同构分工的完整表述见 [横比模型](../agreements/product-project-graphical-cross-comparison-model.md) 的「与母模型的关系」表。仓库另已有 `constraints`、`数据边界`、`Non-goals` 等旁挂清单惯例。
 
 ### Decision
 
@@ -84,3 +84,9 @@ model-elements: [entity.adr]
 - 场景集的外部性未破：`domain` 级条目仍只描述条件、不规定节点 / 模块。
 - 代价：SoT 多一个顶层字段、差异条目多两层、复核条件多一条、词表多 4 个词条；`context-verdicts` 的 `unknown` 同样受 fail-closed 约束，须附最小验证计划。
 - 该决策同样不含实现体，仍为方法论约定。
+
+## Amendment (2026-12-16)：失效行号指针修正（不改判决）
+
+上文 Amendment (2026-11-08) Context 段曾以行号 `L42 / L164` 指向母模型 `C = Compose(...)` 定义。母模型随后精修（补 agreement SSOT 治理段 + 前文结构微调）使行号漂移：`L42` 现为 `O₁...Oₙ` 行、`L164` 落在 Related authority，均非 `C = Compose(...)` 定义。
+
+修正：把该指针改为**语义锚点**「核心模型」段（母模型 `C = Compose(...)` 定义现位于此段），不再用会随编辑漂移的行号。本次仅修正这一个失效指针——判决、`F / T` 二分、四类 context-entries 旁挂、三态判定、符号避让等全部维持，历史时点说明仍为 2026-11-08。
