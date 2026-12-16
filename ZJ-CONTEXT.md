@@ -863,6 +863,12 @@ material — node-level recall plus fact-level sampling. The evaluator computes 
 a recall threshold is a Human judgment point the machine never fills in.
 _Avoid_: benchmark score, pass/fail gate, acceptance test (the machine does not judge)
 
+**溯源清单 / provenance manifest**:
+The build-time-generated, shipped-inside-the-skill carrier that makes every Harness rule traceable
+to a Human-signed decision without shipping the raw signed snapshots. It attests each anchored
+decision's status, signature and content hash; the install-time traceability gate reads it alone.
+_Avoid_: signed snapshot, decision log, evidence bundle (those are sources or other artifacts)
+
 ### Issue / Triage
 
 **Issue tracker**:

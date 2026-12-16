@@ -10,7 +10,7 @@ model-elements: [entity.design]
 > **状态：设计已收敛 / 已实现。** 本文固化 2026-12-11 至 12-12 对 Open Knowledge Format、
 > Knowledge Catalog、OPM 数据形状与 sqlite 性能的调研和五轮追问结论，作为后续实现的 SoT。
 > §1.4 是**口径冻结表**（一个概念只定义一次，其余章节只引用，含字段登记元规则）；§7.1 列出全部
-> 已裁决项；**§7.2 无剩余开放问题**。实现落地情况见 §8；本文不含 commit、文件行号或 SHA 断言。
+> 已裁决项（含 2026-12-16 增补的 #21–#24）；**§7.2 无剩余开放问题**。实现落地情况见 §8；本文不含 commit、文件行号或 SHA 断言。
 
 ## 1. Know Why：为什么不是"另一个资料库 skill"
 
@@ -68,15 +68,16 @@ them）」：状态是对象的属性，而非与对象、过程并列的一等�
 | 节点（thing） | **只在条目 `.md` 的 `x-zj-opm` 定义一次**（`kind`/`id`/`opd_id`/`states`）；节点集合 = 扫描目录树中所有含 `x-zj-opm` 的 `.md`，**无独立节点清单**；`graph.opm.yaml` 只按 id 引用，不重复定义 |
 | 状态（state） | **内联**为 object 的 `states: [...]` 列表，不独立成文件、不是独立 thing。**existence 与 state 正交**：consumption/result 是存在性变化，不占用 state 字段（ISO 19450：无 `non-existent` 状态） |
 | 边（link） | **只在仓库根单一 `graph.opm.yaml` 定义一次**。边无所有者，不写进条目、不按 topic 拆文件——跨 topic 边天然落在同一文件。`source`/`target` **按 ISO 19450 方向语义存**（见字段登记表），不是无向端点 |
-| OPD 视图 | 同在 `graph.opm.yaml`（`opd_id`/`parent_id`/members）；条目正文的 Mermaid 图是其派生文本表达 |
+| OPD 视图 | 同在 `graph.opm.yaml`（`opd_id`/`parent_id`/members）；条目正文的 Mermaid 图是其派生文本表达。派生映射（裁决 #24）：object→`["id"]`、process→`("id")`、类型化边标签、state note、按 opd_id 的 subgraph；每 entry 画局部邻域（自身 + 直连边），全图为独立关注点 |
 | OPL / Mermaid 文本 | **纯派生渲染物**：由 `curate` 从结构化定义按 `opm-contract.md` 模板生成，存条目正文；**不是权威**、不手写。手工编辑导致分歧 → audit ERROR，以结构化定义为准重建 |
 | okf_version | 从 bundle 根 `index.md` 的 OKF 原生 `okf_version` frontmatter 读，不另造权威 |
-| schema_version | 配置 `.zj-knowledge-bundle.json`（受 git 跟踪）是唯一权威；指 OPM 模板/schema 版本，变更须提升并重建全部派生渲染物 |
+| schema_version | 配置 `.zj-knowledge-bundle.json`（受 git 跟踪）是唯一权威；指 OPM 模板/schema 版本，变更须提升并重建全部派生渲染物。**裁决 #24/R2**：它是外部 bundle 配置的模板版本**标记**，由 Human 提升；渲染器 `render_derived`/`curate` 不读它、不按版本分派（能力协商靠人读契约页）；缓存 meta 同步该值 |
 | sqlite | **可选性能挂件（纯缓存）**：不进 git、不审计、`tree_digest` 不匹配即静默重建。无 tampered 概念、无状态机、无 blocked-reason、无语义等价校验 |
 | bundle 边界 | `--repo-root` 传入的仓库根；条目 id = 相对仓库根路径去 `.md`；topic 仅命名空间 |
 | ERROR 语义 | 仅 `audit` 输出 `ERROR:` 校验报告并以 exit 1 表达校验失败；`rebuild_index` 只输出状态行 |
 | exit code 统一码表 | `0` = 成功（含 `rebuilt`/`skipped-no-change`）；`1` = **校验失败**（仅 `audit`，必须伴随 `ERROR:` 报告）；`2` = **运行时异常**（任何刀的未捕获异常/输入不可读/配置不可解析，不输出 `ERROR:`）。`curate`/`verify` 业务失败一律走 `2`，调用方据码区分而非解析文本 |
 | 断链 | markdown 链接按仓库根解析后目标不存在 → 断链，按 OKF 规则允许存在、不拒绝 bundle、audit 只 WARN。**边引用的节点 id 不存在**是结构化完整性错误 → audit ERROR（两者不同） |
+| freshness（裁决 #22） | `stale_after` 是从 `generated.at` 起算的时长；`generated.at + stale_after < now` → `not-fresh`，否则 `fresh`。缺/空 `stale_after` → `fresh`（不作新鲜度声明）；不可解析值或有 `stale_after` 却无 `generated.at` → `not-fresh`。时长单位 `h/d/w/m`（`m` = 30 天）。`now` 可注入供测试确定性，verify 路径取系统时钟；**不新增 `--now` CLI flag**（裁决 R6）。freshness 与 trust tier 正交：前者衡量内容新鲜度（锚 `generated.at`），后者衡量确认有效性（锚 current events） |
 
 **元规则（机械，不可绕过）**：任何持久化字段（条目 frontmatter、`graph.opm.yaml`、配置）**必须先在本表登记归属**才能进入契约；未登记字段出现即 `audit` ERROR + 非零退出。机器可读白名单维护在 `opm-contract.md` 的 `persisted_fields` 段，必须与本登记表逐字段一致——白名单与登记表不一致本身也是契约违规。本规则的目的：阻断五轮审核中反复出现的「事实双定义」。
 
@@ -159,7 +160,7 @@ OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结
 |---|---|---|
 | Object / Process | 条目 `.md` 的 `x-zj-opm`（`kind`/`id`/`opd_id`/`states`） | `type` 是 OKF 自由字段，**不强制三选一**；OPM 声明 = 存在 `x-zj-opm` 且 `kind` ∈ {object, process}。本 skill 的 consumer 必须忽略未知扩展键而不拒绝；不要求外部 OKF 工具理解 |
 | State | 条目 `x-zj-opm.states` 内联列表 | 不独立成文件；状态变化只由 `effect` 边的 `from_state`/`to_state` 表达（§1.4 登记表）；存在性变化不占 state 字段 |
-| 结构连接（聚合-参与 / 泛化-特化 / 特征化） | **仅** `graph.opm.yaml` 的 `edges[]` | 边无所有者，不写进条目；表达不随时间变化的关系 |
+| 结构连接（聚合-分散 / 展示-表征 / 泛化-特化 / 类化-实例化） | **仅** `graph.opm.yaml` 的 `edges[]` | 边无所有者，不写进条目；表达不随时间变化的关系。裁决 #24 按 GB/T 39470-2020（== ISO/PAS 19450:2015）定为**四类**（原三类补 `classification-instantiation`）；两端均为 object，方向按 OPL 语义序（part→whole/specific→general/object→feature/instance→class），audit 特判"两端 object"、不套 `EDGE_DIRECTION` kind 对；type 是枚举扩展非新字段，不进 `persisted_fields` 白名单 |
 | Transforming 连接（consumption / result / effect） | **仅** `graph.opm.yaml` 的 `edges[]` | `consumption`/`result` 是**存在性变化**（对象消失/产生），不带 state 字段；`effect` 是状态变化，带 `from_state`/`to_state`。方向按 ISO 19450（见 §1.4 登记表） |
 | 使能 / 控制连接（agent / instrument / event / condition） | **仅** `graph.opm.yaml` 的 `edges[]` | 不改变对象状态，禁止带 state 字段；`exception` 是 process→process 控制连接 |
 | OPD 层级（首刀完整实现） | **仅** `graph.opm.yaml` 的 `opds[]` + 正文 Mermaid 图 + `index.md` | 支持放大/下钻；父子环与断链由 audit 报 ERROR |
@@ -221,7 +222,7 @@ OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结
 | `sources[].id` 作脚注 join key | 是 | 按数组位置归因会在 agent 重写后错指；稳定 id 才能机械校验 |
 | `generated.at` / `verified[].at` 比较得 current events | 是 | 防止人确认后代理重写仍冒充已审 |
 | trust tier 由 consumer 计算 | 是 | 写成字段或缓存列会随内容变化而腐化 |
-| `stale_after` 唯一决定 freshness | 是 | 不可解析值不得当新鲜 |
+| `stale_after` 唯一决定 freshness | 是 | 墙钟判定（裁决 #22）：`generated.at + stale_after < now` → not-fresh；不可解析值不得当新鲜；缺/空 → fresh |
 | `status: draft/stable/deprecated` + `superseded_by` | 是 | 生命周期表达完整且成本低 |
 | `index.md` / `log.md` 保留文件名且永不作条目 | 是 | 渐进披露，避免把目录当知识 |
 | `x-<producer>-<name>` 扩展键 | 是 | `x-zj-opm` 依此命名，与 OKF 未来版本不撞名 |
@@ -337,7 +338,8 @@ opds:
 - trust tier **只从 current verification events 计算**（`generated` 缺失，或 `event.at >= generated.at`）；
   早于最后变更的验证事件保留为历史，不得计入 tier。
 - 逐条归因必须用 `sources[].id` 作脚注 label，不得用数组位置。
-- 无法解析的 `stale_after` 不得当新鲜；缺 `runtime` 或 `attester` 不得显示 attested。
+- `stale_after` 按墙钟判定（裁决 #22）：`generated.at + stale_after < now` → not-fresh；不可解析值或有
+  `stale_after` 却无 `generated.at` 不得当新鲜；缺/空值 → fresh。缺 `runtime` 或 `attester` 不得显示 attested。
 - OPD / OPL / Mermaid / 条目 / 图文件是同一模型的表达；结构化定义（条目 + 图文件）是权威，
   OPL/Mermaid 是派生渲染物（§1.4）。手工编辑派生文本导致冲突 → audit ERROR，以结构化定义为准重建。
 - 缓存可用性不影响正确性：有缓存走缓存，无缓存现算，结果必须一致。
@@ -397,6 +399,10 @@ opds:
   真实资料库若有超长文档或密集子图，数字会变，但「解析远贵于查询」的量级差不变。
 - OPM 标准：ISO/PAS 19450:2015（公开可用规范）、ISO 19450:2024（正式标准，取代前者）；
   国标 **GB/T 39470-2020 等同采用 ISO/PAS 19450:2015**；概念由 Dov Dori 提出。
+  **本 skill follow 的版本（Human 2026-12-16 裁决，见 #24）= GB/T 39470-2020 / ISO/PAS 19450:2015**
+  ——结构关联按该标准为四类（聚合-分散/展示-表征/泛化-特化/类化-实例化）；程序关联与 2024 版一致。
+  裁决 #18 的依据栏写 "ISO 19450:2024 原文"（existence 与 state 正交）——该点与 2015 版无冲突、
+  不推翻；若后续发现某条裁决与所选版本冲突，走 mod log 记录，不静默改裁决。
   一手规范以 ISO 官方标准文本与 Dov Dori 著作为准，本文未引用在线全文。
 - 二手中文综述（OPD/OPL 双模态、图查询）：`https://www.uml.org.cn/modeler/202611164.asp`、
   `https://www.edgepedia.org/zh/object-process-methodology`
@@ -408,7 +414,7 @@ opds:
 
 ## 7. 裁决记录
 
-### 7.1 已裁决项（共 20 项，全部关闭）
+### 7.1 已裁决项（共 24 项，全部关闭）
 
 | # | 裁决 | 结论 | 依据 |
 |---|---|---|---|
@@ -432,11 +438,17 @@ opds:
 | 18 | 边的方向与 state 归属 | `source`/`target` 按 ISO 19450 方向存（consumption: object→process；result: process→object；effect/agent/instrument: object→process；exception: process→process）；`from_state`/`to_state` **仅** effect 边可用且取自 source object 的 `states`；consumption/result 是存在性变化、不带 state 字段 | ISO 19450:2024 原文——existence 与 state 正交，无 `non-existent` 状态；agent/instrument 不改变状态 |
 | 19 | `nodes[]` 去留 | **删除**：`graph.opm.yaml` 无 `nodes` 字段；节点集合 = 扫描条目 `.md` 中含 `x-zj-opm` 的文件；出现 `nodes` 字段即未登记字段 ERROR | 「每事实只定义一次」——节点在条目定义、边端点只是引用，第三份清单纯冗余 |
 | 20 | exit code 统一码表 | `0` 成功；`1` 校验失败（仅 `audit`，伴 `ERROR:`）；`2` 运行时异常（任何刀，不输出 `ERROR:`）；`curate`/`verify` 业务失败走 `2` | 调用方据码区分校验失败与程序崩溃，不解析文本 |
+| 21 | verify 门槛归属 | `experiment.yaml` **不是**公共 `verify` 的门槛：verify 校验任意 OKF bundle；声明仅由 B-route `provider.load_provider_input`/e2e 强制（缺→`E_PROVIDER_INPUT`）。`_core.load_experiment` 死代码删除 | B-route 是执行期内部库表面、不作第 5 刀（PR #373）；S1 把门槛加进公共刀是语义漂移，退回边界 |
+| 22 | freshness 墙钟化 | `stale_after` 是从 `generated.at` 起算的时长；`generated.at + stale_after < now` → not-fresh；不可解析或有 stale_after 却无 generated → not-fresh；缺/空 → fresh；单位 h/d/w/m（m=30d）。`now` 可注入、不加 `--now` CLI flag。freshness 与 trust tier 正交 | 原实现只验格式（2024 生成 + 30d 今天仍 fresh）= 假绿；OKF `stale_after` 语义是过期时长 |
+| 23 | provenance manifest | 构建期生成 `references/provenance.json`（`provenance/v1`，每条 `file+decision+status+signed_by+signed_at+sha256`）随 skill 发布；`validate_traceability` 只读 manifest（snapshot_dir 接受但从不读），要求 status=resolved + signed_by 非空 + 64-hex sha256；raw snapshots 留 gitignored 区不发布；生成器 `scripts/gen_provenance.py` 是仓库侧 dev 工具 | V3「无凭空规则」在干净安装态必失败（证据不随发布）；build-time inline 模式（AGENTS.md 跨边界共享事实四层） |
+| 24 | 派生渲染映射 + schema bump + 结构边四类 | opm-contract 映射表权威：object→`[]`/process→`()`、类型化边标签、state note、opd subgraph、OPL 主语方向（`<process> consumes <object>`）；每 entry 画局部邻域。结构连接按 GB/T 39470-2020 四类（补 classification-instantiation），两端 object、方向按 OPL 语义序、audit 特判不套 EDGE_DIRECTION、type 枚举扩展不进白名单。`schema_version` 1→2 是外部配置标记、渲染器不按版本分派、缓存 meta 同步 | 原实现是 stub 且 audit 不校验映射（纸面契约）；推翻需先改 §1.4；用户 2026-12-16 明确 follow GB/T 39470-2020（= ISO/PAS 19450:2015） |
 
 ### 7.2 剩余开放问题
 
-**无。** §7.1 的 20 项裁决覆盖原 5 个开放问题、grilling 追问与五轮审核新增项，全部关闭。
-实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
+**无。** §7.1 的 24 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，以及 2026-12-16
+契约收紧增补的 #21–#24（来源：`plan.zj-kb-contract-hardening`，由 `/zj-grilling` 裁决树收敛、
+`/zj-to-plan` 汇总），全部关闭。实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，
+不得静默漂移。口径变更先改 §1.4。
 
 ## 8. 实现落地回灌（2026-12-12）
 
@@ -460,4 +472,23 @@ opds:
 | 缓存入库 | 设计裁决 #9 要求 sqlite 缓存「不进 git」，演练发现缓存作为 untracked 暴露 | `rebuild_index` 幂等追加缓存名到外部仓库根 `.gitignore`（只写相对路径，合 ADR 0010）；test_17 锁定 |
 | V5 基线 | 验收页写 prose WARN ≤ 68，实况基线为 76（含冻结 plan 指向 skill 目录的结构性相对路径） | 不属缺陷；记 `.diff.jsonl` 待 ontology pass 裁决，未改冻结 Plan |
 
-以上偏差均落在**实现与验收执行层**，§1.4 的口径与 §7.1 的 20 项裁决无一被推翻。过程材料（spec / 冻结 Plan / mod / diff / finding 证据）按 ADR 0010 于 closeout 后清理，其持久语义已回灌至本节与 skill 契约文件。
+以上偏差（2026-12-12 批次）均落在**实现与验收执行层**，当时 §1.4 的口径与 §7.1 的 20 项裁决无一被推翻；2026-12-16 的契约收紧另见 §8.4（新增 #21–#24）。过程材料（spec / 冻结 Plan / mod / diff / finding 证据）按 ADR 0010 于 closeout 后清理，其持久语义已回灌至本节与 skill 契约文件。
+
+### 8.4 契约收紧落地（2026-12-16，裁决 #21–#24）
+
+本节是 `plan.zj-kb-contract-hardening` 的持久语义回灌——该 Plan 的冻结 md + mod/diff + dp 状态图
+carrier 于 closeout 清理，**本节是其唯一长期落点**。四项裁决均已实现并通过 TDD 红-绿：
+
+| 裁决 | 落地事实 | 验证锚点 |
+|---|---|---|
+| #21 verify 门槛归属 | `verify.py` 不再读 `experiment.yaml`；`_core.load_experiment` 删除；声明仅 `provider.load_provider_input`/e2e 强制；bundle-contract §Experiment 改述 | 缺 declaration → verify exit 0 / provider `E_PROVIDER_INPUT`；test_experiment_declaration 4 条 |
+| #22 freshness 墙钟 | `_core.freshness(fm, now=None)` 按 `generated.at + stale_after < now` 判定；单位 h/d/w/m；缺/空 fresh、不可解析/无起点 not-fresh；now 可注入无 CLI flag | test_freshness 8 条；端到端旧日期 + 30d → not-fresh |
+| #23 provenance manifest | `references/provenance.json`（provenance/v1，8 条，随 skill 发布）；`scripts/gen_provenance.py`（仓库根 dev 工具）byte-equal 生成；`validate_traceability` 只读 manifest、校验签名与 sha256，去 skipTest | test_harness_rules 10 条；干净安装态 strict through |
+| #24 渲染映射+结构边+schema | `render_derived` 全映射（方/圆节点、边标签、state note、subgraph、OPL 主语方向）；四类结构边两端 object 特判；`schema_version` 1→2 外部标记、渲染不分派、cache meta 同步 | test_render_mapping 8 条 + StructuralLinks 2 条；端到端 curate→audit 0→手改 1→还原 0 |
+
+验收基线（closeout 时实测）：**91 tests 全绿**；runtime-closure 0 ERROR/0 WARN；dangling refs 0 link；
+端到端（真实外部 git bundle，schema 2）curate→verify→audit→rebuild_index 全 exit 0、checked:5、
+手改派生 → audit 1 + ERROR → curate 还原 → audit 0。标准基线：**GB/T 39470-2020**。
+
+> **closeout 顺序铁律（V10）**：必须先完成本节回灌，才允许清理 `docs/plans/zj-to-plan/zj-kb-contract-hardening/`
+> 的冻结 Plan + 两个 jsonl + dp carrier。顺序颠倒 = 语义随过程材料丢失。
