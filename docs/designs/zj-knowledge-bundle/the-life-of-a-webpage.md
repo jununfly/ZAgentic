@@ -19,8 +19,8 @@ created: 2026-12-12
 ## 0. 一句话路线图
 
 ```
-URL  →  抓取全文  →  source entry（来源追踪）
-     →  OPM 建模（object / process / edge / OPD）
+URL  →  通用工具抓取全文+assets  →  check-input 预检  →  ingest（全文 entry + 资产）
+     →  source entry（来源追踪）→  OPM 建模（object / process / edge / OPD）
      →  entry .md（frontmatter + 正文，结构唯一权威）
      →  graph.opm.yaml（边与视图唯一权威）
      →  curate（派生 OPL/Mermaid）
@@ -34,8 +34,9 @@ URL  →  抓取全文  →  source entry（来源追踪）
 | 阶段 | 名称 | 输入 | 输出 | 权威落点 |
 |---|---|---|---|---|
 | S0 | 定位 | URL | 目标 repo-root | Human 运行时 `--repo-root` |
-| S1 | 抓取 | URL | 全文（标题/作者/时间/大纲/数据） | 临时材料，非 SoT |
-| S2 | 来源追踪 | 全文元数据 | `sources/*.md` | entry .md |
+| S1 | 抓取 | URL | 全文 + assets（通用工具产出 clean md） | 临时材料，非 SoT（抓取不进 skill，裁决 #26） |
+| S1b | 预检 | 材料目录 | 机械校验 + 待确认清单 | `check-input`（stdout/stderr，非持久化） |
+| S2 | 来源追踪 + 全文存档 | 全文 + 元数据 | `sources/*.md`（摘要）+ `sources/*.fulltext.md`（全文，一等 entry）+ `assets/` | entry .md（裁决 #25：全文升格持久化） |
 | S3 | OPM 建模 | 全文语义 | object/process 清单 + 边 + OPD | 人脑设计，尚未落盘 |
 | S4 | 落盘 | 建模结果 | entry .md ×N + graph.opm.yaml | **目录树（唯一 SoT）** |
 | S5 | 派生 | 结构 | OPL 句子 + Mermaid 块 | entry 正文（派生，不可手改） |
@@ -54,14 +55,21 @@ URL  →  抓取全文  →  source entry（来源追踪）
 ### S1 抓取 · 网页变成文本材料
 
 - 抓取产物：标题、公众号（大淘宝技术）、作者（木直）、时间（2026-07-15）、章节大纲、关键数据、5 条参考资料。
+- 抓取由**通用工具**完成（WebFetch/浏览器），skill 不内嵌网络能力（裁决 #26）；有意义图片同批抓取，取舍留 Human/Agent。
 - 注意：网页是**易变源**——URL 带版本参数、内容可能更新。因此 S2 必须冻结"何时、什么版本"的元信息。
 
-### S2 来源追踪 · 网页在库里的"出生证明"
+### S1b 预检 · check-input
+
+- `check-input <material-dir>`：机械项（fulltext 存在/非空等）失败 → exit 2 + `<path>: <problem> -> <fix>`；语义项（图片意义/截断）→ stdout 待确认清单，不判失败。
+- 失败不输出 `ERROR:`（那是 audit 专属），调用方据 exit code 区分。
+
+### S2 来源追踪 + 全文存档 · 网页在库里的"出生证明"
 
 - 落盘：`ai-native/sources/ainmm-article.md`，`type: source`，**无 `x-zj-opm`**（来源追踪不是 OPM 节点，不进图）。
 - frontmatter 写入：`sources[].url`（干净 URL）、`generated.at/by`（摄入时间 + 工具签名）、`stale_after`（365d）、`tags`、`status`。
 - 正文冻结：摘要、章节大纲、关键数据点（逐字保留数值：42% AI 代码、30→48 分、置信度阈值 90/60/30 等）。
-- 意义：网页可能消失，但**它来过这件事**被永久追踪，且后续所有概念节点可通过 `sources[].id` 归责。
+- **全文升格（裁决 #25）**：`ingest` 另落 `sources/ainmm-article.fulltext.md`（`type: source-fulltext`，一等 entry），正文元信息块记 URL/抓取时间/sha256；有意义图片作资产存 `sources/ainmm-article/assets/`，全文用相对路径引用。网页过期后全文可回看。
+- 意义：网页可能消失，但**它来过这件事 + 它说了什么**都被永久追踪，且后续所有概念节点可通过 `sources[].id` 归责。
 
 ### S3 OPM 建模 · 网页的语义被拆成"物"与"过程"
 
@@ -148,7 +156,7 @@ URL  →  抓取全文  →  source entry（来源追踪）
 ## 5. 复用剧本（下次摄入一个新的网页）
 
 1. 确定 repo-root（Human 给绝对路径，运行时传入）。
-2. 抓取全文，冻结来源元数据 → 写 `sources/<slug>.md`（无 x-zj-opm）。
+2. 用通用工具抓取 clean md + assets → `check-input <material-dir>` 预检 → `ingest --url --fulltext --assets` 落全文 entry + 资产 → 写/更新 `sources/<slug>.md` 来源追踪（无 x-zj-opm）。
 3. 列 object（名词）/ process（动词）/ edge / OPD；边优先 agent/instrument/result，effect 慎用。
 4. 写 entry .md（核对字段白名单、id==路径、opd_id 指向真实 OPD）+ 唯一 graph.opm.yaml。
 5. `curate` → `audit`（期望 checked>0、0 ERROR）→ `rebuild_index`。

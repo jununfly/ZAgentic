@@ -124,21 +124,23 @@ them）」：状态是对象的属性，而非与对象、过程并列的一等�
 > **图注**：git 版本化发生在 Human 传入的**外部本地仓库**，不是 ZAgentic 仓；sqlite 是可选缓存，
 > 不入 git；没有 export 节点。目录树 + git 提供可迁移、可 diff、可追溯。
 
-### 2.3 四个动作（exit code 契约）
+### 2.3 五个动作（exit code 契约）
 
 **exit code 契约**（引用 §1.4 统一码表）：
 - `0` = 成功（`audit` 无 ERROR、`rebuild_index` 输出 `rebuilt`/`skipped-no-change`）。
 - `1` = 校验失败，仅 `audit` 使用，必须伴随 `ERROR:` 报告。
 - `2` = 运行时异常（未捕获异常/输入不可读/配置不可解析），任何刀都可能，**不输出 `ERROR:`**。
-  `curate`/`verify` 业务失败走 `2`，调用方据退出码区分「校验失败」与「程序崩溃」，不解析文本。
+  `curate`/`verify`/`ingest`/`check-input` 业务失败走 `2`，调用方据退出码区分「校验失败」与「程序崩溃」，不解析文本。
 - `rebuild_index` 是**缓存重建**（不是校验）：正常路径只输出状态行 + exit 0；异常走 `2`。
   sqlite 脏了就重建，不把缓存抬成需要审计的对象。
 
 | 动作 | 输入 | 输出 | 不做什么 |
 |---|---|---|---|
-| `curate` | 网页/文档/表格 + `--repo-root` + Human 给出的 topic | 条目 `.md`（节点 + 派生 OPL/Mermaid）+ 更新 `graph.opm.yaml`（边/OPD） | 不上传、不导出、不改 git 历史 |
+| `ingest` | 通用工具已抓 clean md + assets 目录 + `--repo-root` + 可选 `--slug` | `sources/<slug>.fulltext.md`（一等 entry）+ `sources/<slug>/assets/` 注册；默认推导 bundle 内相对路径 | 不抓取网页、不判语义（哪些图有意义/正文是否截断）、不上传、不改 git 历史 |
+| `check-input` | 待摄入材料目录 | 机械校验：失败 → exit 2 + stderr 逐条 `<path>: <problem> → <fix>`；语义项 → stdout 待确认清单 | 不自动修复、不输出 `ERROR:`、不裁决语义、不改材料 |
+| `curate` | 已落盘 entry + `graph.opm.yaml` + `--repo-root`（不再直接吃网页/raw material） | 从结构重渲染派生 OPL/Mermaid 到条目正文 | 不上传、不导出、不改 git 历史、不建模 |
 | `verify` | 条目 + 人或机器的确认事件 | `generated` / `verified` 事件，重算 trust tier | 不把 tier 写死成 frontmatter 字段或缓存列 |
-| `audit` | `--repo-root`（仓库根是 bundle 边界） | 校验报告 + `checked > 0`；ERROR → 非零退出，是 ERROR 唯一 owner | 不自动修复、不静默跳过、不检查缓存一致性 |
+| `audit` | `--repo-root`（仓库根是 bundle 边界） | 校验报告 + `checked > 0`；ERROR → 非零退出，是 ERROR 唯一 owner；assets 内断链 → ERROR、外链 → WARN | 不自动修复、不静默跳过、不检查缓存一致性 |
 | `rebuild_index` | `--repo-root` | 从目录树重建 sqlite 缓存（若启用）+ 状态行 | 不覆盖目录树、不做语义修改、不输出 `ERROR:` |
 
 ### 2.4 反目标（写进 SKILL.md）
@@ -414,7 +416,7 @@ opds:
 
 ## 7. 裁决记录
 
-### 7.1 已裁决项（共 24 项，全部关闭）
+### 7.1 已裁决项（共 33 项，全部关闭）
 
 | # | 裁决 | 结论 | 依据 |
 |---|---|---|---|
@@ -442,13 +444,24 @@ opds:
 | 22 | freshness 墙钟化 | `stale_after` 是从 `generated.at` 起算的时长；`generated.at + stale_after < now` → not-fresh；不可解析或有 stale_after 却无 generated → not-fresh；缺/空 → fresh；单位 h/d/w/m（m=30d）。`now` 可注入、不加 `--now` CLI flag。freshness 与 trust tier 正交 | 原实现只验格式（2024 生成 + 30d 今天仍 fresh）= 假绿；OKF `stale_after` 语义是过期时长 |
 | 23 | provenance manifest | 构建期生成 `references/provenance.json`（`provenance/v1`，每条 `file+decision+status+signed_by+signed_at+sha256`）随 skill 发布；`validate_traceability` 只读 manifest（snapshot_dir 接受但从不读），要求 status=resolved + signed_by 非空 + 64-hex sha256；raw snapshots 留 gitignored 区不发布；生成器 `scripts/gen_provenance.py` 是仓库侧 dev 工具 | V3「无凭空规则」在干净安装态必失败（证据不随发布）；build-time inline 模式（AGENTS.md 跨边界共享事实四层） |
 | 24 | 派生渲染映射 + schema bump + 结构边四类 | opm-contract 映射表权威：object→`[]`/process→`()`、类型化边标签、state note、opd subgraph、OPL 主语方向（`<process> consumes <object>`）；每 entry 画局部邻域。结构连接按 GB/T 39470-2020 四类（补 classification-instantiation），两端 object、方向按 OPL 语义序、audit 特判不套 EDGE_DIRECTION、type 枚举扩展不进白名单。`schema_version` 1→2 是外部配置标记、渲染器不按版本分派、缓存 meta 同步 | 原实现是 stub 且 audit 不校验映射（纸面契约）；推翻需先改 §1.4；用户 2026-12-16 明确 follow GB/T 39470-2020（= ISO/PAS 19450:2015） |
+| 25 | 网文全文持久化 | 抓取全文升格为 bundle 一等持久化 entry：`sources/<slug>.fulltext.md`（正文含抓取时间/URL/sha256 元信息块），网页过期后仍可回看；**推翻** S1「抓取全文=临时材料非 SoT」旧口径。sha256/时间写正文、不进 frontmatter（不新增白名单字段）。图片/资产不是 entry（text tree 附属） | 需求"网页过期可回看"要求全文持久化随 git 走；沿用裁决 #17 白名单纪律——新事实写正文不造字段 |
+| 26 | 图片资产与语义边界 | 有意义图片作二进制资产进 bundle 子目录（`sources/<slug>/assets/`），fulltext 用 markdown 图片语法（alt 文案 + 相对 assets 路径）引用；**哪些图有意义、alt 文案、正文是否截断是语义判断，留 Human/Agent，不机械化**；curl/抓取不进 skill | feedback §2.1 排除项（理解/切分/判断靠语义）；skill 保持 platform-neutral、无网络依赖 |
+| 27 | 资产断链口径 | `audit` 对 **bundle 内 assets 引用缺失**升级为 ERROR（存档损坏）；外部 http(s)/`#` 断链仍 WARN（不可控外链）——两种断链语义分离；判据进 §1.4 口径行，不进 persisted_fields 白名单 | 区分"自己库里的资产丢了"与"别人改了外链"；不把不可控外链判成库损坏（沿用裁决 #12 精神） |
+| 28 | check-input 失败语义 | 独立 `check-input` 预检：机械项（输入存在/字段齐/资产可达/URL 匹配/正文非空）失败 → **exit 2 + stderr 逐条 `<path>: <problem> → <fix>`**；语义项输出"待确认清单"不判失败；**不输出 `ERROR:`**（与 audit 的 exit 1 分离，裁决 #20） | 用户 Q8 追问"产出不符预期如何显式正确提醒"：失败需 exit code + 定位 + 可执行修复三者齐备；机械可脚本化、语义留人 |
+| 29 | ingest→curate 入口收敛 | 新增第 5 刀 `ingest`：接收通用工具已抓 clean md + assets，默认推导 bundle 内相对路径落盘 fulltext entry + 注册资产；`curate` 输入由"raw material"改为"已落盘 entry + graph"（行为不变、仍只读落盘结构）；`--repo-root` 仍 Human 传入，默认推导仅限 bundle 内相对路径 | 修 feedback F-01（curate 输入认知成本）；rw #14 外部路径例外——默认推导不得碰 repo-root；入口收敛为 `ingest→curate` |
+| 30 | 源层 source-raw（F-A1 修复） | 抓取产物作为**源**留存：`sources/<slug>.raw.md`，`type: source-raw`，**正规 entry**（合法 frontmatter，被 audit/verify/缓存覆盖）——不是被排除的非 entry；只做轻度清洗（去广告导航）、不做 OPM 切分；**不改 `entries()` 规则**（守"根下皆 entry"不变量，F-A1 因源有 frontmatter 而消失）；fulltext 制品通过共享 `sources[].id` + 正文元信息块 `raw_ref` 绑定源 | zj 裁决：bundle 制品是编译产物、原始物料是源——生产程序升级或物料更改都要从源重生产；`audit` 放行未知 type（契约 "unknown types are accepted"）故无需改规则；源职责"足以重建"、制品职责"对人/Agent 好用" |
+| 31 | 从源重编译 + 过期检测 | `ingest --from-raw` 读 `sources/<slug>.raw.md` → 重出 fulltext entry + assets（源→制品可重复链）；`verify` 比对 raw sha256 与 fulltext 元信息块 sha256，不一致 → 输出"制品过期需重编"**advisory 提示**（非 ERROR、不落字段/缓存列）；`--from-raw` 仍归属 `ingest` 一个刀、不新增公开刀 | 兑现 zj 理由 2/3（升级/改料后重生产）：留源不用=死数据；过期检测机器可判但保守为 advisory（守 trust tier 不落字段纪律） |
+| 32 | 图片清单 + Human 标注加工（F-A2） | 抓取侧产出 `images.json`（url / imgIndex / 上下文 / 缩略图），skill 只定义 schema 并校验（抓取在 skill 外、守 #26）；以**表格形式**呈现、Human 勾选 A 丢弃 / B 保留原图 / C 转 md 表格；标注是**过程性决策、不持久化**——产物固化进 source-raw（A 丢弃、B 保留为 assets、C 表格转写进正文），标注记录留材料目录（bundle 外）用完即弃 | zj：AI 语义标注 ROI 低、召准率有瓶颈，做不好不如不做（留白，不引入 suggested_label）；标注产物=加工后的源，不是 annotations.json（砍掉多余中间人）；源→原始物料低频可重标、原始物料→制品高频不接触标注（三段式拆解） |
+| 33 | C 类表格图转录 | 表格图（载体无意义）由 AI 转录为 markdown 表格 + Human 核对后替换原图，不保留原图资产；表格转录属**结构化提取**非语义分类，ROI 与 A/B 判断不同——这是 AI 参与的唯一图片环节 | zj Q5=A：表格转录比"图是否有意义"客观、可核对；Human 仍是权威（核对门），守"语义判断留 Human"精神 |
 
 ### 7.2 剩余开放问题
 
-**无。** §7.1 的 24 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，以及 2026-12-16
-契约收紧增补的 #21–#24（来源：`plan.zj-kb-contract-hardening`，由 `/zj-grilling` 裁决树收敛、
-`/zj-to-plan` 汇总），全部关闭。实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，
-不得静默漂移。口径变更先改 §1.4。
+**无。** §7.1 的 33 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
+契约收紧增补的 #21–#24（来源：`plan.zj-kb-contract-hardening`）、同日网文存档产品化增补的
+#25–#29（来源：`plan.kb-webpage-ingest`），2026-12-17 F-A1 经 form-③ 派生增补的 #30–#31
+（来源：finding 0 + `/zj-grilling` Q1–Q7'），以及同日 F-A2 派生增补的 #32–#33
+（来源：finding 1 + `/zj-grilling` Q1–Q8 + `image-annotation-protocol.md`），全部关闭。
+实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
 
 ## 8. 实现落地回灌（2026-12-12）
 
@@ -492,3 +505,57 @@ carrier 于 closeout 清理，**本节是其唯一长期落点**。四项裁决�
 
 > **closeout 顺序铁律（V10）**：必须先完成本节回灌，才允许清理 `docs/plans/zj-to-plan/zj-kb-contract-hardening/`
 > 的冻结 Plan + 两个 jsonl + dp carrier。顺序颠倒 = 语义随过程材料丢失。
+
+### 8.5 网文全文存档落地（2026-12-16，裁决 #25–#29）
+
+本节是 `plan.kb-webpage-ingest` 的持久语义回灌——该 Plan 由 `/zj-grilling` 的 9 问设计树收敛、
+`/zj-to-plan` 冻结，dp 状态图 4 task / 18 ticket；closeout 清理后**本节为唯一长期落点**。
+五项裁决均已实现并通过 TDD 红-绿：
+
+| 裁决 | 落地事实 | 验证锚点 |
+|---|---|---|
+| #25 全文持久化 | `scripts/ingest.py` 落 `sources/<slug>.fulltext.md`（`type: source-fulltext`，一等 entry），URL/抓取时间/sha256 写正文元信息块（不动白名单） | test_ingest 5 条；默认路径/幂等/撞 slug |
+| #26 图片资产+语义边界 | assets 复制到 `sources/<slug>/assets/`（非 entry，仅 `.md` 被扫）；哪些图有意义留 Human/Agent；skill 无网络 | ingest test_05；feedback §2.1 排除项 |
+| #27 资产断链 ERROR | `_core.audit_bundle` 断链检查：`assets/` 内缺失 → ERROR，外链 http(s)/`#` 仍 WARN/skip | test_assets_audit 4 条 + 断链回归 24 条 |
+| #28 check-input 失败语义 | `scripts/check_input.py`：机械失败 exit 2 + `<path>: <problem> -> <fix>`，无 `ERROR:`；语义项 stdout 待确认清单 exit 0 | test_check_input 5 条 |
+| #29 入口收敛 | SKILL.md 动作表四→六（ingest/check-input 公开刀），curate 输入改"已落盘 entry + graph"；B-route 仍为内部库表面不作公开刀 | SKILL.md grep 6 actions + 无旧措辞 |
+
+验收基线（本批次实测）：**105 tests 全绿**（原 91 + 新增 14）；runtime-closure 0 ERROR/0 WARN；
+dangling refs 0 link。冻结 Plan 的 S2 红测示例用字面 markdown 图片语法，被 dangling-checker 误判为
+断链 → 改文字描述，并按纪律写 `.mod.jsonl`（`source_why_what=D-image-asset`）记录，验收标准本身未变。
+> **closeout 顺序铁律**：必须先完成本节回灌，才允许清理 `docs/plans/zj-to-plan/kb-webpage-ingest/`
+> 的冻结 Plan + 两个 jsonl + dp carrier。
+
+### 8.6 源层修复落地（2026-12-17，裁决 #30–#31，F-A1 经 form-③）
+
+本节是 finding 0（F-A1）经 `/zj-grilling` Q1–Q7' 收敛、在当前 dp carrier 以 form-③
+（`dispose_finding` → `task add --derived-from-finding 0`）派生新 task 的持久语义回灌。
+两项裁决均已实现并通过 TDD 红-绿：
+
+| 裁决 | 落地事实 | 验证锚点 |
+|---|---|---|
+| #30 源层 source-raw | `ingest --emit-raw` 落 `sources/<slug>.raw.md`（`type: source-raw` 正规 entry，轻度清洗、不切分）；fulltext 以共享 `sources[].id` + 正文 `raw_ref` 绑定源；**不改 `entries()` 规则**，`audit` 放行未知 type（F-A1 消失） | test_source_layer 4 条（raw 合法 / audit 0 ERROR / from-raw / raw_ref） |
+| #31 重编译 + 过期检测 | `ingest --from-raw <id>` 从源重出 fulltext；`verify` 比 raw prose sha256 与制品记录值，不符输出 `STALE:` advisory（不落字段/缓存、非 ERROR） | test_05 + 双向探针（对齐无误报 / 改动必报） |
+
+验收基线：**110 tests 全绿**（105 + 新增源层 5）；dangling refs 0 link。
+执行期偏差（均记 `.diff.jsonl`）：冻结 Plan 与 e2e-findings 的字面图片语法两次被
+dangling-checker 误判 → 改文字描述（验收标准未变）；红测 setup 曾把材料放 bundle 根内导致
+假失败 → 修正为 bundle 外（决策 #30 材料外置，断言意图未变）；本机 sitecustomize 劫持
+`os.mkdir` 使 `mkdir(exist_ok=True)` 抛 EEXIST → ingest 改用 `_mkdir()` 预检规避。
+> closeout 顺序铁律：本节回灌完成后才允许清理 `docs/plans/zj-to-plan/kb-webpage-ingest/`。
+
+### 8.7 图片标注切片落地（2026-12-17，裁决 #32–#33，F-A2 经 form-③）
+
+本节是 finding 1（F-A2）经 `/zj-grilling` Q1–Q8 收敛、在当前 dp carrier 以 form-③
+（`dispose_finding` → `task add --derived-from-finding 1`）派生新 task 的持久语义回灌。
+
+| 裁决 | 落地事实 | 验证锚点 |
+|---|---|---|
+| #32 图片清单 + Human 标注 | `check-input` 机械校验 `images.json`（schema=images/v1、必需字段、imgIndex 唯一）；`references/image-annotation-workflow.md` 记录 agent 侧 A/B/C 勾选流程（widget 表格 + 口答兜底）；**标注不持久化**——产物固化进 source-raw，临时决策随材料目录（bundle 外）丢弃 | test_images_manifest 5 条 + check_input 回归 5 条 |
+| #33 C 类表格转录 | C 类表格图由 AI 转录 md 表格 + Human 核对后写进正文、不保留原图；是唯一 AI 参与的图片环节（结构化提取非语义分类） | workflow 文档 Human 核对门（非机械化，文档锚） |
+
+关键裁决：不引入 AI 预标注 / `suggested_label`（zj：做不好不如不做，属"源如何加工成原始物料"
+的更大独立问题）；砍掉 annotations.json 中间人（标注产物=加工后的源，非独立记录）；
+三段式链路（源→原始物料低频可重标、原始物料→制品高频不接触标注）与 F-A1 的 `--from-raw` 咬合。
+验收基线：**115 tests**（110 + 新增 images 5）；dangling refs 0 link。
+> closeout 顺序铁律：本节回灌完成后才允许清理 `docs/plans/zj-to-plan/kb-webpage-ingest/`。

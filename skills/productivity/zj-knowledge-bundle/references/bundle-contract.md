@@ -235,6 +235,135 @@ never inside the durable bundle tree.
 Authority: this section is the contract itself (B-route S5 / V5; frozen
 execution Plan retired at closeout).
 
+## Source archive / fulltext entry (decision #25/#26)
+
+A fetched-and-cleaned web page is durable: `ingest` registers it as a first-class
+entry at `sources/<slug>.fulltext.md` (`type: source-fulltext`, no `x-zj-opm` —
+it is not an OPM node). Meaningful images are binary assets under
+`sources/<slug>/assets/`, referenced from the fulltext body by markdown image
+syntax (alt text + a bundle-internal relative path). Assets are appendages of
+the text tree, **not entries**: `entries()` scans only `.md`, so an asset file is
+never a node; its bytes still feed the cache `tree_digest`.
+
+Which images are meaningful, their alt text, and whether the body was truncated
+are **semantic judgments left to Human/Agent** — `ingest` never fetches the web
+and never decides them. Mechanical facts are persisted in the entry body, not
+as frontmatter fields (so the frozen `persisted_fields` whitelist is untouched):
+
+```markdown
+---
+type: source-fulltext
+sources: [{id: src-<slug>, url: <clean-url>}]
+generated: {at: <iso>, by: zj-knowledge-bundle/ingest}
+stale_after: 365d
+---
+
+> source ingest
+> url: <clean-url>
+> fetched_at: <iso>
+> sha256: <64-hex of the cleaned body>
+
+# <title>
+
+(cleaned body, with relative `assets/` image references)
+```
+
+A `sources/<slug>.md` source-of-record entry (metadata/summary, `type: source`)
+may coexist with its `.fulltext.md`; they are distinct facts (one fact one home).
+
+## Source layer / recompile (decision #30/#31, F-A1)
+
+The fetched-and-cleaned material is kept as a **source** so the fulltext artifact
+can be regenerated after a producer upgrade or a material correction (zj's
+three reasons). The source is a first-class entry, not an excluded non-entry:
+
+```markdown
+---
+type: source-raw
+sources: [{id: src-<slug>, url: <clean-url>}]
+generated: {at: <iso>, by: zj-knowledge-bundle/ingest}
+stale_after: 365d
+---
+
+# 原始物料（源）
+
+> url: <clean-url>
+
+(lightly cleaned prose: ads/nav removed, NO OPM splitting)
+```
+
+`type: source-raw` is legal without any audit change — `audit` only requires a
+present `type` and that field names be in the whitelist; unknown type *values*
+are accepted. F-A1 (a bare material `.md` under the bundle root tripping
+`missing type`) is resolved because the source now lands at
+`sources/<slug>.raw.md` with legal frontmatter — `entries()` rules are unchanged
+(the "every `.md` under root is an entry" invariant holds).
+
+The fulltext artifact binds to its source by sharing `sources[].id` (`src-<slug>`)
+plus a `raw_ref: sources/<slug>.raw` line in its **body** meta block (not a
+frontmatter field — whitelist stays frozen at 16). `ingest --emit-raw` writes the
+source + artifact in one pass; `ingest --from-raw <raw-id>` rebuilds the artifact
+from the source. `verify` compares the raw prose sha256 with the artifact's
+recorded `sha256` and prints a `STALE:` advisory hint on mismatch (never an
+`ERROR:`, never a persisted field/cache column — trust-tier discipline). The
+hint is two-way: aligned raw ⇒ no hint; edited raw ⇒ hint with the exact rebuild
+command. `--from-raw` is a mode of `ingest`, not a new public action.
+
+Source material itself lives **outside** the bundle root; only the source-raw
+entry lands inside (one fact one home: the entry is the source, the temp
+material is the scratch input).
+
+## Images manifest (decision #32/#33)
+
+The generic tool that fetches a web page may emit an `images.json` manifest
+(**outside** the bundle root, in the runtime material dir) listing the page's
+images for Human annotation. `check-input` mechanically validates it; the skill never
+fetches images itself (#26) and never pre-labels them (#32/Q3 — no
+`suggested_label`: AI image-semantics labeling has low ROI).
+
+```json
+{
+  "schema": "images/v1",
+  "images": [
+    {"imgIndex": 2, "url": "https://…", "context": "nearby prose", "thumb": "local-thumb.png"}
+  ]
+}
+```
+
+`schema` must be `images/v1`; each image needs `imgIndex`, `url`, `context`,
+`thumb`; `imgIndex` values must be unique. Missing/invalid → `check-input`
+exit 2 + fix hint (decision #28). An absent `images.json` is legal (text-only
+article). This is the **only** machine-checked contract here.
+
+The A/B/C judgment, the interactive presentation, and C-class table
+transcription are agent/Human procedure documented in
+`references/image-annotation-workflow.md` — they are guidance, not a CLI
+interface. The annotation result is applied to the body *before*
+`ingest --emit-raw`; it is **not** persisted as an annotations file, entry, or
+frontmatter field (decision #32/Q8). The annotated body becomes the source-raw
+entry; `--from-raw` recompilation is annotation-free (#31).
+
+## check-input failure semantics (decision #28)
+
+`check-input <material-dir>` preflights generic-tool output before `ingest`:
+
+- **Mechanical** failures (missing dir, missing/empty `fulltext.md`, unreadable
+  input) → exit `2`, never the `ERROR:` token (that is `audit`'s sole ownership,
+  #13), with one line per problem on stderr in the form
+  `<path>: <problem> -> <fix>`. A caller can always tell what failed and how to fix it.
+- **Semantic** items (meaningful images, truncation) → a `待确认` checklist on
+  stdout, exit `0`; never auto-judged.
+
+This splits "source material quality" from "bundle structural integrity" (the
+latter is `audit`'s job). Both failure paths are exit `2`, distinct from
+`audit`'s exit `1` + `ERROR:` (decision #20).
+
+## Asset link semantics (decision #27)
+
+A markdown link whose target lies under a bundle-internal `assets/` dir and is
+missing is an **ERROR** (durable payload lost). External `http(s)` / `#` targets
+stay WARN/skip — not under our control (decision #12 spirit).
+
 ## Governance
 
 Every persisted field must be registered in the frozen §1.4 table before use.

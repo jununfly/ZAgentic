@@ -24,9 +24,9 @@ created: 2026-12-12
 
 | # | 日期 | 严重度 | 分类 | 反馈 | 证据 | 状态 |
 |---|---|---|---|---|---|---|
-| F-01 | 2026-12-12 | P1 | DOC | SKILL.md 未说明"摄入需手工建 entry"；用户若以为 `curate` 会从原始材料自动建库会落空 | `curate.py` 只读已有 entry；UC-001 全程手工建模 | 开放 → 建议加 ingest 模板/checklist |
+| F-01 | 2026-12-12 | P1 | DOC | SKILL.md 未说明"摄入需手工建 entry"；用户若以为 `curate` 会从原始材料自动建库会落空 | `curate.py` 只读已有 entry；UC-001 全程手工建模 | 已处理（裁决 #29）：SKILL.md curate 输入改为"已落盘 entry + graph"；新增 ingest/check-input 刀承接材料摄入 |
 | F-02 | 2026-12-12 | P1 | DOC | effect 边的 `from_state/to_state` 约束、ISO 方向规则散落在 references，首次建模易踩坑 | UC-001 为避免校验错误主动回避 effect 边 | 开放 → 建议 SKILL.md 加反例 |
-| F-03 | 2026-12-12 | P2 | CAP | 缺少从网页 URL 直接摄入的引导流程；本次靠手工 WebFetch + 切分 | 摄入微信长文全程手工 | 开放 → 可由独立 ingest 刀或 skill 文档补齐 |
+| F-03 | 2026-12-12 | P2 | CAP | 缺少从网页 URL 直接摄入的引导流程；本次靠手工 WebFetch + 切分 | 摄入微信长文全程手工 | 已处理（裁决 #25/#29）：ingest 刀注册通用工具已抓材料 + check-input 预检；抓取本身仍交通用工具（#26 语义边界） |
 | F-04 | 2026-12-12 | P2 | UX | 空目录首次使用需手工 `git init`，audit 只报 ERROR 不给修复提示 | 设置目录时发现非 git 仓库，audit 报 "not a git repository" | 开放 → SKILL.md 前置步骤明示 |
 | F-05 | 2026-12-12 | P2 | UX | `opd_id` 指向不存在的 OPD 不报错，语义悬挂靠人发现 | UC-001 建模时写错 `ai-native/opds/model`，手工改为 `root` | 开放 → 见 evaluation 改进项 #3（audit 增引用校验） |
 | F-06 | 2026-12-12 | P3 | DOC | 用户需自行判断"哪些字段允许出现在 frontmatter"；白名单藏在 `_core.py`/reference | 摄入时先 grep 字段白名单才敢写 | 开放 → 建议把 OKF_TOP_FIELDS 摘要进 SKILL.md |

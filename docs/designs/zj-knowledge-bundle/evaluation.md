@@ -42,6 +42,25 @@ created: 2026-12-12
 
 ## 3. Use-case 记录（追加式，最新在上）
 
+### UC-002 · 2026-12-16 · 网文全文+图片存档产品化（裁决 #25–#29 落地）
+
+- **来源**：UC-001 的真实痛点延伸——web 过期后无法回看原文，且文中图片有语义。
+- **环境**：macOS；改动落仓库源 `skills/productivity/zj-knowledge-bundle/`；测试用 anaconda3 python3（PyYAML）。
+- **执行链**：`check-input <material>` 预检 → `ingest --url --fulltext --assets --repo-root` 落全文 entry + 资产 → `curate` → `audit` → `rebuild_index`。
+- **TDD**：红态 14 tests（11 RED：ingest/check-input seam 缺失 + assets ERROR 规则未实现；3 对照绿）→ 实现后 105 tests 全绿。
+
+| 断言 | 期望 | 实测 | 结论 |
+|---|---|---|---|
+| check-input 缺 fulltext | exit 2 + stderr `->` 修复提示，无 `ERROR:` | 5/5 tests PASS | PASS |
+| ingest 默认路径 | `sources/<slug>.fulltext.md` 一等 entry + assets 注册 | 5/5 tests PASS | PASS |
+| assets 缺图 | bundle 内 assets 缺失 → audit exit 1 + `ERROR:` | 4/4 tests PASS | PASS |
+| 外链断链 | 仍非 ERROR | control test PASS | PASS |
+| 白名单不漂移 | persisted_fields 16 不变、无 nodes 字段 | 契约页 16 / 实现 16 | PASS |
+| 全量回归 | 既有测试无回归 | 105 tests OK（原 91 + 14） | PASS |
+| closure gate | 0 ERROR / 0 WARN | 实测 0/0 | PASS |
+
+- **提交**：本 use-case 属 `plan.kb-webpage-ingest`，实现未 commit（截至记录时）。
+
 ### UC-001 · 2026-12-12 · 摄入微信公众号长文（AINMM 五级成熟度模型）
 
 - **来源**：`https://mp.weixin.qq.com/s/VBbr0jqHSQQn1W-iwRuG8g`（大淘宝技术，木直，2026-07-15）。

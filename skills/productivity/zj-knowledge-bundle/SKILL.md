@@ -12,27 +12,29 @@ expresses both structure and behavior; the repository directory tree is the
 single source of truth, git gives diff/blame/history, and sqlite is an optional
 cache that is rebuilt when stale.
 
-> Design authority: `design.knowledge-bundle-skill` (frozen, 20 settled decisions).
+> Design authority: `design.knowledge-bundle-skill` (frozen, 29 settled decisions).
 > The bundle root is passed at runtime via `--repo-root` — never hardcoded, never
 > defaulted into this repo, never written as an absolute path into any tracked file.
 
-## Do What — the four actions
+## Do What — the six actions
 
 | Action | Input | Output | Does NOT |
 | --- | --- | --- | --- |
-| `curate` | raw material + `--repo-root` + topic | entry `.md` (node + derived OPL/Mermaid) + single `graph.opm.yaml` (edges/OPD) | upload, export, rewrite git history |
-| `verify` | entries + confirm events | `generated`/`verified` events; recomputed trust tier | persist tier as a field or cache column |
-| `audit` | `--repo-root` | validation report with `checked > 0`; `ERROR:` + exit 1 on failure | auto-fix, skip silently, inspect cache |
+| `check-input` | material dir (generic-tool-produced clean md + assets) | mechanical preflight: exit 2 + `<path>: <problem> -> <fix>` on stderr; semantic items -> stdout 待确认 checklist | auto-fix, emit `ERROR:`, judge semantics, mutate material |
+| `ingest` | clean md + assets + `--repo-root` + optional `--slug`; modes: default / `--emit-raw` / `--from-raw <id>` | `sources/<slug>.fulltext.md` (first-class entry) + `sources/<slug>/assets/` at bundle-internal relative paths; `--emit-raw` also writes `sources/<slug>.raw.md` (source layer, #30); `--from-raw` rebuilds artifact from source (#31) | fetch web, judge semantics, upload, rewrite git history |
+| `curate` | already-landed entries + `graph.opm.yaml` + `--repo-root` | re-render derived OPL/Mermaid from structure into entry bodies | upload, export, rewrite git history, model nodes, read web/raw material directly |
+| `verify` | entries + confirm events | `generated`/`verified` events; recomputed trust tier; `STALE:` advisory when a fulltext artifact's raw source drifted (#31) | persist tier as a field or cache column; emit `ERROR:` for stale |
+| `audit` | `--repo-root` | validation report with `checked > 0`; `ERROR:` + exit 1 on failure; missing bundle-internal asset -> ERROR, external broken link -> WARN | auto-fix, skip silently, inspect cache |
 | `rebuild_index` | `--repo-root` | rebuild optional sqlite cache + status line | overwrite the tree, emit `ERROR:` |
 
 **Exit codes** (callers branch on code, never on prose): `0` success;
 `1` validation failure (only `audit`, always with an `ERROR:` report);
-`2` runtime exception (any action, no `ERROR:`). `curate`/`verify` business
+`2` runtime exception (any action, no `ERROR:`). `curate`/`verify`/`ingest`/`check-input` business
 failures exit `2`.
 
 ### Execution-time extension (B route, in progress)
 
-Not part of the four public actions: `scripts/provider.py` is the **Provider
+Not part of the six public actions: `scripts/provider.py` is the **Provider
 replaceable adapter** for the deterministic-bundle execution route
 (B-route S2; contract in `references/bundle-contract.md` §Decisions envelope).
 It turns `raw/ + experiment.yaml + Harness
@@ -41,7 +43,7 @@ rules → decisions`. The decisions schema is framework-owned and fixed
 identical input yields identical schema (V2). Replay loads the persisted envelope
 without ever calling a provider (V5). See `references/bundle-contract.md` §Decisions
 envelope. This is a library surface consumed by the execution route, not a CLI
-action — do not expose it as a fifth user-facing action.
+action — do not expose it as an additional user-facing action.
 
 `scripts/harness_rules.py` is the **seed Harness rule library** (S3): Human
 knowledge distilled into reusable judgment rules, each anchored to a real signed
@@ -80,7 +82,20 @@ for the execution route, not user-facing CLI actions.
 - No export action, no WorkBuddy library integration, no client adapters, no
   visualization renderer. sqlite is never the SoT or an audit target.
 - A markdown broken link only WARNs; an edge referencing a missing node is an
-  ERROR — these are deliberately different.
+  ERROR — these are deliberately different. Exception (decision #27): a broken
+  link into a bundle-internal `assets/` dir is an ERROR (durable asset lost),
+  while external http(s)/`#` links stay WARN.
+- Binary assets are appendages of the text tree, not entries: files under
+  `sources/<slug>/assets/` are never scanned as OPM nodes (only `.md` is), but
+  their bytes are covered by the cache `tree_digest`. `ingest` never fetches the
+  web and never judges which images are meaningful — that is a Human/Agent act.
+- Mechanical input failures exit `2` with a `<path>: <problem> -> <fix>` hint
+  (`check-input`); they never emit `ERROR:` — only `audit` owns that token.
+- The raw material is a source, not disposable (#30/#31): `sources/<slug>.raw.md`
+  (`type: source-raw`) is a first-class entry, so a fulltext artifact can be
+  rebuilt after a producer upgrade or a material correction. `verify` reports
+  source/artifact sha256 drift as a `STALE:` advisory (never `ERROR:`, never a
+  persisted field). Source material itself stays outside the bundle root.
 
 ## Contracts (load on demand)
 
@@ -88,5 +103,8 @@ for the execution route, not user-facing CLI actions.
   key, entry shape, trust tiers, freshness, lifecycle, provenance.
 - `references/opm-contract.md` — node/edge/OPD/OPL/Mermaid templates and the
   `persisted_fields` whitelist (must match the frozen §1.4 registry exactly).
+- `references/image-annotation-workflow.md` — agent-side procedure for Human
+  A/B/C image annotation (#32/#33); the machine-checked `images.json` schema
+  lives in `bundle-contract.md` and is validated by `check-input`.
 
 Read the contract that matches the action before editing entries or the graph file.
