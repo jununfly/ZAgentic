@@ -29,7 +29,7 @@ generated:
   at: 2026-12-12T09:00:00Z
   by: zj-knowledge-bundle/curate
 verified:
-  - scheme: human            # human: | team: | process: | <producer>/<version>
+  - scheme: "human:"          # tier keys off the prefix: "human:" | "team:" | "process:"/other; the trailing colon is REQUIRED (startswith match) and needs YAML quotes
     id: human:reviewer-1
     at: 2026-12-12T10:00:00Z
 stale_after: 30d             # freshness duration from generated.at; elapsed -> not-fresh; unparseable -> not-fresh
@@ -65,6 +65,10 @@ control, and never persisted to a frontmatter field or cache column.
 | `human:` | `human-reviewed` |
 | `team:` | `machine-confirmed` (a team name is not a specific person) |
 | `process:` or other | non-human; no reviewed elevation |
+
+Scheme matching is a **prefix match** (`startswith`), so the value must carry the
+trailing colon — `scheme: "human:"` elevates, bare `human` does not (and is the
+only valid spelling in YAML; quote it).
 
 A claim that presents itself as attested must carry both `runtime` and
 `attester`; a missing `attester` is flagged and never shown as attested.

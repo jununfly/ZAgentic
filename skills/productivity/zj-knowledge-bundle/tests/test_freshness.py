@@ -79,5 +79,52 @@ class WallClockFreshness(unittest.TestCase):
         self.assertEqual(C.freshness(fm("2020-01-01T00:00:00Z", "1d")), "not-fresh")
 
 
+class YamlTimestampRegression(unittest.TestCase):
+    """Regression (2026-12-17, zagentic-kb AINMM ingest): yaml.safe_load
+    auto-converts an UNQUOTED ISO timestamp into a datetime object, but _dt()
+    only accepted str and returned None — so freshness()/current_events()
+    falsely reported not-fresh/unverified for every hand-written entry whose
+    `at:` was unquoted (fail-closed, but a wrong verdict). The fix makes _dt
+    accept datetime instances. Bidirectional: red before fix, green after."""
+
+    UNQUOTED = (
+        "---\n"
+        "type: entity\n"
+        "generated:\n"
+        "  at: 2026-12-16T20:33:57+08:00\n"
+        "stale_after: 365d\n"
+        "verified:\n"
+        "  - scheme: \"human:\"\n"
+        "    id: human:reviewer-1\n"
+        "    at: 2026-12-16T21:00:00+08:00\n"
+        "---\n"
+        "\n# body\n"
+    )
+
+    def test_09_unquoted_iso_timestamp_is_fresh(self):
+        parsed, _ = C.parse_fm(self.UNQUOTED)
+        # The YAML loader must actually be the culprit: the value came back
+        # as a datetime instance, not a str (precondition of the bug).
+        self.assertIsInstance(parsed["generated"]["at"], datetime)
+        self.assertEqual(
+            C.freshness(parsed, now=datetime(2026, 12, 17, tzinfo=timezone.utc)),
+            "fresh",
+        )
+
+    def test_10_unquoted_verified_event_is_current(self):
+        parsed, _ = C.parse_fm(self.UNQUOTED)
+        evs = C.current_events(parsed)
+        self.assertEqual(len(evs), 1, "verified event with unquoted at must stay current")
+
+    def test_11_trust_tier_elevates_through_datetime_events(self):
+        parsed, _ = C.parse_fm(self.UNQUOTED)
+        self.assertEqual(C.trust_tier(parsed), "human-reviewed")
+
+    def test_12_string_path_still_works(self):
+        # The str path is untouched by the fix — quoted timestamps stay parseable.
+        f = fm("2026-12-10T00:00:00Z", "365d")
+        self.assertEqual(C.freshness(f, now=datetime(2026, 12, 17, tzinfo=timezone.utc)), "fresh")
+
+
 if __name__ == "__main__":
     unittest.main()

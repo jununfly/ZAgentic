@@ -262,6 +262,12 @@ def split_derived(body):
 # --- trust / freshness -------------------------------------------------------
 def _dt(s):
     from datetime import datetime, timezone
+    # yaml.safe_load auto-converts an unquoted ISO timestamp into a datetime
+    # instance; rejecting non-str inputs turned every hand-written entry with
+    # an unquoted `at:` into a false not-fresh/unverified verdict (regression
+    # 2026-12-17). Accept what yaml already parsed.
+    if isinstance(s, datetime):
+        return s
     if not isinstance(s, str):
         return None
     try:
