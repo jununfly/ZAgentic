@@ -45,6 +45,14 @@ cover, the spec must declare, and the commit message must call out. Seams are
 "the only thing TDD should aim for" (per 1-3-1's absorption of B's `tdd`).
 _Avoid_: boundary, interface, contract (in this specific engineering sense)
 
+**源层 / source-raw**:
+知识 bundle 中被当作「源」的条目（`type: source-raw`，落 `sources/<slug>.raw.md`），保存轻度清洗、未按 OPM 切分的原始物料。制品（fulltext + OPM 节点）是它的编译产物：生产程序升级或物料更正后，都从源重新编译。`verify` 用 sha256 比对源与制品的漂移，只给 advisory 提示、不落字段。源是正规 entry（守「根下皆 entry」），不因是原料而被排除。
+_Avoid_: raw material, 原材料文件（临时材料在 bundle 外，源层是入 bundle 的 entry）
+
+**标注决策 / annotation decision**:
+把网页图片按 A 丢弃 / B 保留 / C 转表格分类的**过程性判断**——由 Human 勾选，不机械化（AI 语义标注 ROI 低）、不持久化：判断结果直接固化进源层（A 不收录、B 转资产、C 转录成 markdown 表格写进正文），标注记录本身随材料目录丢弃。它是「源如何加工成原始物料」这一步的低频决策，与「源→制品可重编译」链正交。
+_Avoid_: annotations.json, 预标注, suggested_label（均为被否决的中间态）
+
 **Dimension judged weak / 维度判弱**:
 某维度在筛选标准 §3 的强证据门槛未满足但仍有正向证据；与 §4.1「弱证据」（无仓内锚点或只有结论无方法）不同口径。判弱仍计入正向维度用于分级，但条目只记录、不进 develop-guides 模板。
 _Avoid_: 弱证据, weak evidence

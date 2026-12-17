@@ -1,1 +1,0 @@
-{"old": "audit 的 broken-link regex 会命中 markdown 图片语法示例 `![alt](path)`", "new": "改为文字描述 markdown 图片语法（alt 文案 + 相对路径），不含字面链接语法，避免 dangling-checker 误判为真实断链", "reason": "冻结 Plan 里的技术示例用了字面 markdown 图片语法，被 check-docs-dangling-refs 判为 dangling link → exit 1，导致 ticket 0 验收锚点（dangling exit 0）失败；语义不变仅改表述形式", "source_why_what": "D-image-asset"}
