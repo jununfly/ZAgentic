@@ -403,13 +403,19 @@ def audit_bundle(root):
         for ev in (fm.get("verified") or [] if isinstance(fm.get("verified"), list) else []):
             if isinstance(ev, dict) and ev.get("runtime") and not ev.get("attester"):
                 warns.append(f"{e['id']}: unverified attestation claim")
-        # #10 broken markdown link -> warn
+        # #10 broken markdown link -> warn; #27 bundle-internal assets missing -> ERROR
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", e["body"]):
             if target.startswith(("http://", "https://", "#")):
                 continue
             cand = (e["path"].parent / target).resolve()
             if not cand.exists():
-                warns.append(f"{e['id']}: broken markdown link {target}")
+                # An asset under a bundle-internal assets/ dir is our own durable
+                # payload: losing it corrupts the archive -> ERROR (#27). External
+                # links stay WARN (not under our control, decision #12 spirit).
+                if "assets" in Path(target).parts:
+                    errors.append(f"{e['id']}: missing bundle asset {target}")
+                else:
+                    warns.append(f"{e['id']}: broken markdown link {target}")
         # #13/#14/#15 derived rendering conflicts: user body outside derived
         # region must not carry rendering artifacts.
         user_body, derived = split_derived(e["body"])
