@@ -19,8 +19,8 @@ A **flow** is a path through the skills. Most paths run along one **main flow**,
 silently invoke another user-only skill. The other user-only routes are
 `zj-caveman`, `zj-composer`, `zj-debrief`, `zj-docs-ontology`, `zj-dry-run`,
 `zj-implement`, `zj-improve-codebase-architecture`, `zj-repo-init`,
-`zj-show-me`, `zj-steelman`, `zj-teach`, `zj-to-questionnaire`, `zj-to-plan`,
-`zj-to-spec`, `zj-to-tickets`, `zj-triage`, and `zj-wait-what`.
+`zj-show-me`, `zj-steelman`, `zj-teach`, `zj-to-questionnaire`, `zj-to-spec`,
+`zj-to-tickets`, `zj-triage`, and `zj-wait-what`.
 
 The merge skills (`zj-merge-skill-pair`, `zj-merge-skills-wave`) are maintainer-only
 and live in the `maintainer/` tree — not part of the public install, so they are

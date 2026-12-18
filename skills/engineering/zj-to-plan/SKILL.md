@@ -1,7 +1,6 @@
 ---
 name: zj-to-plan
-description: Turn a decided approach into a strong Plan — a seven-section work contract with verifiable acceptance anchors — that stays live through execution as two append-only logs. Use before /zj-to-tickets when work will span multiple sessions and you want execution drift and plan corrections captured for the post-task debrief. User-invoked.
-disable-model-invocation: true
+description: Turn a decided approach into a strong Plan — a seven-section work contract with verifiable acceptance anchors — that stays live through execution as two append-only logs. Use when the user asks 转成计划 / 写 plan / zj-to-plan, or has a decided approach that will span multiple sessions and wants execution drift and plan corrections captured before /zj-to-tickets, feeding /zj-debrief at close-out.
 source: zagentic
 
 ---
@@ -118,7 +117,7 @@ After both md entries are written, delete the two jsonl files — the md fully c
 
 ## Trigger
 
-User-invoked. Call this when a decided approach is about to become executable work that spans sessions. It is the P anchor of the PDCA loop; `/zj-debrief` is its C/A close.
+Reach for this when a decided approach is about to become executable work that spans sessions. It is the P anchor of the PDCA loop; `/zj-debrief` is its C/A close.
 
 ## See also
 
