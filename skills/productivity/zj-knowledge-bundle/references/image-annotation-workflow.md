@@ -22,9 +22,9 @@ extraction ≠ semantic classification.
    `check-input <material-dir>` passes mechanical checks and prints the human
    checklist (one line: "images.json 含 N 张图：请逐张勾选 A/B/C").
 
-2. **Present the table** (Q4=A). Render an inline interactive widget (agent's
-   `show_widget`): a table with one row per image — `#imgIndex`, thumbnail,
-   surrounding context, and an A/B/C single-choice column:
+2. **Present the table** (decision #35). Fill `templates/annotation-template.html`
+   with the images/v1 manifest and open it. One row per image — `#imgIndex`,
+   thumbnail, surrounding context, and an A/B/C single-choice column:
 
    | imgIndex | 缩略图 | 上下文 | A 丢弃 | B 保留 | C 转表格 |
    |---|---|---|---|---|---|
@@ -32,14 +32,19 @@ extraction ≠ semantic classification.
    | 4 | <img…> | 关系图 | ○ | ○ | ○ |
    | 5 | <img…> | 表格 | ○ | ○ | ○ |
 
-3. **Capture decisions** (Q7: try-then-fallback):
-   - **Preferred**: use a widget with real checkboxes + a "copy decisions" action;
-     read the human's勾选 result back if the environment supports widget→agent
-     return. Test this once; do not assume.
-   - **Fallback** (if widget return is unsupported): the human answers in chat
-     with a compact string keyed by imgIndex, e.g.
-     `A:2,9 B:4,41 C:5`. The agent parses it; any index not mentioned is
+3. **Capture decisions** (decision #35 — widget-first retired):
+   - **Sole path**: fill `templates/annotation-template.html` with the
+     `images.json` manifest, open it for the Human, and have the Human tick
+     A/B/C and click **Export**. The exported string is the durable hand-off;
+     the human pastes it into chat. Do NOT attempt to read checkbox state back
+     from a widget or DOM — E2E `TC-A8-02` proved agent-side reads return
+     nothing (DOM state is invisible to the agent; screenshots/refresh lose it).
+   - **Format**: compact string keyed by imgIndex, e.g. `A:2,9 B:4,41 C:5`.
+     The template itself blocks export while any index is unannotated; the
+     agent re-checks coverage on receipt. Any index not mentioned is
      **unannotated → stop and ask**, never guess.
+   - `show_widget` may still be used to *display* the table, but it carries no
+     state and is never the authoritative capture path.
 
 4. **Apply the three actions** to produce the annotated source (Q8: the
    annotation's product is the source itself, not an annotations file):
@@ -66,6 +71,13 @@ extraction ≠ semantic classification.
 - No persisted annotations file, no new entry type, no frontmatter field (Q8).
 - Unannotated images block the run — never silently default (Q7 fallback rule).
 - C-class transcription always passes a Human review gate (decision #33).
-- Widget is an agent capability, not a skill contract — this file is guidance,
-  not a machine-checked interface. The machine-checked part is `images.json`
-  schema in `check-input`.
+- Templates (`templates/annotation-template.html`, `templates/review-template.html`)
+  are agent-presented, self-contained HTML (no CDN); they are guidance, not a
+  machine-checked interface. The machine-checked part is the `images.json`
+  schema in `check-input`. `show_widget` is a display aid only — it carries no
+  state and is never the authoritative capture path (#35, TC-A8-02).
+- **Retired**: decision #32's Q4=A "widget-first with chat fallback" is
+  superseded by #35 after E2E TC-A8-02/TC-A10-01 proved DOM checkbox state is
+  unreadable by the agent. Editable textarea + exported decisions/corrections
+  is the sole durable path. All other #32 clauses (Human-only, no persisted
+  annotations, product folded into source-raw) remain in force.

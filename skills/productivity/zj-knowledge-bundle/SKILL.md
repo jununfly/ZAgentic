@@ -91,6 +91,13 @@ for the execution route, not user-facing CLI actions.
   web and never judges which images are meaningful — that is a Human/Agent act.
 - Mechanical input failures exit `2` with a `<path>: <problem> -> <fix>` hint
   (`check-input`); they never emit `ERROR:` — only `audit` owns that token.
+- **Local HTML → images/v1 is deterministic (#34):** `scripts/build_images_manifest.py`
+  reads an already-fetched local HTML file and emits an ordered `images.json`
+  (`imgIndex`/`url`/`context`/`thumb`); it never fetches the network, never runs
+  `sips`/Pillow, and adds no schema field. Parsing a local file is not fetching —
+  the fetch side still reports "原文 N 图 / 已含 M 图" itself (P1), because a
+  silent drop cannot be detected from the extracted text. This is an opt-in
+  material-prep step, NOT a seventh action.
 - The raw material is a source, not disposable (#30/#31): `sources/<slug>.raw.md`
   (`type: source-raw`) is a first-class entry, so a fulltext artifact can be
   rebuilt after a producer upgrade or a material correction. `verify` reports

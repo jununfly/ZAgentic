@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!--
+  review-template.html — decision #35 (plan.knowledge-bundle-ingest/v2.md D-7).
+  Agent fills {{TRANSCRIPTIONS_JSON}}: an object keyed by imgIndex, each value
+  { image: <src>, markdown: <AI transcription> }. Human edits each markdown
+  textarea in place and clicks Export: only CHANGED entries enter the correction
+  package. AI never ticks "confirmed"; there is no auto-accept. Unchanged items
+  are omitted from the export. Self-contained: no CDN, no external resources.
+-->
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>C 类转录复核</title>
+<style>
+  body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:24px;color:#222}
+  h1{font-size:18px} .item{border:1px solid #ddd;margin:12px 0;padding:12px;max-width:1100px}
+  .grid{display:grid;grid-template-columns:220px 1fr;gap:12px}
+  img{width:220px;height:auto} textarea{width:100%;min-height:120px;font:13px monospace}
+  .orig{background:#f6f8fa;padding:8px;font:13px monospace;white-space:pre-wrap}
+  #out{width:100%;max-width:1100px;height:160px;margin-top:12px;font:13px monospace}
+  button{padding:8px 16px;font-size:14px;cursor:pointer} .warn{color:#b35900}
+</style>
+</head>
+<body>
+<h1>C 类表格转录复核：逐张对照原图修改</h1>
+<p class="warn">仅导出你实际修改过的条目；未改动的不进修正包。AI 不得替你勾选确认。</p>
+<div id="items"></div>
+<p><button id="export">导出修正包</button></p>
+<textarea id="out" readonly placeholder="导出结果：CORRECTIONS N + ### &lt;imgIndex&gt; 块"></textarea>
+
+<script>
+// { "<imgIndex>": {image, markdown} } injected by the agent between markers.
+const DATA = /* {{TRANSCRIPTIONS_JSON}} */ {} /* end {{TRANSCRIPTIONS_JSON}} */;
+const container = document.getElementById('items');
+Object.keys(DATA).forEach(idx => {
+  const item = DATA[idx];
+  const div = document.createElement('div');
+  div.className = 'item';
+  div.dataset.idx = idx;
+  div.innerHTML =
+    `<h3>#${idx}</h3>` +
+    `<div class="grid">` +
+      `<div><img src="${item.image || ''}" alt="img-${idx}"></div>` +
+      `<div>` +
+        `<div class="orig">原始 AI 转录（供对照，不可信）：\n${(item.markdown || '').replace(/</g,'&lt;')}</div>` +
+        `<textarea class="edit">${(item.markdown || '').replace(/</g,'&lt;')}</textarea>` +
+      `</div>` +
+    `</div>`;
+  container.appendChild(div);
+});
+document.getElementById('export').addEventListener('click', () => {
+  const changed = [];
+  document.querySelectorAll('.item').forEach(div => {
+    const ta = div.querySelector('.edit');
+    const orig = DATA[div.dataset.idx].markdown || '';
+    if (ta.value !== orig) changed.push({idx: div.dataset.idx, text: ta.value});
+  });
+  const text =
+    `CORRECTIONS ${changed.length}\n` +
+    changed.map(c => `### ${c.idx}\n${c.text}`).join('\n\n');
+  document.getElementById('out').value = text.trim();
+});
+</script>
+</body>
+</html>

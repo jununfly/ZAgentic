@@ -77,17 +77,24 @@ def _semantic(material: Path) -> list[str]:
     """Advisory prompts; never fails the run."""
     notes: list[str] = []
     manifest = material / "images.json"
+    manifest_n: int | None = None
     if manifest.is_file():
         try:
             import json
-            n = len(json.loads(manifest.read_text(encoding="utf-8")).get("images") or [])
-            notes.append(f"images.json 含 {n} 张图：请 Human 逐张勾选 A 丢弃 / B 保留 / C 转表格（#32）")
+            manifest_n = len(json.loads(manifest.read_text(encoding="utf-8")).get("images") or [])
+            if manifest_n:
+                notes.append(f"images.json 含 {manifest_n} 张图：请 Human 逐张勾选 A 丢弃 / B 保留 / C 转表格（#32）")
         except Exception:
             pass  # malformed manifest is a mechanical failure, handled above
     fulltext = material / "fulltext.md"
     text = fulltext.read_text(encoding="utf-8", errors="replace") if fulltext.is_file() else ""
-    if "图" in text or "image" in text.lower() or "![" in text:
-        notes.append("材料含图片引用：请人工确认哪些图有意义、alt 文案是否准确")
+    # Decision #34: image presence is decided by the manifest when one exists,
+    # never by the prose word "图" (TC-A2-01 false positive). The heuristic is
+    # kept only as an advisory when no manifest is present at all — and even
+    # then it says "possible", not "contains image references".
+    if manifest_n is None:
+        if "图" in text or "image" in text.lower() or "![" in text:
+            notes.append("材料疑似含图片但未附 images.json：请跑 build_images_manifest.py 生成清单（#34）")
     if len(text) < 200:
         notes.append("正文偏短：请人工确认抓取是否被截断")
     return notes
