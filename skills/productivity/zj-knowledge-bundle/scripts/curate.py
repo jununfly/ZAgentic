@@ -38,8 +38,11 @@ def main():
             ]
             user_body = "\n".join(cleaned)
             derived = C.render_derived(e, graph)
+            # strip() (not rstrip()) so leading blank lines cannot accumulate:
+            # split_derived keeps the body's leading newlines, and the template
+            # below already supplies exactly one blank line after the frontmatter.
             e["path"].write_text(
-                f"---\n{fm_text}\n---\n\n{user_body.rstrip()}\n\n{derived}",
+                f"---\n{fm_text}\n---\n\n{user_body.strip()}\n\n{derived}",
                 encoding="utf-8",
             )
             count += 1

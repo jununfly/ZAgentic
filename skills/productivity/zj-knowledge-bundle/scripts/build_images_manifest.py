@@ -33,7 +33,6 @@ DEFAULT_THUMB_PREFIX = "assets/thumb"
 # and inline CSS never pollute the context string.
 _TOKEN = re.compile(r"(<!--.*?-->)|(<[^>]+>)|([^<]+)", re.DOTALL)
 _ATTR = re.compile(r"""([A-Za-z_:][\w:.-]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))""", re.DOTALL)
-_SKIP_TAGS = {"script", "style"}
 
 
 def _attrs(tag: str) -> dict[str, str]:
@@ -47,32 +46,46 @@ def _attrs(tag: str) -> dict[str, str]:
     return out
 
 
+def _blank(m: re.Match) -> str:
+    """Equal-length blank mask: same character offsets after masking."""
+    return " " * len(m.group(0))
+
+
+# Two-pass masking (both equal-length, preserving character offsets):
+# 1. Closed script/style blocks — match greedily to their OWN closing tag
+#    (which may carry attributes, e.g. `</style class=x>`). A single regex
+#    with a "next block tag" fallback would stop early on strings like "<p>"
+#    inside JS objects and leak the rest of the script into context.
+# 2. Unclosed blocks — mask up to the next block-level tag so CSS/JS never
+#    pollutes following visible text, without swallowing the article.
+_SKIP_CLOSED = re.compile(r"<(script|style)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL | re.I)
+_SKIP_UNCLOSED = re.compile(
+    r"<(script|style)\b[^>]*>.*?(?=<(?:p|div|section|img|br|h[1-6]|li|table|tr|td)\b|$)",
+    re.DOTALL | re.I,
+)
+
+
 def _visible_text(html_text: str) -> list[tuple[int, str]]:
-    """Return (position, cleaned visible text) spans, skipping script/style."""
+    """Return (position, cleaned visible text) spans, skipping script/style.
+
+    Mask comment/script/style blocks with equal-length blanks (preserving
+    character offsets — `m.start()` is a str index, not a byte offset), then
+    tokenize the masked string. No depth state machine: real-world pages carry
+    unclosed <style> or closing tags with attributes, which previously left the
+    skip depth stuck and blanked every context.
+    """
+    masked = re.sub(r"<!--.*?-->", _blank, html_text, flags=re.DOTALL)
+    masked = _SKIP_CLOSED.sub(_blank, masked)
+    masked = _SKIP_UNCLOSED.sub(_blank, masked)
     spans: list[tuple[int, str]] = []
-    pos = 0
-    skip_depth = 0
-    for m in _TOKEN.finditer(html_text):
+    for m in _TOKEN.finditer(masked):
         raw = m.group(0)
-        if m.group(1):  # comment
-            pos = m.end()
+        if m.group(1) or m.group(2):  # comment or tag masked/ignored
             continue
-        if m.group(2):  # tag
-            name_m = re.match(r"<\s*(/?)\s*([A-Za-z][\w-]*)", raw)
-            if name_m:
-                name = name_m.group(2).lower()
-                if name in _SKIP_TAGS:
-                    if name_m.group(1) == "/":
-                        skip_depth = max(0, skip_depth - 1)
-                    elif not raw.rstrip().endswith("/>"):
-                        skip_depth += 1
-            pos = m.end()
-            continue
-        if skip_depth == 0 and m.group(3):
+        if m.group(3):
             text = re.sub(r"\s+", " ", html_mod.unescape(m.group(3))).strip()
             if text:
-                spans.append((pos, text))
-        pos = m.end()
+                spans.append((m.start(), text))
     return spans
 
 
