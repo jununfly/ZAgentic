@@ -453,14 +453,17 @@ opds:
 | 31 | 从源重编译 + 过期检测 | `ingest --from-raw` 读 `sources/<slug>.raw.md` → 重出 fulltext entry + assets（源→制品可重复链）；`verify` 比对 raw sha256 与 fulltext 元信息块 sha256，不一致 → 输出"制品过期需重编"**advisory 提示**（非 ERROR、不落字段/缓存列）；`--from-raw` 仍归属 `ingest` 一个刀、不新增公开刀 | 兑现 zj 理由 2/3（升级/改料后重生产）：留源不用=死数据；过期检测机器可判但保守为 advisory（守 trust tier 不落字段纪律） |
 | 32 | 图片清单 + Human 标注加工（F-A2） | 抓取侧产出 `images.json`（url / imgIndex / 上下文 / 缩略图），skill 只定义 schema 并校验（抓取在 skill 外、守 #26）；以**表格形式**呈现、Human 勾选 A 丢弃 / B 保留原图 / C 转 md 表格；标注是**过程性决策、不持久化**——产物固化进 source-raw（A 丢弃、B 保留为 assets、C 表格转写进正文），标注记录留材料目录（bundle 外）用完即弃 | zj：AI 语义标注 ROI 低、召准率有瓶颈，做不好不如不做（留白，不引入 suggested_label）；标注产物=加工后的源，不是 annotations.json（砍掉多余中间人）；源→原始物料低频可重标、原始物料→制品高频不接触标注（三段式拆解） |
 | 33 | C 类表格图转录 | 表格图（载体无意义）由 AI 转录为 markdown 表格 + Human 核对后替换原图，不保留原图资产；表格转录属**结构化提取**非语义分类，ROI 与 A/B 判断不同——这是 AI 参与的唯一图片环节 | zj Q5=A：表格转录比"图是否有意义"客观、可核对；Human 仍是权威（核对门），守"语义判断留 Human"精神 |
+| 34 | 本地 HTML 清单解析入 skill（F0 生产者缺口） | 抓取侧（WebFetch）静默丢图，`images.json` 实际无人产出。skill 内新增从**已落盘本地 HTML** 解析 images/v1 清单的确定性能力（`data-src`→有序 imgIndex/url/context/thumb），只读本地文件、不发网络请求、不依赖 sips；P1 prompt 硬契约要求抓取侧报告"原文 N 图 / 已含 M 图"，静默丢图视为失败。`images/v1` schema 不变（已含 thumb）；**解析本地 HTML ≠ 抓取**，不翻裁决 #26 的平台中立/无网络边界 | 2026-12-17 E2E 实证：WebFetch 54 图全丢（TC-A1-02），临时脚本逐 token 补出 54 条 manifest（A7）；来源 `plan.knowledge-bundle-ingest/v2.md` D-5。解析=本地文件操作守 #26；不新增字段守 #17 白名单 |
+| 35 | 交互产物模板化（推翻 #32 的 Q4=A widget 优先） | 推翻 #32 落地表中的"widget 表格 + 口答兜底"路径：实跑 `TC-A8-02` 证伪 widget 勾选回读（DOM 状态代理不可见），改为**可编辑 HTML/text 模板 + 决策串/修正包导出**为唯一路径；标注页与转录复核页模板固化在 skill 内（`references/templates/`），非每次临时生成；未勾选阻塞不变、AI 不得预标注/`suggested_label`、Human gate 不设下降指标。模板是 agent 展示能力，非 skill 机器校验契约 | 推翻条件：实跑 `TC-A8-02`/`TC-A10-01` 证明 widget 勾选不可回传、可编辑 textarea + 导出串才闭环；#32 其余（Human-only、标注不持久化、产物固化进 source-raw）全部保留。来源：`plan.knowledge-bundle-ingest/v2.md` D-7 |
 
 ### 7.2 剩余开放问题
 
-**无。** §7.1 的 33 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
+**无。** §7.1 的 35 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
 契约收紧增补的 #21–#24（来源：`plan.zj-kb-contract-hardening`）、同日网文存档产品化增补的
 #25–#29（来源：`plan.kb-webpage-ingest`），2026-12-17 F-A1 经 form-③ 派生增补的 #30–#31
-（来源：finding 0 + `/zj-grilling` Q1–Q7'），以及同日 F-A2 派生增补的 #32–#33
-（来源：finding 1 + `/zj-grilling` Q1–Q8 + `image-annotation-protocol.md`），全部关闭。
+（来源：finding 0 + `/zj-grilling` Q1–Q7'），同日 F-A2 派生增补的 #32–#33
+（来源：finding 1 + `/zj-grilling` Q1–Q8 + `image-annotation-protocol.md`），以及 2026-12-18
+ingest E2E 复盘派生增补的 #34–#35（来源：`plan.knowledge-bundle-ingest/v2.md` D-5 / D-7），全部关闭。
 实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
 
 ## 8. 实现落地回灌（2026-12-12）
