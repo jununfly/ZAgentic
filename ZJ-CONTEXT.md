@@ -770,6 +770,18 @@ blocks 边构成的层二图必须是 DAG。若 `A→B→…→A` 成环，被�
 _Avoid_: 用拓扑排序的 leftover 兜底掩盖环、只在一处（如仅 `validate`）拦环、把 `E_SELF_EDGE`（自环）当成环检测
 的全部
 
+**处置终态锁定 / disposal terminal-lock**:
+一个 finding 的首次处置即定钉（§3.5 memo「解一次」+ §4.4「第二次写入应为空操作」）。已处终态后：相同目标重试
+为幂等 no-op（保留首次 `completed_at`，绝不刷新）；冲突目标（如已完成后再要已放弃）被拒并回报首次结果，否则
+下游 blocks 派生会随终态翻转在解锁/重阻塞间跳动。错误码 `E_FINDING_ALREADY_DISPOSED`。
+_Avoid_: 把重试当刷新时间戳、让冲突目标静默改写终态、用 force 绕过终态锁定（force 只豁免 guardrail 退役判定）
+
+**跨代未满足前置 / carry unmet dependency**:
+closeout fork 只搬 open 节点，blocks 边某端未搬运即丢弃留痕（#352/ADR 0014 决策 2）。但当被丢弃的前驱是
+**已放弃**（终态、永不满足）而依赖仍是 open 被搬运时，丢弃会让依赖在后继库凭空失阻塞。该情形暂停 fork、报
+`E_CARRY_UNMET_DEP` 并列出受影响边，处理前不产出 successor。前驱**已完成**则丢弃合法（§3.2 前置已满足）。
+_Avoid_: 把已放弃前驱当成已完成、静默丢弃该边、用 force 绕过暂停
+
 **Disposition / 处置 (§3.5)**:
 Marking a finding terminal AND removing it from every plan that holds it, so it is never
 re-processed; its downstream (tickets / new findings / new task / scoped detail) is dispatched

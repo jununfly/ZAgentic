@@ -73,6 +73,7 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 |---|---|
 | `E_INVALID_NAME` / `E_INVALID_STATUS` / `E_INVALID_KIND` / `E_INVALID_EDGE_TYPE` | schema guard |
 | `E_SELF_EDGE` | `blocks add` where from == to |
+| `E_CYCLE` | blocks 图必须是 DAG：`blocks add` 闭合已有路径 / `validate` 存量环 / `settlement run` pool 内成环（#371①） |
 | `E_NO_SUCH_TASK` / `E_NO_SUCH_PLAN` / `E_NO_SUCH_FINDING` / `E_NO_SUCH_TICKET` | ref resolution |
 | `E_REF_MISSING` / `E_EDGE_ENDPOINT_MISSING` / `E_PLAN_NOT_1TO1` | `validate` |
 | `E_CLAIM_HELD_BY_OTHER` | claim conflict / status-write gate (§4.4); NOT raised if the held claim is expired (§4.4 TTL) |
@@ -80,6 +81,7 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 | `E_CLAIM_LEASE_INVALID` | `lease_seconds ≤ 0` on claim, or an invalid stored lease (§4.4 TTL) |
 | `E_CLAIM_REF_MISSING` / `E_CLAIM_KIND` / `E_DUP_CLAIM` | claim row integrity (`validate`) |
 | `E_POOL_EMPTY` | `settlement run` on empty pool (§4.5) |
+| `E_FINDING_ALREADY_DISPOSED` | `finding dispose` 改写已处置的终态（冲突目标）被拒、保留首次结果；相同目标重试为幂等 no-op，不报此码（#371③，§3.5/§4.4 终态锁定） |
 | `E_NOT_COMPLETE` | `closeout` before §5.1 satisfied |
 | `E_CLOSEOUT_NOT_GOVERNED` | closeout without `.governed.json` marker (§5.2 步 2) |
 | `E_CLOSEOUT_MARKER_MALFORMED` | marker present but invalid JSON / missing `governed_at` |
@@ -89,6 +91,7 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 | `E_CARRY_SEALED` | sealed 窗口内对后继库执行写命令（delete 成功前 successor 只读；只读命令不受限） |
 | `E_CARRY_DIR_MISMATCH` | `closeout fork --to` 跨目录（D8：successor 强制与源库同目录，`md_path`/`ticket.ref` 原样保留） |
 | `E_CARRY_SUCCEEDED_EXISTS` | `closeout fork` 目标已存在且不可覆盖（须 sealed 且同血统才幂等覆盖） |
+| `E_CARRY_UNMET_DEP` | `closeout fork` 含「已放弃前驱 + open 被搬运依赖」的 blocks 边——丢弃会让依赖在后继库静默失阻塞，交接暂停、写任何状态前先拒（#371②，§5.2/#352） |
 | `E_VIZ_ASSETS` | `viz --format html --assets inline` without a readable `--js-path` / env `DP_DRIVEN_MERMAID_JS` (§6 R7) |
 | `E_METRICS_LOG` | unknown event type/kind, or a malformed line in the sidecar event log (§9) |
 | `E_REFLOW_STALE` | `metrics reflow-check` found derived-view disagreement (§9-4 / §3.2) |

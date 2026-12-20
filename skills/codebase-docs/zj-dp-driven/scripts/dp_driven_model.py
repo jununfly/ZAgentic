@@ -246,6 +246,15 @@ class DpDriven:
             raise DpDrivenError("E_INVALID_STATUS", "finding 处置目标态不能是 被阻塞（派生态）")
         if to not in TERMINAL_STATUSES:
             raise DpDrivenError("E_INVALID_STATUS", f"finding 处置目标态必须 ∈ {list(TERMINAL_STATUSES)}")
+        # §3.5/§4.4 (issue #371 ③): 首次处置即定钉。已终态时——相同目标 = 幂等 no-op（保留首次
+        # completed_at，绝不刷新）；冲突目标 = 拒绝并回报首次结果（防终态翻转致下游 blocks 派生跳动）。
+        if f["status"] in TERMINAL_STATUSES:
+            if f["status"] == to:
+                return
+            raise DpDrivenError(
+                "E_FINDING_ALREADY_DISPOSED",
+                f"finding {finding_id} 已处置为 {f['status']!r}@{f.get('completed_at')!r}；"
+                f"冲突目标 {to!r} 被拒，保留首次结果")
         f["status"] = to
         f["completed_at"] = now or _now()
         self.data["memberships"] = [m for m in self.data["memberships"] if m["finding_id"] != finding_id]
@@ -755,6 +764,14 @@ class DpDriven:
             raise DpDrivenError("E_NOT_COMPLETE", "closeout 前所有 task 必须到终态（§5.1）")
         if os.path.dirname(os.path.abspath(successor_path)) != os.path.dirname(os.path.abspath(self.db_path)):
             raise DpDrivenError("E_CARRY_DIR_MISMATCH", "successor 必须与源库同目录（D8）")
+        # §3.2/§5.2/#352 (issue #371 ②): 已放弃前驱 + open 被搬运依赖，丢弃该边会让依赖在后继库
+        # 凭空失阻塞（A 永不满足却被抹成无阻塞）→ 暂停交接，写任何状态前先拒。
+        unmet = self._carry_unmet_deps()
+        if unmet:
+            raise DpDrivenError(
+                "E_CARRY_UNMET_DEP",
+                f"fork 会丢弃未满足的已放弃前置边，交接暂停（先处置依赖/前驱再续）: "
+                f"{[{'edge': u['edge_id'], 'prereq': u['prereq'], 'dependent': u['dependent']} for u in unmet]}")
         if os.path.exists(successor_path):
             # D3 recovery path: a re-fork must idempotently overwrite the receipt and the
             # successor's carried state — but ONLY while the successor is still sealed
@@ -1283,6 +1300,28 @@ class DpDriven:
                     stack.pop()
                     path.pop()
         return None
+
+    def _carry_unmet_deps(self) -> list:
+        """#371 ②: 列出 fork 会丢弃、且会把某个 open 被搬运依赖从「已放弃前驱」上错误解开的 blocks 边。
+        命中条件：前驱 src 不在被搬运集合（=终态）且 status==已放弃；依赖 dst 被搬运（=open）。
+        已完成前驱的丢弃合法（§3.2 前置已满足），故不计。只读，供 closeout_fork 写前拒用。"""
+        open_ids = self.closeout_open_ids()
+        carried = {("finding", i) for i in open_ids["findings"]}
+        carried |= {("ticket", i) for i in open_ids["tickets"]}
+        unmet: list = []
+        for e in self.data["edges"]:
+            if e["type"] != EDGE_BLOCKS:
+                continue
+            src = (e["from_kind"], e["from_id"])
+            dst = (e["to_kind"], e["to_id"])
+            if src in carried or dst not in carried:
+                continue
+            row = self._resolve(src[0], src[1])
+            if row["status"] != S_ABANDONED:
+                continue
+            unmet.append({"edge_id": e["id"], "prereq": src,
+                          "prereq_status": row["status"], "dependent": dst})
+        return unmet
 
 
 # #347 ② · release 结局判别码（字符串业务码收成模块级常量，禁字面量散落；测试断言同样
