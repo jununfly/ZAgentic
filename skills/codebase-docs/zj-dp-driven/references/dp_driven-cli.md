@@ -15,7 +15,7 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 
 ## Subcommands
 
-| `init DB --destination TEXT` | §4.0 step 1 | `dp_driven_model.py:94` `DpDriven.init` |
+| `init DB --destination TEXT` | §4.0 step 1 | `dp_driven_model.py:103` `DpDriven.init` |
 | `task add DB --name TEXT [--context-md P] [--memory-md P] [--derived-from-finding F]` | §4.0 step 2 / §3.5 form-③ | `:121` `add_task` |
 | `task status DB <id> --set {未完成\|已完成\|已放弃} [--agent A] [--summary S] [--now EPOCH]` | §3.1 / §4.4 gate（`--now` 决定过期租约是否仍挡写） | `:144` `set_plan_status` |
 | `task summary DB <id> --text TEXT` | §2 终态总结 | `:170` `plan_summary` |

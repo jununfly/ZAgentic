@@ -762,6 +762,14 @@ never blocks. When unblocked, the `blocked`/`blocked_reason` fields are absent, 
 off-graph wait is `external_hold` (orthogonal), never written into `status`.
 _Avoid_: stored blocked flag, `status=被阻塞` write
 
+**依赖环 / blocks cycle**:
+blocks 边构成的层二图必须是 DAG。若 `A→B→…→A` 成环，被阻塞派生（§3.2）会在环上永真成立、拓扑结算（§4.5）
+又会把剩余节点按编号追加当成执行序——两者都错。issue #371 ① 落三道 `E_CYCLE` 闸门：`add_blocks` 写前拒绝会
+闭合已有路径的新边（且不留半条边）、`validate` 检出存量（fork/手改带入）环、`settlement_run` 遇 pool 内环拒绝
+建 Plan。
+_Avoid_: 用拓扑排序的 leftover 兜底掩盖环、只在一处（如仅 `validate`）拦环、把 `E_SELF_EDGE`（自环）当成环检测
+的全部
+
 **Disposition / 处置 (§3.5)**:
 Marking a finding terminal AND removing it from every plan that holds it, so it is never
 re-processed; its downstream (tickets / new findings / new task / scoped detail) is dispatched

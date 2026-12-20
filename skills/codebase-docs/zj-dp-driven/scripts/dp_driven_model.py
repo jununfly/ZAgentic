@@ -304,6 +304,11 @@ class DpDriven:
             self._require_layer2_node(kind, nid)
         if from_kind == to_kind and from_id == to_id:
             raise DpDrivenError("E_SELF_EDGE", "blocks 边不能自环")
+        # §3.2/§4.5 (issue #371 ①): 新边若闭合已有路径则成环 → 写前拒绝，不落半条边
+        path = self._blocks_path((to_kind, to_id), (from_kind, from_id))
+        if path is not None:
+            cyc = [(from_kind, from_id)] + path
+            raise DpDrivenError("E_CYCLE", f"blocks 边会成环: {_fmt_cycle(cyc)}")
         eid = _next_id({str(e["id"]) for e in self.data["edges"]})
         self.data["edges"].append({
             "id": eid, "type": EDGE_BLOCKS,
@@ -558,6 +563,12 @@ class DpDriven:
         items = self.pool()
         if not items:
             raise DpDrivenError("E_POOL_EMPTY", "pool 为空，无需结算轮")
+        # §4.5 (issue #371 ① 防线 3a): pool 内部 blocks 成环 → 拒绝建 Plan，
+        # 绝不把拓扑排序剩余节点按编号追加当可执行顺序
+        cycle = self._blocks_cycle({(it["kind"], it["id"]) for it in items})
+        if cycle is not None:
+            raise DpDrivenError("E_CYCLE",
+                                f"结算轮 pool 内含依赖环，拒绝建 Plan: {_fmt_cycle(cycle)}")
         ordered = self._topo_order_pool(items)
         tid = self.add_task(name or f"结算轮", now=now)
         self.data["claims"].append({
@@ -989,6 +1000,10 @@ class DpDriven:
             ls = c.get("lease_seconds")
             if ls is not None and (not isinstance(ls, int) or ls <= 0):
                 errs.append(f"E_CLAIM_LEASE_INVALID: {c['kind']}#{c['ref_id']} lease_seconds={ls!r} 非法")
+        # §3.2/§4.5 (issue #371 ① 防线 2): 存量库（fork / 手改带入）含环 → 结构违例
+        cycle = self._blocks_cycle()
+        if cycle is not None:
+            errs.append(f"E_CYCLE: blocks 依赖成环 {_fmt_cycle(cycle)}")
         return errs
 
     # ── helpers ───────────────────────────────────────────
@@ -1199,6 +1214,76 @@ class DpDriven:
         ref = raw if isinstance(raw, str) else None
         return {"declared": declared, "audit_ref": ref, "handle_present": bool(ref)}
 
+    # ── §3.2/§4.5 依赖环闸门 (issue #371 ①) ───────────────────────
+    # blocks 图必须是 DAG。以下只读 helper 供 add_blocks / validate / settlement_run 复用；
+    # 追加于类末尾，不推移上方任一 `basename.py:line` 锚点。
+    def _blocks_adj(self, nodes=None) -> dict:
+        """有向 blocks 邻接表 (kind,id)→[targets]。给定 `nodes` 时只保留两端都在其中的边
+        （pool 内子图）。"""
+        adj: dict = {}
+        for e in self.data["edges"]:
+            if e["type"] != EDGE_BLOCKS:
+                continue
+            src = (e["from_kind"], e["from_id"])
+            dst = (e["to_kind"], e["to_id"])
+            if nodes is not None and (src not in nodes or dst not in nodes):
+                continue
+            adj.setdefault(src, []).append(dst)
+            adj.setdefault(dst, [])
+        return adj
+
+    def _blocks_path(self, src: tuple, dst: tuple):
+        """现有 blocks 边中 src→…→dst 的一条有向路径（含两端），不可达返回 None。
+        add_blocks 用它判断「加 from→to 前，to 是否已能到达 from」——能则新边成环。"""
+        adj = self._blocks_adj()
+        prev: dict = {}
+        seen = {src}
+        stack = [src]
+        while stack:
+            cur = stack.pop()
+            if cur == dst:
+                path = [cur]
+                while path[-1] != src:
+                    path.append(prev[path[-1]])
+                return list(reversed(path))
+            for nxt in adj.get(cur, []):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    prev[nxt] = cur
+                    stack.append(nxt)
+        return None
+
+    def _blocks_cycle(self, nodes=None):
+        """blocks 子图（全图或 `nodes` 内）中的一个环 [n, …, n]（首尾同节点），无环返回 None。
+        迭代三色 DFS；GRAY 回边即环。"""
+        adj = self._blocks_adj(nodes)
+        WHITE, GRAY, BLACK = 0, 1, 2
+        color: dict = {}
+        for root in adj:
+            if color.get(root, WHITE) != WHITE:
+                continue
+            color[root] = GRAY
+            path = [root]
+            stack = [(root, iter(adj[root]))]
+            while stack:
+                node, it = stack[-1]
+                advanced = False
+                for nxt in it:
+                    state = color.get(nxt, WHITE)
+                    if state == GRAY:
+                        return path[path.index(nxt):] + [nxt]
+                    if state == WHITE:
+                        color[nxt] = GRAY
+                        path.append(nxt)
+                        stack.append((nxt, iter(adj.get(nxt, []))))
+                        advanced = True
+                        break
+                if not advanced:
+                    color[node] = BLACK
+                    stack.pop()
+                    path.pop()
+        return None
+
 
 # #347 ② · release 结局判别码（字符串业务码收成模块级常量，禁字面量散落；测试断言同样
 # 引用本组常量）。置于类之后 / 文件末尾是为避免推移上方任一 `basename.py:line` 锚点；
@@ -1206,3 +1291,9 @@ class DpDriven:
 RELEASE_OUTCOME_RELEASED = "released"     # 有一条在租 claim 被释放
 RELEASE_OUTCOME_NO_CLAIM = "no_claim"     # 无状态可释放（幂等 no-op，release 返回 False）
 RELEASE_OUTCOME_NOT_OWNER = "not_owner"   # 被拒：他人持有（release 侧抛 E_CLAIM_NOT_OWNER）
+
+
+# §3.2/§4.5 (issue #371 ①): 依赖环路径的可读串（如 `ticket:0 → ticket:1 → ticket:0`），
+# 供 add_blocks / validate / settlement_run 的 E_CYCLE 复用。置于文件末尾不推移上方锚点。
+def _fmt_cycle(nodes) -> str:
+    return " → ".join(f"{kind}:{nid}" for kind, nid in nodes)
