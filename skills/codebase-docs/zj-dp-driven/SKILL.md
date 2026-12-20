@@ -215,6 +215,9 @@ $DP init "$NEXT" --destination "接续" --from docs/plans/dp-driven/login/next.s
 
 See [closeout contract](references/dp_driven-closeout.md) for the marker schema and ordering gates.
 Full command + exit-code table in [CLI reference](references/dp_driven-cli.md).
+**Don't know which command sequence your scenario needs?** Read the
+[workflows panorama](references/dp_driven-workflows.md) first — scenario → command order →
+invariant self-check; it points to the CLI reference for exact syntax instead of restating it.
 
 ### Single-operator run (独席 · `--solo`)
 
