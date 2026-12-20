@@ -15,7 +15,7 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 
 ## Subcommands
 
-| `init DB --destination TEXT` | §4.0 step 1 | `dp_driven_model.py:94` `DpDriven.init` |
+| `init DB --destination TEXT` | §4.0 step 1 | `dp_driven_model.py:103` `DpDriven.init` |
 | `task add DB --name TEXT [--context-md P] [--memory-md P] [--derived-from-finding F]` | §4.0 step 2 / §3.5 form-③ | `:121` `add_task` |
 | `task status DB <id> --set {未完成\|已完成\|已放弃} [--agent A] [--summary S] [--now EPOCH]` | §3.1 / §4.4 gate（`--now` 决定过期租约是否仍挡写） | `:144` `set_plan_status` |
 | `task summary DB <id> --text TEXT` | §2 终态总结 | `:170` `plan_summary` |
@@ -24,7 +24,7 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `finding dispose DB <id> --to {已完成\|已放弃}` | §3.5 处置 | `:225` `dispose_finding` |
 | `finding membership add DB <fid> --task <tid>` | §3.4 多归属 | `:208` `add_finding_membership` |
 | `finding membership remove DB <fid> --task <tid>` | §3.4 | `:216` `remove_finding_membership` |
-| `ticket add DB [--task T] [--ref R] [--kv JSON] [--md-path P] [--derived-from-finding F] [--parent T] [--external-hold R]` | §2 / §3.4 / §7 Q1 | `:246` `add_ticket` |
+| `ticket add DB [--task T] [--ref R] [--kv JSON] [--md-path P] [--derived-from-finding F] [--parent T] [--external-hold R] [--idempotency-key K]` | §2 / §3.4 / §7 Q1；`#371④` `--idempotency-key`：同 `(finding,key)` 重放复用已建 ticket（不重复产子票），省略则保持 1→n | `dp_driven_model.py:264` `add_ticket` |
 | `ticket assign DB <id> --task <tid\|NULL>` | §4.3 热插 (§4.4 lock-free) | `:267` `assign_ticket` |
 | `ticket status DB <id> --set {…} [--agent A] [--now EPOCH]` | §4.4 ticket-claim gate（过期 ⇒ 视为无人持有） | `:275` `set_ticket_status` |
 | `blocks add DB --from KIND:ID --to KIND:ID` | §3.2 blocks edge | `:291` `add_blocks` |
@@ -39,7 +39,7 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `release DB {plan\|ticket} <id> [--agent A \| --force]` | §4.4 / §4.1 抢占；输出带判别码 `reason ∈ {released, no_claim, not_owner}`（`#347②`，**不改 `released` bool 语义**） | `:507` `release` · 只读判别 `:915` `claim_release_reason` |
 | `claims list DB [--now EPOCH]` | §4.4 观测（含派生 `expired`） | `:533` `list_claims` |
 | `settlement run DB [--name TEXT]` | §4.5（结算轮的**唯一**实现入口） | `:544` `settlement_run` |
-| `suggest DB [--threshold F] [--max-size N]` | §3.6 F3 / §4.2 (read-only) | `dp_driven_optimize.py:suggest` |
+| `suggest DB [--threshold F] [--max-size N] [--now EPOCH]` | §3.6 F3 / §4.2 (read-only)；`#371⑤` 热插目标须持 live Plan Claim（`--now` 判过期），`external_hold` 票仍可归入但理由标『外部等待』非『无阻塞』 | `dp_driven_optimize.py:suggest` |
 | `orchestrate DB --agent A [--execute] [--name T] [--threshold F] [--max-size N] [--now EPOCH] [--lease-seconds N \| --no-lease]` | §4.2 routing；`--execute` 造的 plan-claim 带**真实租约**（§4.4，Phase-4d）；`settle` 步委派 `settlement_run` 并同样落 §9-5 `settlement` 事件（W5） | `dp_driven_optimize.py:suggest/execute` |
 | `viz DB [--out PATH] [--format mermaid\|html] [--assets cdn\|inline] [--js-path P] [--now EPOCH]` | §6 R1–R6 + R7 (read-only)；`--now` 对**两种格式**同样生效（过期 ⇒ `plan_paused`，Phase-4d） | `dp_driven_viz.py:render` · `dp_driven_viz_html.py:render_html` |
 | `metrics record DB --type {token,…} [--value N] [--agent A] [--kind K] [--ref-id I]` | §9-1 外部事实 / 修补 | `dp_driven_metrics.py:273` `append_event` |
@@ -73,6 +73,7 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 |---|---|
 | `E_INVALID_NAME` / `E_INVALID_STATUS` / `E_INVALID_KIND` / `E_INVALID_EDGE_TYPE` | schema guard |
 | `E_SELF_EDGE` | `blocks add` where from == to |
+| `E_CYCLE` | blocks 图必须是 DAG：`blocks add` 闭合已有路径 / `validate` 存量环 / `settlement run` pool 内成环（#371①） |
 | `E_NO_SUCH_TASK` / `E_NO_SUCH_PLAN` / `E_NO_SUCH_FINDING` / `E_NO_SUCH_TICKET` | ref resolution |
 | `E_REF_MISSING` / `E_EDGE_ENDPOINT_MISSING` / `E_PLAN_NOT_1TO1` | `validate` |
 | `E_CLAIM_HELD_BY_OTHER` | claim conflict / status-write gate (§4.4); NOT raised if the held claim is expired (§4.4 TTL) |
@@ -80,6 +81,7 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 | `E_CLAIM_LEASE_INVALID` | `lease_seconds ≤ 0` on claim, or an invalid stored lease (§4.4 TTL) |
 | `E_CLAIM_REF_MISSING` / `E_CLAIM_KIND` / `E_DUP_CLAIM` | claim row integrity (`validate`) |
 | `E_POOL_EMPTY` | `settlement run` on empty pool (§4.5) |
+| `E_FINDING_ALREADY_DISPOSED` | `finding dispose` 改写已处置的终态（冲突目标）被拒、保留首次结果；相同目标重试为幂等 no-op，不报此码（#371③，§3.5/§4.4 终态锁定） |
 | `E_NOT_COMPLETE` | `closeout` before §5.1 satisfied |
 | `E_CLOSEOUT_NOT_GOVERNED` | closeout without `.governed.json` marker (§5.2 步 2) |
 | `E_CLOSEOUT_MARKER_MALFORMED` | marker present but invalid JSON / missing `governed_at` |
@@ -89,6 +91,7 @@ Emitted on stderr as `<CODE>: <message>`. Codes originate from `dp_driven_model.
 | `E_CARRY_SEALED` | sealed 窗口内对后继库执行写命令（delete 成功前 successor 只读；只读命令不受限） |
 | `E_CARRY_DIR_MISMATCH` | `closeout fork --to` 跨目录（D8：successor 强制与源库同目录，`md_path`/`ticket.ref` 原样保留） |
 | `E_CARRY_SUCCEEDED_EXISTS` | `closeout fork` 目标已存在且不可覆盖（须 sealed 且同血统才幂等覆盖） |
+| `E_CARRY_UNMET_DEP` | `closeout fork` 含「已放弃前驱 + open 被搬运依赖」的 blocks 边——丢弃会让依赖在后继库静默失阻塞，交接暂停、写任何状态前先拒（#371②，§5.2/#352） |
 | `E_VIZ_ASSETS` | `viz --format html --assets inline` without a readable `--js-path` / env `DP_DRIVEN_MERMAID_JS` (§6 R7) |
 | `E_METRICS_LOG` | unknown event type/kind, or a malformed line in the sidecar event log (§9) |
 | `E_REFLOW_STALE` | `metrics reflow-check` found derived-view disagreement (§9-4 / §3.2) |

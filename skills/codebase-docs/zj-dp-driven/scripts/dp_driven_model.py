@@ -246,6 +246,15 @@ class DpDriven:
             raise DpDrivenError("E_INVALID_STATUS", "finding 处置目标态不能是 被阻塞（派生态）")
         if to not in TERMINAL_STATUSES:
             raise DpDrivenError("E_INVALID_STATUS", f"finding 处置目标态必须 ∈ {list(TERMINAL_STATUSES)}")
+        # §3.5/§4.4 (issue #371 ③): 首次处置即定钉。已终态时——相同目标 = 幂等 no-op（保留首次
+        # completed_at，绝不刷新）；冲突目标 = 拒绝并回报首次结果（防终态翻转致下游 blocks 派生跳动）。
+        if f["status"] in TERMINAL_STATUSES:
+            if f["status"] == to:
+                return
+            raise DpDrivenError(
+                "E_FINDING_ALREADY_DISPOSED",
+                f"finding {finding_id} 已处置为 {f['status']!r}@{f.get('completed_at')!r}；"
+                f"冲突目标 {to!r} 被拒，保留首次结果")
         f["status"] = to
         f["completed_at"] = now or _now()
         self.data["memberships"] = [m for m in self.data["memberships"] if m["finding_id"] != finding_id]
@@ -255,11 +264,22 @@ class DpDriven:
     def add_ticket(self, ref: str | None = None, kv: dict | None = None,
                    md_path: str | None = None, derived_from_finding: int | None = None,
                    parent_id: int | None = None, task_id: int | None = None,
-                   external_hold: str | None = None, now: str | None = None) -> int:
+                   external_hold: str | None = None, now: str | None = None,
+                   idempotency_key: str | None = None) -> int:
         """Create a ticket. `task_id=None` ⇒ unassigned ⇒ in pool (§2 pool view).
-        `derived_from_finding` is the §7 Q1 物化 edge (1→n from a finding's disposition)."""
+        `derived_from_finding` is the §7 Q1 物化 edge (1→n from a finding's disposition).
+        #371④ `idempotency_key` (opt-in): recovering after an interrupt and replaying the
+        same expected product must NOT mint a second ticket — a second add with the same
+        (derived_from_finding, idempotency_key) returns the existing id with no write.
+        `None` ⇒ unchanged, so the legitimate 1→n derivation is preserved (omit or vary the
+        key per distinct product)."""
         if derived_from_finding is not None:
             self._require_finding(derived_from_finding)
+        if idempotency_key is not None:
+            for row in self.data["tickets"].values():
+                if row.get("idempotency_key") == idempotency_key \
+                        and row.get("derived_from_finding") == derived_from_finding:
+                    return row["id"]
         if parent_id is not None:
             self._require_ticket(parent_id)
         if task_id is not None:
@@ -268,7 +288,7 @@ class DpDriven:
         self.data["tickets"][str(tkid)] = {
             "id": tkid, "status": S_OPEN, "task_id": task_id,
             "derived_from_finding": derived_from_finding, "parent_id": parent_id,
-            "ref": ref, "kv": kv, "md_path": md_path,
+            "ref": ref, "kv": kv, "md_path": md_path, "idempotency_key": idempotency_key,
             "external_hold": external_hold, "created_at": now or _now(), "completed_at": None,
         }
         return tkid
@@ -304,6 +324,11 @@ class DpDriven:
             self._require_layer2_node(kind, nid)
         if from_kind == to_kind and from_id == to_id:
             raise DpDrivenError("E_SELF_EDGE", "blocks 边不能自环")
+        # §3.2/§4.5 (issue #371 ①): 新边若闭合已有路径则成环 → 写前拒绝，不落半条边
+        path = self._blocks_path((to_kind, to_id), (from_kind, from_id))
+        if path is not None:
+            cyc = [(from_kind, from_id)] + path
+            raise DpDrivenError("E_CYCLE", f"blocks 边会成环: {_fmt_cycle(cyc)}")
         eid = _next_id({str(e["id"]) for e in self.data["edges"]})
         self.data["edges"].append({
             "id": eid, "type": EDGE_BLOCKS,
@@ -558,6 +583,12 @@ class DpDriven:
         items = self.pool()
         if not items:
             raise DpDrivenError("E_POOL_EMPTY", "pool 为空，无需结算轮")
+        # §4.5 (issue #371 ① 防线 3a): pool 内部 blocks 成环 → 拒绝建 Plan，
+        # 绝不把拓扑排序剩余节点按编号追加当可执行顺序
+        cycle = self._blocks_cycle({(it["kind"], it["id"]) for it in items})
+        if cycle is not None:
+            raise DpDrivenError("E_CYCLE",
+                                f"结算轮 pool 内含依赖环，拒绝建 Plan: {_fmt_cycle(cycle)}")
         ordered = self._topo_order_pool(items)
         tid = self.add_task(name or f"结算轮", now=now)
         self.data["claims"].append({
@@ -744,6 +775,14 @@ class DpDriven:
             raise DpDrivenError("E_NOT_COMPLETE", "closeout 前所有 task 必须到终态（§5.1）")
         if os.path.dirname(os.path.abspath(successor_path)) != os.path.dirname(os.path.abspath(self.db_path)):
             raise DpDrivenError("E_CARRY_DIR_MISMATCH", "successor 必须与源库同目录（D8）")
+        # §3.2/§5.2/#352 (issue #371 ②): 已放弃前驱 + open 被搬运依赖，丢弃该边会让依赖在后继库
+        # 凭空失阻塞（A 永不满足却被抹成无阻塞）→ 暂停交接，写任何状态前先拒。
+        unmet = self._carry_unmet_deps()
+        if unmet:
+            raise DpDrivenError(
+                "E_CARRY_UNMET_DEP",
+                f"fork 会丢弃未满足的已放弃前置边，交接暂停（先处置依赖/前驱再续）: "
+                f"{[{'edge': u['edge_id'], 'prereq': u['prereq'], 'dependent': u['dependent']} for u in unmet]}")
         if os.path.exists(successor_path):
             # D3 recovery path: a re-fork must idempotently overwrite the receipt and the
             # successor's carried state — but ONLY while the successor is still sealed
@@ -989,6 +1028,10 @@ class DpDriven:
             ls = c.get("lease_seconds")
             if ls is not None and (not isinstance(ls, int) or ls <= 0):
                 errs.append(f"E_CLAIM_LEASE_INVALID: {c['kind']}#{c['ref_id']} lease_seconds={ls!r} 非法")
+        # §3.2/§4.5 (issue #371 ① 防线 2): 存量库（fork / 手改带入）含环 → 结构违例
+        cycle = self._blocks_cycle()
+        if cycle is not None:
+            errs.append(f"E_CYCLE: blocks 依赖成环 {_fmt_cycle(cycle)}")
         return errs
 
     # ── helpers ───────────────────────────────────────────
@@ -1012,16 +1055,19 @@ class DpDriven:
     def _require_claim_free_or_mine(self, kind: str, ref_id: int, agent: str, epoch: int | None = None) -> None:
         """§4.4 gate: free/same-holder/settlement/EXPIRED ⇒ allowed; another live holder → E_CLAIM_HELD_BY_OTHER; #347① free ticket under a live container ancestor is reserved."""
         existing = self._find_claim(kind, ref_id)
-        if existing is None:
-            container = self.container_owner(ref_id, epoch) if kind == CLAIM_TICKET else None
-            if container is not None and container != agent:
-                raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由容器祖先 {container!r} 保留，{agent!r} 无权改写")
+        if existing is not None and (existing["agent"] == agent
+                                     or (kind == CLAIM_PLAN and existing["agent"] == SETTLEMENT_AGENT)):
+            # same holder (live or expired) or the settlement-plan sentinel ⇒ always allowed
             return
-        if existing["agent"] == agent or self._is_expired(existing, epoch):
-            return
-        if kind == CLAIM_PLAN and existing["agent"] == SETTLEMENT_AGENT:
-            return
-        raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由 {existing['agent']!r} 持有，{agent!r} 无权改写")
+        if existing is not None and not self._is_expired(existing, epoch):
+            # another holder's claim is still live ⇒ reserved
+            raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由 {existing['agent']!r} 持有，{agent!r} 无权改写")
+        # No direct claim, or an EXPIRED (inert) one → free-ticket path. #371⑥: an expired
+        # direct claim no longer masks the container reservation — it falls through here too,
+        # so a stale row cannot let a third party write a ticket a live container still holds.
+        container = self.container_owner(ref_id, epoch) if kind == CLAIM_TICKET else None
+        if container is not None and container != agent:
+            raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由容器祖先 {container!r} 保留，{agent!r} 无权改写")
 
     def _item_plan(self, kind: str, node_id: int) -> int | None:
         """Return the task_id an item currently belongs to (ticket.owner / first membership)."""
@@ -1094,14 +1140,19 @@ class DpDriven:
     # ── orchestration input helpers (read-only; Phase-3a optimizer) ──
     # Appended at EOF so every existing `basename.py:line` anchor above stays valid.
 
-    def in_flight_plans(self) -> list[int]:
-        """§4.2 optimizer 输入：未到终态、且非结算哨兵（§4.5）的 plan = 可被热插目标的
-        in-flight plan。纯只读，不新增存储列（不违反 §3.1 状态单一源）。"""
+    def in_flight_plans(self, epoch: int | None = None) -> list[int]:
+        """§4.2 optimizer 输入：未到终态、非结算哨兵（§4.5）、且持有一条 **live CLAIM_PLAN** 的
+        in-flight plan = 可被热插目标。#371⑤：§4.2 要求热插目标必须有有效 Plan Claim，故未认领
+        或租约已过期的 plan 被剔除。`epoch=None` ⇒ 不评估过期（仅要求存在认领行），无时钟处保持
+        确定性。纯只读，不新增存储列（不违反 §3.1 状态单一源）。"""
         out = []
         for tid, p in self.data["plans"].items():
             if p["status"] != S_OPEN:
                 continue
             if self._is_settlement_plan(int(tid)):
+                continue
+            claim = self._find_claim(CLAIM_PLAN, int(tid))
+            if claim is None or self._is_expired(claim, epoch):
                 continue
             out.append(int(tid))
         return sorted(out)
@@ -1199,6 +1250,98 @@ class DpDriven:
         ref = raw if isinstance(raw, str) else None
         return {"declared": declared, "audit_ref": ref, "handle_present": bool(ref)}
 
+    # ── §3.2/§4.5 依赖环闸门 (issue #371 ①) ───────────────────────
+    # blocks 图必须是 DAG。以下只读 helper 供 add_blocks / validate / settlement_run 复用；
+    # 追加于类末尾，不推移上方任一 `basename.py:line` 锚点。
+    def _blocks_adj(self, nodes=None) -> dict:
+        """有向 blocks 邻接表 (kind,id)→[targets]。给定 `nodes` 时只保留两端都在其中的边
+        （pool 内子图）。"""
+        adj: dict = {}
+        for e in self.data["edges"]:
+            if e["type"] != EDGE_BLOCKS:
+                continue
+            src = (e["from_kind"], e["from_id"])
+            dst = (e["to_kind"], e["to_id"])
+            if nodes is not None and (src not in nodes or dst not in nodes):
+                continue
+            adj.setdefault(src, []).append(dst)
+            adj.setdefault(dst, [])
+        return adj
+
+    def _blocks_path(self, src: tuple, dst: tuple):
+        """现有 blocks 边中 src→…→dst 的一条有向路径（含两端），不可达返回 None。
+        add_blocks 用它判断「加 from→to 前，to 是否已能到达 from」——能则新边成环。"""
+        adj = self._blocks_adj()
+        prev: dict = {}
+        seen = {src}
+        stack = [src]
+        while stack:
+            cur = stack.pop()
+            if cur == dst:
+                path = [cur]
+                while path[-1] != src:
+                    path.append(prev[path[-1]])
+                return list(reversed(path))
+            for nxt in adj.get(cur, []):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    prev[nxt] = cur
+                    stack.append(nxt)
+        return None
+
+    def _blocks_cycle(self, nodes=None):
+        """blocks 子图（全图或 `nodes` 内）中的一个环 [n, …, n]（首尾同节点），无环返回 None。
+        迭代三色 DFS；GRAY 回边即环。"""
+        adj = self._blocks_adj(nodes)
+        WHITE, GRAY, BLACK = 0, 1, 2
+        color: dict = {}
+        for root in adj:
+            if color.get(root, WHITE) != WHITE:
+                continue
+            color[root] = GRAY
+            path = [root]
+            stack = [(root, iter(adj[root]))]
+            while stack:
+                node, it = stack[-1]
+                advanced = False
+                for nxt in it:
+                    state = color.get(nxt, WHITE)
+                    if state == GRAY:
+                        return path[path.index(nxt):] + [nxt]
+                    if state == WHITE:
+                        color[nxt] = GRAY
+                        path.append(nxt)
+                        stack.append((nxt, iter(adj.get(nxt, []))))
+                        advanced = True
+                        break
+                if not advanced:
+                    color[node] = BLACK
+                    stack.pop()
+                    path.pop()
+        return None
+
+    def _carry_unmet_deps(self) -> list:
+        """#371 ②: 列出 fork 会丢弃、且会把某个 open 被搬运依赖从「已放弃前驱」上错误解开的 blocks 边。
+        命中条件：前驱 src 不在被搬运集合（=终态）且 status==已放弃；依赖 dst 被搬运（=open）。
+        已完成前驱的丢弃合法（§3.2 前置已满足），故不计。只读，供 closeout_fork 写前拒用。"""
+        open_ids = self.closeout_open_ids()
+        carried = {("finding", i) for i in open_ids["findings"]}
+        carried |= {("ticket", i) for i in open_ids["tickets"]}
+        unmet: list = []
+        for e in self.data["edges"]:
+            if e["type"] != EDGE_BLOCKS:
+                continue
+            src = (e["from_kind"], e["from_id"])
+            dst = (e["to_kind"], e["to_id"])
+            if src in carried or dst not in carried:
+                continue
+            row = self._resolve(src[0], src[1])
+            if row["status"] != S_ABANDONED:
+                continue
+            unmet.append({"edge_id": e["id"], "prereq": src,
+                          "prereq_status": row["status"], "dependent": dst})
+        return unmet
+
 
 # #347 ② · release 结局判别码（字符串业务码收成模块级常量，禁字面量散落；测试断言同样
 # 引用本组常量）。置于类之后 / 文件末尾是为避免推移上方任一 `basename.py:line` 锚点；
@@ -1206,3 +1349,9 @@ class DpDriven:
 RELEASE_OUTCOME_RELEASED = "released"     # 有一条在租 claim 被释放
 RELEASE_OUTCOME_NO_CLAIM = "no_claim"     # 无状态可释放（幂等 no-op，release 返回 False）
 RELEASE_OUTCOME_NOT_OWNER = "not_owner"   # 被拒：他人持有（release 侧抛 E_CLAIM_NOT_OWNER）
+
+
+# §3.2/§4.5 (issue #371 ①): 依赖环路径的可读串（如 `ticket:0 → ticket:1 → ticket:0`），
+# 供 add_blocks / validate / settlement_run 的 E_CYCLE 复用。置于文件末尾不推移上方锚点。
+def _fmt_cycle(nodes) -> str:
+    return " → ".join(f"{kind}:{nid}" for kind, nid in nodes)

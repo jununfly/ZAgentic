@@ -200,10 +200,13 @@ def _grow(model, seed, remaining, rels, pool, blocked, threshold, max_size):
 
 
 def suggest(model: DpDriven, *, threshold: float = COHESION_THRESHOLD_DEFAULT,
-            max_size: int = MAX_PLAN_SIZE_DEFAULT) -> list[Step]:
+            max_size: int = MAX_PLAN_SIZE_DEFAULT,
+            epoch: int | None = None) -> list[Step]:
     """Read-only orchestration advisor for one trigger (§4.2). Returns steps in
     application order: hotplugs first (fit existing plans), then ONE new-plan OR
-    ONE settle for what remains. Never mutates `model`."""
+    ONE settle for what remains. Never mutates `model`.
+    #371⑤ `epoch` (optional clock) is threaded to `in_flight_plans` so a hotplug target must
+    hold a live Plan Claim (§4.2); `None` ⇒ expiry not evaluated (deterministic, no clock)."""
     pool_nodes = [(it["kind"], it["id"]) for it in model.pool()]
     if not pool_nodes:
         raise DpDrivenError("E_POOL_EMPTY", "pool 为空，无可编排 items")
@@ -216,7 +219,8 @@ def suggest(model: DpDriven, *, threshold: float = COHESION_THRESHOLD_DEFAULT,
 
     # 1) §4.3 hotplug pass — items linked to an in-flight plan and not blocked.
     #    "高关联且无阻塞" per §4.3; optimizer's global routing (§4.2 [定稿]).
-    inflight = model.in_flight_plans()
+    #    #371⑤: `in_flight_plans(epoch)` yields only plans with a live CLAIM_PLAN target.
+    inflight = model.in_flight_plans(epoch=epoch)
     for tid in inflight:
         members = model._plan_inner_nodes(tid)
         for x in sorted(remaining, key=lambda k: (k[0], k[1])):
@@ -226,9 +230,16 @@ def suggest(model: DpDriven, *, threshold: float = COHESION_THRESHOLD_DEFAULT,
             if not linked:
                 continue
             plan_gain = _plan_marginal(model, tid, x, rels, pool, blocked)
+            # #371⑤: external_hold is ORTHOGONAL to derived blocked (§3.2.1) — the ticket is
+            # still groupable, but must never be advertised as 无阻塞; fold the hold into the reason.
+            node = model._resolve(*x)
+            if node.get("external_hold") is not None and node["status"] != S_DONE:
+                note = "关联，含外部等待 external_hold，解除前不可执行"
+            else:
+                note = "关联且无阻塞"
             steps.append(Step(ACT_HOTPLUG, tid, [x],
                               CohesionScore(round(plan_gain, 6), {"marginal": round(plan_gain, 6)}),
-                              f"hotplug {x} → in-flight plan {tid}（关联且无阻塞）"))
+                              f"hotplug {x} → in-flight plan {tid}（{note}）"))
             remaining.discard(x)
 
     # 2) §4.2 new-plan via best cohesive subset (seed-and-grow), else §4.5 settle.
