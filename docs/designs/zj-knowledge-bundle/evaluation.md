@@ -10,7 +10,7 @@ created: 2026-12-12
 # zj-knowledge-bundle 长期功能评测
 
 > **用途**：这是 skill 的**长期功能评测台账**，不是一次性报告。每次真实使用后追加一节
-> use-case 记录，持续跟踪六个动作的契约符合度、边界行为与回归风险。体验层面的主观反馈
+> use-case 记录，持续跟踪七个动作的契约符合度、边界行为与回归风险。体验层面的主观反馈
 > 单列在 `feedback.md`，本文只记**可机械验证的功能事实**。
 >
 > 评测口径以 `design.md` §1.4 口径冻结表 / §7.1 裁决表为 SoT；任何"偏差"必须先判断是
@@ -23,6 +23,7 @@ created: 2026-12-12
 
 | 动作 | 成功码 | 失败码 | 关键断言 | 反目标（不应发生） |
 |---|---|---|---|---|
+| `orchestrate` | 0（链完成） | 2（gate 阻塞/机械失败）/ 1（透传 audit） | 默认摄入链六刀串接；gate 阻塞 → `GATE` 提示 + 修复 hint、无 `ERROR:`；幂等重入 | 不抓网页；不自动标注；不自动建模；不落编排状态；不输出 `ERROR:` |
 | `check-input` | 0 | 2 | 机械失败 → stderr 逐条 `<path>: <problem> -> <fix>`；语义项 stdout 待确认清单；无 `ERROR:` | 不自动修复；不裁决语义；不改材料 |
 | `ingest` | 0 | 2 | 落 `sources/<slug>.fulltext.md`（+ `--emit-raw` 的 `.raw.md`）；撞 slug 且 URL 不同 → 2 | 不抓网页；不判语义；不改 git 历史 |
 | `curate` | 0 | 2 | 每个含 `x-zj-opm` 的 entry 派生块被重生成；输出 `curated: N entry(ies)` | 不改 graph；不新建 entry；不建模；不上传/导出 |
@@ -44,11 +45,30 @@ created: 2026-12-12
 
 ## 3. Use-case 记录（追加式，最新在上）
 
+### UC-004 · 2026-12-20 · 正式过程编排（裁决 #36）
+
+- **来源**：`/zj-grilling` 三轮定案后实现；过程编排 topic 的唯一权威为 `design.md` §8.9（本文只记评测事实）。
+- **TDD**：红态 8 tests（7 failure + 1 error：`orchestrate.py` 缺失）→ 实现后 8/8 全绿；skill 全量 132→140 tests OK。
+- **执行链**：`orchestrate --repo-root --material-dir --url --slug` → subprocess 串 `check-input → [GATE image] → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`。
+
+| 断言 | 期望 | 实测 | 结论 |
+|---|---|---|---|
+| 图片 gate 无决策串 | exit 2 + `image` 提示；无 `ERROR:`；ingest 未落盘 | 8 tests 内 PASS | PASS |
+| 图片 gate 部分覆盖 | 仍阻塞（缺 imgIndex） | PASS | PASS |
+| 图片 gate 放行 + 建模未做 | ingest 落盘；model gate 阻塞 exit 2 | PASS | PASS |
+| 两 gate 满足 | 链完成 exit 0；`curated`/`checked`/`rebuilt` 均出现 | PASS | PASS |
+| 纯文本材料 | 图片 gate 自动跳过；model gate 仍生效 | PASS | PASS |
+| 幂等重入 | 两次运行均 exit 0；source entry 仅一对 | PASS | PASS |
+| bundle 内无编排状态 | 无 orchestration 文件落 bundle | PASS | PASS |
+| 离线不变量 | 无网络 import | PASS | PASS |
+
+- **提交**：分支 `feat/kb-process-orchestration`，未 commit（截至记录时）。
+
 ### UC-003 · 2026-12-20 · Elad Gil 长文摄入 + 文档事实核对
 
-- **来源**：摄入 `https://mp.weixin.qq.com/s/MS6OnCeOHLnia08P-ift_g`（BeforeAGI 编译，Elad Gil《AI 10X acceleration in 2027》），repo-root `/Users/bilibili/Documents/SyncthingDrive/zagentic-kb/`。
+- **来源**：摄入 `https://mp.weixin.qq.com/s/MS6OnCeOHLnia08P-ift_g`（BeforeAGI 编译，Elad Gil《AI 10X acceleration in 2027》），repo-root 为 Human 指定的外部 git 仓库（经 `--repo-root` 传入，路径不写进 tracked 文件）。
 - **执行链**：WebFetch 抓正文 → `check-input`（exit 0，图片 advisory）→ `ingest --emit-raw`（slug=`elad-gil-ai-10x-2027`）→ `curate`（9 entry 幂等）→ `audit`（26 checked / 0 ERROR）→ `rebuild_index`。全部 exit 0。
-- **摄入默认边界（实证，非 bug）**：WebFetch 不返回图片 URL → 无 `images.json` → 图片标注 gate 未触发；`curate` 不建模 → 文章只落 source 层，未建 OPM 节点。过程编排的唯一权威见 `process-orchestration.md`。
+- **摄入默认边界（实证，非 bug）**：WebFetch 不返回图片 URL → 无 `images.json` → 图片标注 gate 未触发；`curate` 不建模 → 文章只落 source 层，未建 OPM 节点。过程编排的唯一权威见 `design.md` §8.9。
 - **文档事实核对**：比照代码修正 design.md §2.3 动作数（五→六）、§7.1 裁决数（33→35）、§8.1 快照标注、§8.7 widget 退役注记、补 §8.8（#34/#35 落地 + 当前产物基线）；修正 evaluation.md §1 动作数（四→六）、动作表补全、断言源绝对路径改仓库相对、§4-1 陈旧改进项。feedback.md 全部条目现状正确，未改。
 - **提交**：文档改动在分支 `feat/kb-process-orchestration`，未 commit（截至记录时）。
 
@@ -74,8 +94,7 @@ created: 2026-12-12
 ### UC-001 · 2026-12-12 · 摄入微信公众号长文（AINMM 五级成熟度模型）
 
 - **来源**：`https://mp.weixin.qq.com/s/VBbr0jqHSQQn1W-iwRuG8g`（大淘宝技术，木直，2026-07-15）。
-- **环境**：macOS；repo-root `/Users/bilibili/Documents/SyncthingDrive/zagentic-kb/`（外部 git 仓库，
-  运行时 `--repo-root` 传入，未写入 skill tracked 文件）。
+- **环境**：macOS；repo-root 为 Human 指定的外部 git 仓库（运行时 `--repo-root` 传入，路径不写进 skill tracked 文件）。
 - **前置**：目标目录为空且非 git → 手工 `git init` + 建最小骨架（config / index.md / graph.opm.yaml）。
 - **建模**：10 entry（1 source + 9 节点：6 object + 3 process）；graph 9 边（agent/instrument/result）
   + 1 root OPD（9 members）。刻意避开 effect 边，规避 `from_state/to_state` 必须取自 source states 的校验。

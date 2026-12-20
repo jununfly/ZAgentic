@@ -58,7 +58,7 @@ doc-kind: doc-map
 - [designs/zj-dp-driven-skill-design.md](designs/zj-dp-driven-skill-design.md) — zj-dp-driven 基准设计页（把复杂任务当作动态规划在部分可观测状态图上的一次运行：两层嵌套状态图 / 编排调度循环 / memoization 双路径 / 状态单一源 / 两段式收摊 / 验证方向种子）; authority-id: `design.dp-driven-skill`
 - [designs/zj-docs-architecture-skill-design.md](designs/zj-docs-architecture-skill-design.md) — zj-docs-architecture skill 设计文档（页面级权威绑定与 doc-map 契约的检查器）; authority-id: `design.docs-architecture-skill`
 - [designs/zj-docs-metrics-skill-design.md](designs/zj-docs-metrics-skill-design.md) — zj-docs-metrics skill 设计文档（文档健康度度量与审计阈值）; authority-id: `design.docs-metrics-skill`
-- [designs/zj-knowledge-bundle/design.md](designs/zj-knowledge-bundle/design.md) — zj-knowledge-bundle skill 设计（已收敛：OPM 节点在条目 + 边/视图在单一 graph.opm.yaml / 外部 git 仓库目录树 SoT / sqlite 仅可选缓存 / 四刀、无 export / productivity 桶）; authority-id: `design.knowledge-bundle-skill`
+- [designs/zj-knowledge-bundle/design.md](designs/zj-knowledge-bundle/design.md) — zj-knowledge-bundle skill 设计（已收敛：OPM 节点在条目 + 边/视图在单一 graph.opm.yaml / 外部 git 仓库目录树 SoT / sqlite 仅可选缓存 / 七刀、无 export / productivity 桶）; authority-id: `design.knowledge-bundle-skill`
 - [designs/zj-knowledge-bundle/evaluation.md](designs/zj-knowledge-bundle/evaluation.md) — zj-knowledge-bundle 长期功能评测（reference，supporting）; authority-id: `eval.knowledge-bundle-skill`
 - [designs/zj-knowledge-bundle/feedback.md](designs/zj-knowledge-bundle/feedback.md) — zj-knowledge-bundle 体验反馈与持续改进（reference，supporting）; authority-id: `feedback.knowledge-bundle-skill`
 - [designs/zj-knowledge-bundle/the-life-of-a-webpage.md](designs/zj-knowledge-bundle/the-life-of-a-webpage.md) — 一个网页在知识库里的一生（reference，supporting）; authority-id: `lifecycle.webpage-to-bundle`

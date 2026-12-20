@@ -10,7 +10,7 @@ model-elements: [entity.design]
 > **状态：设计已收敛 / 已实现。** 本文固化 2026-12-11 至 12-12 对 Open Knowledge Format、
 > Knowledge Catalog、OPM 数据形状与 sqlite 性能的调研和五轮追问结论，作为后续实现的 SoT。
 > §1.4 是**口径冻结表**（一个概念只定义一次，其余章节只引用，含字段登记元规则）；§7.1 列出全部
-> 已裁决项（含 2026-12-16 增补的 #21–#24）；**§7.2 无剩余开放问题**。实现落地情况见 §8；本文不含 commit、文件行号或 SHA 断言。
+> 已裁决项（含 2026-12-16 增补的 #21–#24、2026-12-20 增补的 #36 过程编排）；**§7.2 无剩余开放问题**。实现落地情况见 §8；本文不含 commit、文件行号或 SHA 断言。
 
 ## 1. Know Why：为什么不是"另一个资料库 skill"
 
@@ -124,18 +124,19 @@ them）」：状态是对象的属性，而非与对象、过程并列的一等�
 > **图注**：git 版本化发生在 Human 传入的**外部本地仓库**，不是 ZAgentic 仓；sqlite 是可选缓存，
 > 不入 git；没有 export 节点。目录树 + git 提供可迁移、可 diff、可追溯。
 
-### 2.3 六个动作（exit code 契约）
+### 2.3 七个动作（exit code 契约）
 
 **exit code 契约**（引用 §1.4 统一码表）：
 - `0` = 成功（`audit` 无 ERROR、`rebuild_index` 输出 `rebuilt`/`skipped-no-change`）。
 - `1` = 校验失败，仅 `audit` 使用，必须伴随 `ERROR:` 报告。
 - `2` = 运行时异常（未捕获异常/输入不可读/配置不可解析），任何刀都可能，**不输出 `ERROR:`**。
-  `curate`/`verify`/`ingest`/`check-input` 业务失败走 `2`，调用方据退出码区分「校验失败」与「程序崩溃」，不解析文本。
+  `curate`/`verify`/`ingest`/`check-input`/`orchestrate` 业务失败走 `2`（`orchestrate` 的 gate 阻塞是业务失败：修复提示、无 `ERROR:`），调用方据退出码区分「校验失败」与「程序崩溃」，不解析文本。
 - `rebuild_index` 是**缓存重建**（不是校验）：正常路径只输出状态行 + exit 0；异常走 `2`。
   sqlite 脏了就重建，不把缓存抬成需要审计的对象。
 
 | 动作 | 输入 | 输出 | 不做什么 |
 |---|---|---|---|
+| `orchestrate` | `--repo-root` + `--material-dir` + `--url` + 可选 `--slug` | 默认摄入链（subprocess 串六刀）：`check-input → [GATE image] → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`；gate 阻塞 → exit 2 + 修复提示（裁决 #36） | 不抓取网页、不自动标注图片、不自动建模、不落编排状态、不输出 `ERROR:` |
 | `ingest` | 通用工具已抓 clean md + assets 目录 + `--repo-root` + 可选 `--slug` | `sources/<slug>.fulltext.md`（一等 entry）+ `sources/<slug>/assets/` 注册；默认推导 bundle 内相对路径 | 不抓取网页、不判语义（哪些图有意义/正文是否截断）、不上传、不改 git 历史 |
 | `check-input` | 待摄入材料目录 | 机械校验：失败 → exit 2 + stderr 逐条 `<path>: <problem> → <fix>`；语义项 → stdout 待确认清单 | 不自动修复、不输出 `ERROR:`、不裁决语义、不改材料 |
 | `curate` | 已落盘 entry + `graph.opm.yaml` + `--repo-root`（不再直接吃网页/raw material） | 从结构重渲染派生 OPL/Mermaid 到条目正文 | 不上传、不导出、不改 git 历史、不建模 |
@@ -416,7 +417,7 @@ opds:
 
 ## 7. 裁决记录
 
-### 7.1 已裁决项（共 35 项，全部关闭）
+### 7.1 已裁决项（共 36 项，全部关闭）
 
 | # | 裁决 | 结论 | 依据 |
 |---|---|---|---|
@@ -455,15 +456,17 @@ opds:
 | 33 | C 类表格图转录 | 表格图（载体无意义）由 AI 转录为 markdown 表格 + Human 核对后替换原图，不保留原图资产；表格转录属**结构化提取**非语义分类，ROI 与 A/B 判断不同——这是 AI 参与的唯一图片环节 | zj Q5=A：表格转录比"图是否有意义"客观、可核对；Human 仍是权威（核对门），守"语义判断留 Human"精神 |
 | 34 | 本地 HTML 清单解析入 skill（F0 生产者缺口） | 抓取侧（WebFetch）静默丢图，`images.json` 实际无人产出。skill 内新增从**已落盘本地 HTML** 解析 images/v1 清单的确定性能力（`data-src`→有序 imgIndex/url/context/thumb），只读本地文件、不发网络请求、不依赖 sips；P1 prompt 硬契约要求抓取侧报告"原文 N 图 / 已含 M 图"，静默丢图视为失败。`images/v1` schema 不变（已含 thumb）；**解析本地 HTML ≠ 抓取**，不翻裁决 #26 的平台中立/无网络边界 | 2026-12-17 E2E 实证：WebFetch 54 图全丢（TC-A1-02），临时脚本逐 token 补出 54 条 manifest（A7）；来源 `plan.knowledge-bundle-ingest/v2.md` D-5。解析=本地文件操作守 #26；不新增字段守 #17 白名单 |
 | 35 | 交互产物模板化（推翻 #32 的 Q4=A widget 优先） | 推翻 #32 落地表中的"widget 表格 + 口答兜底"路径：实跑 `TC-A8-02` 证伪 widget 勾选回读（DOM 状态代理不可见），改为**可编辑 HTML/text 模板 + 决策串/修正包导出**为唯一路径；标注页与转录复核页模板固化在 skill 内（`references/templates/`），非每次临时生成；未勾选阻塞不变、AI 不得预标注/`suggested_label`、Human gate 不设下降指标。模板是 agent 展示能力，非 skill 机器校验契约 | 推翻条件：实跑 `TC-A8-02`/`TC-A10-01` 证明 widget 勾选不可回传、可编辑 textarea + 导出串才闭环；#32 其余（Human-only、标注不持久化、产物固化进 source-raw）全部保留。来源：`plan.knowledge-bundle-ingest/v2.md` D-7 |
+| 36 | 正式过程编排（第 7 刀 `orchestrate`） | 新增第 7 个公开刀 `orchestrate`：subprocess 串六刀成默认摄入链 `check-input → [GATE image] → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`；两道 gate **硬阻塞但只做机械检查**（图片材料目录决策串覆盖全部 imgIndex；建模看 source 归属 `sources[].id == src-<slug>`），判断内容仍归 Human/Agent。**不推翻** #15/#26/#32/#35（不自动标注/不建模/不抓网页）；gate 阻塞 exit 2 + 修复提示、无 `ERROR:`（沿用 #20/#28 码表，不新增码）；不落编排状态、不新增 frontmatter 字段、不动白名单；`verified` 事件不参与 gate。过程编排 topic 的唯一权威见本文 §8.9 | zj 2026-12-20 经 `/zj-grilling` 三轮定案（Q1=B 改写现状文档为统一权威、Q2=A 新增第 7 公开刀、Q3=A gate 硬阻塞、Q7=A 现场检查不落状态、Q8=A 复用 exit 2、Q9=A subprocess seam、Q10=A 保留 supporting + 同一权威）；直接回应 feedback F-01"用户以为自动建库会落空"——现在有明确入口，但 gate 仍守 Human 语义边界 |
 
 ### 7.2 剩余开放问题
 
-**无。** §7.1 的 35 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
+**无。** §7.1 的 36 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
 契约收紧增补的 #21–#24（来源：`plan.zj-kb-contract-hardening`）、同日网文存档产品化增补的
 #25–#29（来源：`plan.kb-webpage-ingest`），2026-12-17 F-A1 经 form-③ 派生增补的 #30–#31
 （来源：finding 0 + `/zj-grilling` Q1–Q7'），同日 F-A2 派生增补的 #32–#33
-（来源：finding 1 + `/zj-grilling` Q1–Q8 + `image-annotation-protocol.md`），以及 2026-12-18
-ingest E2E 复盘派生增补的 #34–#35（来源：`plan.knowledge-bundle-ingest/v2.md` D-5 / D-7），全部关闭。
+（来源：finding 1 + `/zj-grilling` Q1–Q8 + `image-annotation-protocol.md`），2026-12-18
+ingest E2E 复盘派生增补的 #34–#35（来源：`plan.knowledge-bundle-ingest/v2.md` D-5 / D-7），以及
+2026-12-20 正式过程编排增补的 #36（来源：`/zj-grilling` Q1–Q10，权威落点本文 §8.9），全部关闭。
 实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
 
 ## 8. 实现落地回灌（2026-12-12）
@@ -574,8 +577,35 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 
 **当前产物基线（2026-12-20 逐文件核对，替代 §8.1 的 2026-12-12 快照）**：
 
-- 公开刀 6 个：`check-input` / `ingest` / `curate` / `verify` / `audit` / `rebuild_index`（与 §2.3 六动作表、SKILL.md "six actions" 一致）。
-- `scripts/` 共 **12 个 `.py`**：`_core` + 6 公开刀 + 4 个 B-route 内部库（`provider`/`harness_rules`/`evaluate`/`e2e`，非公开刀，裁决 #21）+ `build_images_manifest`（#34 材料准备，非第七刀）。
+- 公开刀 7 个：`orchestrate`（#36）/ `check-input` / `ingest` / `curate` / `verify` / `audit` / `rebuild_index`（与 §2.3 七动作表、SKILL.md "seven actions" 一致）。
+- `scripts/` 共 **13 个 `.py`**：`_core` + 7 公开刀 + 4 个 B-route 内部库（`provider`/`harness_rules`/`evaluate`/`e2e`，非公开刀，裁决 #21）+ `build_images_manifest`（#34 材料准备，非公开刀）。
 - `references/` 3 个契约页（`bundle-contract`/`opm-contract`/`image-annotation-workflow`）+ `provenance.json` + `templates/` 2 个 HTML。
-- `tests/` 共 **18 个 `test_*.py`、132 个测试方法**（2026-12-20 `cd tests && python -m unittest discover -s .` 全绿，anaconda3 python3；含 B-route 与 E2E chain 测试；§8.2–§8.7 各批次的测试数均为当时快照，不累加为当前总数）。
-- 过程编排的唯一权威见 `process-orchestration.md`。
+- `tests/` 共 **19 个 `test_*.py`、140 个测试方法**（2026-12-20 `cd tests && python -m unittest discover -s .` 全绿，anaconda3 python3；含 B-route、E2E chain 与 orchestrate 测试；§8.2–§8.7 各批次的测试数均为当时快照，不累加为当前总数）。
+- 过程编排的唯一权威见本文 §8.9（本快照计数已含 #36 新增的刀与测试）。
+
+### 8.9 正式过程编排（2026-12-20，裁决 #36）——本 topic 唯一权威
+
+> 过程编排 topic 的所有设计陈述只在本节维护；其他文档（evaluation/the-life/SKILL）只保留一行引用。
+> 本节由原 `process-orchestration.md` 归并而来（2026-12-20 审查后决定单页权威，避免两段文档重复陈述）。
+
+**链与命名**：新增第 7 刀 `orchestrate --repo-root <root> --material-dir <dir> --url <url> [--slug <slug>]`，用 subprocess 串六刀成默认**摄入链**：
+`check-input → [GATE image] → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`。
+"摄入链"区别于 B-route `e2e.py` 的"决策链"（`raw→decisions` envelope 的 generate/replay）——是两个不同概念。六个 action 仍平级可单独调用，`orchestrate` 是可选便利入口、不废除独立用法。
+
+**两道强制 gate（硬阻塞，只做机械检查）**：Gate 只判"Human/Agent 有没有做"，判断内容仍归 Human——守住裁决 #15/#26/#32/#35。
+
+| Gate | 机械判据 | 放行条件 |
+|---|---|---|
+| 图片标注 | `<material>/images.json`（存在且非空） | `<material>/image-decisions.txt` 含 A/B/C 决策串（格式 `A:2,9 B:4 C:5`），覆盖每个 `imgIndex` |
+| OPM 建模 | bundle 内 | 存在带 `x-zj-opm` 的 entry，其 `sources[].id` == `src-<slug>`；slug 推导复用 `ingest.slug_from_url` 保证一致 |
+
+- 无 `images.json` 或清单为空 → 图片 gate 自动跳过（纯文本文章，#28）。
+- 决策串不进 bundle：随 material 目录（bundle 外）用完即弃（#32"标注不持久化"）。
+- 不落编排状态：建模 gate 用 source 归属判定，不依赖持久化基线；不新增 frontmatter 字段、不动 16 字段白名单；`verified` 事件不参与（advisory tier 信号，#21/#31）。
+- PyYAML 缺失时 fail loud（与 `_core` 一致），不静默降级使 gate 恒阻塞。
+
+**失败与退出码**：gate 未满足 → exit 2 + `<path>: <problem> -> <fix>` 修复提示、无 `ERROR:`（audit 独占，`#13/#20/#28`）；下游 action 退出码原样透传（audit 的 `1` 也透传）；exit code 表仍是冻结 #20 三值，不新增码。
+
+**幂等**：每次调用重扫当前状态；已落地的 source/fulltext 由 `ingest` 幂等覆盖，gate 重判，已完成步骤不重复报错；编排状态不落盘。
+
+**落地与验证**：`scripts/orchestrate.py` + `tests/test_orchestrate.py` 10 条（gate 阻塞/放行/幂等/slug 一致性/fail-loud/exit 码/离线不变量），红-绿-重构落地；skill 全量 132→142 tests OK；ontology extract/validate 无阻断、dangling 0 link。SKILL.md 六→七动作、本文 §2.3/§7.1/§7.2 同步。

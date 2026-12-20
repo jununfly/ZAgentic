@@ -54,7 +54,7 @@ URL  →  通用工具抓取全文+assets  →  [可选] build_images_manifest�
 ### S0 定位 · repo-root 从哪来
 
 - 网页 URL：`https://mp.weixin.qq.com/s/VBbr0jqHSQQn1W-iwRuG8g`，带 `?version=...&platform=mac`（抓取时用完整 URL，入库时用干净 URL）。
-- 目标库：Human 指定 `/Users/bilibili/Documents/SyncthingDrive/zagentic-kb/`，经 `--repo-root` 传入。
+- 目标库：Human 指定的外部 git 仓库（经 `--repo-root` 传入；具体路径不写进 tracked 文件）。
 - 关键约束（design 裁决 #14）：路径**不写进** skill 的 tracked 文件，只活在运行时参数与工作区记忆里。
 
 ### S1 抓取 · 网页变成文本材料
@@ -171,5 +171,5 @@ URL  →  通用工具抓取全文+assets  →  [可选] build_images_manifest�
 8. 追加一条 use-case 到 `evaluation.md` §3，一条反馈到 `feedback.md` §2（若有）。
 9. git commit（feat/chore 分离），不 push。
 
-> 注：过程编排的唯一权威见 `process-orchestration.md`；若要让 gate 成为强制默认链，需走 design §7.1 增补裁决。
+> 注：过程编排的唯一权威见 `design.md` §8.9（含裁决 #36 的 `orchestrate` 默认链与两道 gate；本剧本是它的消费者视图）。
 
