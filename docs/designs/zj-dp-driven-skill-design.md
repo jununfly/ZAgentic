@@ -191,6 +191,8 @@ model-elements: [entity.design]
 
 > **[定稿]** DP 主循环发生在**编排层**——每轮从 available pool 选出高内聚子集、定内部拓扑序、产出一个 task-plan。
 > 这不是"V 逐票排序"，而是**带抢占 + 并发 + 热插的编排调度循环**，直到 §5.1 完成判据成立。
+>
+> 消费侧"场景 → 命令序列 → 不变量自查"的全景图见 install 侧 `skills/codebase-docs/zj-dp-driven/references/dp_driven-workflows.md`（#378）；本页 §4/§5 只定契约与状态语义，不复述命令编排。
 
 ### 4.0 初始化（destination → task0 → pool bootstrap）
 
