@@ -264,11 +264,22 @@ class DpDriven:
     def add_ticket(self, ref: str | None = None, kv: dict | None = None,
                    md_path: str | None = None, derived_from_finding: int | None = None,
                    parent_id: int | None = None, task_id: int | None = None,
-                   external_hold: str | None = None, now: str | None = None) -> int:
+                   external_hold: str | None = None, now: str | None = None,
+                   idempotency_key: str | None = None) -> int:
         """Create a ticket. `task_id=None` ⇒ unassigned ⇒ in pool (§2 pool view).
-        `derived_from_finding` is the §7 Q1 物化 edge (1→n from a finding's disposition)."""
+        `derived_from_finding` is the §7 Q1 物化 edge (1→n from a finding's disposition).
+        #371④ `idempotency_key` (opt-in): recovering after an interrupt and replaying the
+        same expected product must NOT mint a second ticket — a second add with the same
+        (derived_from_finding, idempotency_key) returns the existing id with no write.
+        `None` ⇒ unchanged, so the legitimate 1→n derivation is preserved (omit or vary the
+        key per distinct product)."""
         if derived_from_finding is not None:
             self._require_finding(derived_from_finding)
+        if idempotency_key is not None:
+            for row in self.data["tickets"].values():
+                if row.get("idempotency_key") == idempotency_key \
+                        and row.get("derived_from_finding") == derived_from_finding:
+                    return row["id"]
         if parent_id is not None:
             self._require_ticket(parent_id)
         if task_id is not None:
@@ -277,7 +288,7 @@ class DpDriven:
         self.data["tickets"][str(tkid)] = {
             "id": tkid, "status": S_OPEN, "task_id": task_id,
             "derived_from_finding": derived_from_finding, "parent_id": parent_id,
-            "ref": ref, "kv": kv, "md_path": md_path,
+            "ref": ref, "kv": kv, "md_path": md_path, "idempotency_key": idempotency_key,
             "external_hold": external_hold, "created_at": now or _now(), "completed_at": None,
         }
         return tkid
@@ -1044,16 +1055,19 @@ class DpDriven:
     def _require_claim_free_or_mine(self, kind: str, ref_id: int, agent: str, epoch: int | None = None) -> None:
         """§4.4 gate: free/same-holder/settlement/EXPIRED ⇒ allowed; another live holder → E_CLAIM_HELD_BY_OTHER; #347① free ticket under a live container ancestor is reserved."""
         existing = self._find_claim(kind, ref_id)
-        if existing is None:
-            container = self.container_owner(ref_id, epoch) if kind == CLAIM_TICKET else None
-            if container is not None and container != agent:
-                raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由容器祖先 {container!r} 保留，{agent!r} 无权改写")
+        if existing is not None and (existing["agent"] == agent
+                                     or (kind == CLAIM_PLAN and existing["agent"] == SETTLEMENT_AGENT)):
+            # same holder (live or expired) or the settlement-plan sentinel ⇒ always allowed
             return
-        if existing["agent"] == agent or self._is_expired(existing, epoch):
-            return
-        if kind == CLAIM_PLAN and existing["agent"] == SETTLEMENT_AGENT:
-            return
-        raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由 {existing['agent']!r} 持有，{agent!r} 无权改写")
+        if existing is not None and not self._is_expired(existing, epoch):
+            # another holder's claim is still live ⇒ reserved
+            raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由 {existing['agent']!r} 持有，{agent!r} 无权改写")
+        # No direct claim, or an EXPIRED (inert) one → free-ticket path. #371⑥: an expired
+        # direct claim no longer masks the container reservation — it falls through here too,
+        # so a stale row cannot let a third party write a ticket a live container still holds.
+        container = self.container_owner(ref_id, epoch) if kind == CLAIM_TICKET else None
+        if container is not None and container != agent:
+            raise DpDrivenError("E_CLAIM_HELD_BY_OTHER", f"{kind}#{ref_id} 由容器祖先 {container!r} 保留，{agent!r} 无权改写")
 
     def _item_plan(self, kind: str, node_id: int) -> int | None:
         """Return the task_id an item currently belongs to (ticket.owner / first membership)."""
@@ -1126,14 +1140,19 @@ class DpDriven:
     # ── orchestration input helpers (read-only; Phase-3a optimizer) ──
     # Appended at EOF so every existing `basename.py:line` anchor above stays valid.
 
-    def in_flight_plans(self) -> list[int]:
-        """§4.2 optimizer 输入：未到终态、且非结算哨兵（§4.5）的 plan = 可被热插目标的
-        in-flight plan。纯只读，不新增存储列（不违反 §3.1 状态单一源）。"""
+    def in_flight_plans(self, epoch: int | None = None) -> list[int]:
+        """§4.2 optimizer 输入：未到终态、非结算哨兵（§4.5）、且持有一条 **live CLAIM_PLAN** 的
+        in-flight plan = 可被热插目标。#371⑤：§4.2 要求热插目标必须有有效 Plan Claim，故未认领
+        或租约已过期的 plan 被剔除。`epoch=None` ⇒ 不评估过期（仅要求存在认领行），无时钟处保持
+        确定性。纯只读，不新增存储列（不违反 §3.1 状态单一源）。"""
         out = []
         for tid, p in self.data["plans"].items():
             if p["status"] != S_OPEN:
                 continue
             if self._is_settlement_plan(int(tid)):
+                continue
+            claim = self._find_claim(CLAIM_PLAN, int(tid))
+            if claim is None or self._is_expired(claim, epoch):
                 continue
             out.append(int(tid))
         return sorted(out)

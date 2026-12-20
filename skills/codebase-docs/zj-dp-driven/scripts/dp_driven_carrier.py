@@ -102,7 +102,8 @@ CREATE TABLE IF NOT EXISTS ticket (
     md_path              TEXT,
     external_hold        TEXT,
     created_at           TEXT NOT NULL,
-    completed_at         TEXT
+    completed_at         TEXT,
+    idempotency_key      TEXT
 );
 CREATE TABLE IF NOT EXISTS edge (
     id        INTEGER PRIMARY KEY,
@@ -197,7 +198,7 @@ def load(db_path: str) -> dict:
 
         for row in conn.execute(
             "SELECT id, status, task_id, derived_from_finding, parent_id, ref, kv, "
-            "md_path, external_hold, created_at, completed_at FROM ticket ORDER BY id"
+            "md_path, external_hold, created_at, completed_at, idempotency_key FROM ticket ORDER BY id"
         ):
             tkid = row[0]
             kv = json.loads(row[6]) if row[6] else None
@@ -206,6 +207,7 @@ def load(db_path: str) -> dict:
                 "derived_from_finding": row[3], "parent_id": row[4], "ref": row[5],
                 "kv": kv, "md_path": row[7], "external_hold": row[8],
                 "created_at": row[9], "completed_at": row[10],
+                "idempotency_key": row[11],
             }
         for row in conn.execute(
             "SELECT id, type, from_kind, from_id, to_kind, to_id FROM edge ORDER BY id"
@@ -281,12 +283,13 @@ def save(db_path: str, data: dict) -> str:
         conn.execute("DELETE FROM ticket")
         conn.executemany(
             "INSERT INTO ticket(id, status, task_id, derived_from_finding, parent_id, ref, kv, "
-            "md_path, external_hold, created_at, completed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "md_path, external_hold, created_at, completed_at, idempotency_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             [
                 (t["id"], t["status"], t.get("task_id"), t.get("derived_from_finding"),
                  t.get("parent_id"), t.get("ref"),
                  json.dumps(t["kv"], ensure_ascii=False) if t.get("kv") is not None else None,
-                 t.get("md_path"), t.get("external_hold"), t["created_at"], t.get("completed_at"))
+                 t.get("md_path"), t.get("external_hold"), t["created_at"], t.get("completed_at"),
+                 t.get("idempotency_key"))
                 for t in data.get("tickets", {}).values()
             ],
         )

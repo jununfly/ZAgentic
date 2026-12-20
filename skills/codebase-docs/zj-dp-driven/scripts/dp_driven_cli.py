@@ -218,6 +218,7 @@ def cmd_ticket_add(args):
             derived_from_finding=args.derived_from_finding,
             parent_id=args.parent, task_id=args.task,
             external_hold=args.external_hold,
+            idempotency_key=args.idempotency_key,
         )
         m.save()
     _emit({"ticket_id": tkid})
@@ -451,7 +452,8 @@ def _step_to_dict(st) -> dict:
 
 def cmd_suggest(args):
     m = _open_model(args.db)
-    steps = dp_driven_optimize.suggest(m, threshold=args.threshold, max_size=args.max_size)
+    steps = dp_driven_optimize.suggest(m, threshold=args.threshold, max_size=args.max_size,
+                                       epoch=_epoch(args))
     _emit({"steps": [_step_to_dict(s) for s in steps]})
 
 
@@ -459,12 +461,14 @@ def cmd_orchestrate(args):
     if not args.execute:
         # dry-run preview: read-only, no lock, no write.
         m = _open_model(args.db)
-        steps = dp_driven_optimize.suggest(m, threshold=args.threshold, max_size=args.max_size)
+        steps = dp_driven_optimize.suggest(m, threshold=args.threshold, max_size=args.max_size,
+                                           epoch=_epoch(args))
         _emit({"executed": False, "steps": [_step_to_dict(s) for s in steps]})
         return
     with dp_driven_lock.acquire(args.db):
         m = _open_model(args.db)
-        steps = dp_driven_optimize.suggest(m, threshold=args.threshold, max_size=args.max_size)
+        steps = dp_driven_optimize.suggest(m, threshold=args.threshold, max_size=args.max_size,
+                                           epoch=_epoch(args))
         applied = dp_driven_optimize.execute(m, steps, agent=args.agent, name=args.name,
                                              epoch=_epoch(args),
                                              lease_seconds=None if args.no_lease else args.lease_seconds)
@@ -651,7 +655,10 @@ def build_parser() -> argparse.ArgumentParser:
     a = ksub.add_parser("add"); add_db(a); a.add_argument("--task", type=int)
     a.add_argument("--ref"); a.add_argument("--kv"); a.add_argument("--md-path")
     a.add_argument("--derived-from-finding", type=int); a.add_argument("--parent", type=int)
-    a.add_argument("--external-hold"); a.set_defaults(fn=cmd_ticket_add)
+    a.add_argument("--external-hold")
+    a.add_argument("--idempotency-key", dest="idempotency_key",
+                   help="#371④ 幂等：同 (finding,key) 重放复用已建 ticket，不再新建")
+    a.set_defaults(fn=cmd_ticket_add)
     asg = ksub.add_parser("assign"); add_db(asg); asg.add_argument("ticket_id", type=int)
     asg.add_argument("--task", help="task id or NULL to release (§4.1)")
     asg.set_defaults(fn=cmd_ticket_assign)
@@ -707,6 +714,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("suggest"); add_db(sp)
     sp.add_argument("--threshold", type=float, default=dp_driven_optimize.COHESION_THRESHOLD_DEFAULT)
     sp.add_argument("--max-size", type=int, default=dp_driven_optimize.MAX_PLAN_SIZE_DEFAULT)
+    sp.add_argument("--now", type=int, help="epoch seconds (default: wall clock)")   # §4.4 lease clock
     sp.set_defaults(fn=cmd_suggest)
     sp = sub.add_parser("orchestrate"); add_db(sp)
     sp.add_argument("--agent"); sp.add_argument("--name"); sp.add_argument("--execute", action="store_true")

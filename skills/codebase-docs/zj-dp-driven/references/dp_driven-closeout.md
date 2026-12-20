@@ -2,8 +2,8 @@
 
 The two-stage teardown that turns a completed DP run into durable docs + a deleted carrier.
 Design baseline: `zj-dp-driven-skill-design.md` §5.2, §5.3. Implementation:
-`dp_driven_model.py:597` `closeout_export_summary`, `:678` `closeout_verify_governed`,
-`:698` `closeout_delete_carrier`. CLI: `closeout summary / check / delete`.
+`dp_driven_model.py:608` `closeout_export_summary`, `:689` `closeout_verify_governed`,
+`:709` `closeout_delete_carrier`. CLI: `closeout summary / check / delete`.
 
 ## Why two stages (order is load-bearing)
 

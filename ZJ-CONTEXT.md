@@ -782,6 +782,24 @@ closeout fork 只搬 open 节点，blocks 边某端未搬运即丢弃留痕（#3
 `E_CARRY_UNMET_DEP` 并列出受影响边，处理前不产出 successor。前驱**已完成**则丢弃合法（§3.2 前置已满足）。
 _Avoid_: 把已放弃前驱当成已完成、静默丢弃该边、用 force 绕过暂停
 
+**派生幂等 / derivation idempotency**:
+`add_ticket(idempotency_key=…)`（ticket `idempotency_key` 列）。中断恢复重放「创建同一预期产物」时，同一
+`(derived_from_finding, idempotency_key)` 复用已建 ticket、零写入，不再误产第二张子票（issue #371 ④）。
+不同产物用不同 key、省略 key 保持原样，故 1→n 派生天然保留。
+_Avoid_: 用非空的 `ref` 兼职去重（语义不同、可空）、把幂等做成全局唯一键破坏一对多、重放时静默新建
+
+**热插资格 / hotplug eligibility**:
+optimizer 的 `suggest` hotplug 目标必须是**持 live Plan Claim 的 in-flight plan**（`in_flight_plans(epoch)` 剔除
+未认领 / 过期，§4.2，issue #371 ⑤）。仅 `external_hold` 的票**仍可归入**但 `rationale` 标『外部等待』而非『无阻塞』
+（§3.2.1 正交态不得伪装成无阻塞）。只作用于 optimizer 路由；§4.4 agent 执行期 lock-free 直接 add 不受此门。
+_Avoid_: 让未认领/过期 plan 收热插、把 external_hold 票标成无阻塞、将此门误加到 agent 直接 add 路径
+
+**过期直接 claim 惰性 / expired direct-claim inertness**:
+ticket 自身的直接 claim 一旦过期即**惰性**，`_require_claim_free_or_mine` 视同「无直接 claim」**回落容器保留判定**
+（issue #371 ⑥，§4.4 #347①）。故一个陈旧 claim 行不再掩蔽 live 容器对子票的独占——第三方写仍被 `E_CLAIM_HELD_BY_OTHER`
+挡下。#347 的委派（他人主动 `claim` 子票、live 直接 claim 优先）在 `claim()` 路径，不受本判定影响。
+_Avoid_: 让过期直接 claim 短路放行第三方写、把惰性判据漏进 `claim()` 破坏委派、live 他人 claim 也回落容器
+
 **Disposition / 处置 (§3.5)**:
 Marking a finding terminal AND removing it from every plan that holds it, so it is never
 re-processed; its downstream (tickets / new findings / new task / scoped detail) is dispatched

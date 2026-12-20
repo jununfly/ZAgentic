@@ -24,7 +24,7 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `finding dispose DB <id> --to {已完成\|已放弃}` | §3.5 处置 | `:225` `dispose_finding` |
 | `finding membership add DB <fid> --task <tid>` | §3.4 多归属 | `:208` `add_finding_membership` |
 | `finding membership remove DB <fid> --task <tid>` | §3.4 | `:216` `remove_finding_membership` |
-| `ticket add DB [--task T] [--ref R] [--kv JSON] [--md-path P] [--derived-from-finding F] [--parent T] [--external-hold R]` | §2 / §3.4 / §7 Q1 | `:246` `add_ticket` |
+| `ticket add DB [--task T] [--ref R] [--kv JSON] [--md-path P] [--derived-from-finding F] [--parent T] [--external-hold R] [--idempotency-key K]` | §2 / §3.4 / §7 Q1；`#371④` `--idempotency-key`：同 `(finding,key)` 重放复用已建 ticket（不重复产子票），省略则保持 1→n | `dp_driven_model.py:264` `add_ticket` |
 | `ticket assign DB <id> --task <tid\|NULL>` | §4.3 热插 (§4.4 lock-free) | `:267` `assign_ticket` |
 | `ticket status DB <id> --set {…} [--agent A] [--now EPOCH]` | §4.4 ticket-claim gate（过期 ⇒ 视为无人持有） | `:275` `set_ticket_status` |
 | `blocks add DB --from KIND:ID --to KIND:ID` | §3.2 blocks edge | `:291` `add_blocks` |
@@ -39,7 +39,7 @@ PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" 
 | `release DB {plan\|ticket} <id> [--agent A \| --force]` | §4.4 / §4.1 抢占；输出带判别码 `reason ∈ {released, no_claim, not_owner}`（`#347②`，**不改 `released` bool 语义**） | `:507` `release` · 只读判别 `:915` `claim_release_reason` |
 | `claims list DB [--now EPOCH]` | §4.4 观测（含派生 `expired`） | `:533` `list_claims` |
 | `settlement run DB [--name TEXT]` | §4.5（结算轮的**唯一**实现入口） | `:544` `settlement_run` |
-| `suggest DB [--threshold F] [--max-size N]` | §3.6 F3 / §4.2 (read-only) | `dp_driven_optimize.py:suggest` |
+| `suggest DB [--threshold F] [--max-size N] [--now EPOCH]` | §3.6 F3 / §4.2 (read-only)；`#371⑤` 热插目标须持 live Plan Claim（`--now` 判过期），`external_hold` 票仍可归入但理由标『外部等待』非『无阻塞』 | `dp_driven_optimize.py:suggest` |
 | `orchestrate DB --agent A [--execute] [--name T] [--threshold F] [--max-size N] [--now EPOCH] [--lease-seconds N \| --no-lease]` | §4.2 routing；`--execute` 造的 plan-claim 带**真实租约**（§4.4，Phase-4d）；`settle` 步委派 `settlement_run` 并同样落 §9-5 `settlement` 事件（W5） | `dp_driven_optimize.py:suggest/execute` |
 | `viz DB [--out PATH] [--format mermaid\|html] [--assets cdn\|inline] [--js-path P] [--now EPOCH]` | §6 R1–R6 + R7 (read-only)；`--now` 对**两种格式**同样生效（过期 ⇒ `plan_paused`，Phase-4d） | `dp_driven_viz.py:render` · `dp_driven_viz_html.py:render_html` |
 | `metrics record DB --type {token,…} [--value N] [--agent A] [--kind K] [--ref-id I]` | §9-1 外部事实 / 修补 | `dp_driven_metrics.py:273` `append_event` |
