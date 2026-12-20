@@ -318,6 +318,7 @@ class ExitCodeAllowlistTest(Ruling1Case):
                 "UNMAPPED_PAGE",
                 "UNGOVERNED_CORPUS",
                 "DEBRIEF_NOT_EXTRACTED",
+                "EXTRACTION_GAP",
                 "UNRESOLVED_SOURCE_ID",
                 "ORPHAN_PAGE",
                 "SLOP_HISTORY_LEAK",

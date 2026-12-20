@@ -1400,6 +1400,87 @@ RETRO_RECEIPT_RE = re.compile(
 RETRO_UNRESOLVED = frozenset({"", "pending", "tbd", "待抽取"})
 
 
+def debrief_receipts(
+    root: Path, process_names: list[str], reads: list[str]
+) -> list[dict[str, str]]:
+    """Structured extraction receipts, one per retro H2 entry.
+
+    Shared parser for both the legacy signal (``scan_debrief_receipts``) and
+    the #381 ``extraction_audit`` report block — one source of truth for the
+    receipt state, so the two views cannot drift.
+    """
+    entries: list[dict[str, str]] = []
+    docs = root / "docs"
+    for name in process_names:
+        directory = docs / name
+        if name != "debriefs" or not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*.md")):
+            page = relative(root, path)
+            if page not in reads:
+                reads.append(page)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            boundaries: list[tuple[int, str]] = []
+            for lineno, line in enumerate(lines, 1):
+                match = RETRO_H2_RE.match(line)
+                if match:
+                    boundaries.append((lineno, match.group("entry").strip()))
+            for idx, (lineno, entry) in enumerate(boundaries):
+                end = boundaries[idx + 1][0] - 1 if idx + 1 < len(boundaries) else len(lines)
+                value: str | None = None
+                for body in lines[lineno:end]:
+                    receipt = RETRO_RECEIPT_RE.match(body)
+                    if receipt:
+                        value = receipt.group("value").strip().strip("`").strip()
+                        break
+                resolved = value is not None and value.casefold() not in RETRO_UNRESOLVED
+                state = "gap"
+                if resolved and value.casefold() in ("none", "n/a"):
+                    state = "process-only"
+                elif resolved:
+                    state = "landed"
+                entries.append({
+                    "path": page,
+                    "entry": entry,
+                    "line": str(lineno),
+                    "state": state,
+                    "target": value if state == "landed" else "",
+                })
+    return entries
+
+
+def build_extraction_audit(
+    root: Path, process_names: list[str], reads: list[str]
+) -> tuple[dict[str, object], list[dict[str, str]]]:
+    """Issue #381: structured value->landing-site view + signal-only gap diag.
+
+    Never a gate (same discipline as DEBRIEF_NOT_EXTRACTED): the audit is a
+    proposal input so a Human can confirm extraction without reading every
+    process file. A ``gap`` unit fires one EXTRACTION_GAP signal naming the
+    unit and its line.
+    """
+    entries = debrief_receipts(root, process_names, reads)
+    gaps = [e for e in entries if e["state"] == "gap"]
+    diagnostics = [{
+        "code": "EXTRACTION_GAP",
+        "path": e["path"],
+        "entry": e["entry"],
+        "line": e["line"],
+        "signal": True,
+        "message": (
+            f"extraction audit: '{e['entry']}' has no durable landing site "
+            "— extract its value or record 'extracted-to: none' before "
+            "confirming deletion (signal only, never a gate)"
+        ),
+    } for e in gaps]
+    counts = {
+        "landed": sum(1 for e in entries if e["state"] == "landed"),
+        "gap": len(gaps),
+        "process-only": sum(1 for e in entries if e["state"] == "process-only"),
+    }
+    return {"entries": entries, "counts": counts}, diagnostics
+
+
 def scan_debrief_receipts(
     root: Path, process_names: list[str], reads: list[str]
 ) -> list[dict[str, str]]:
@@ -1783,6 +1864,12 @@ def report(
         proposal["diagnostics"].extend(  # type: ignore[index]
             scan_debrief_receipts(root, process_names, reads)
         )
+        # Issue #381: structured extraction audit + gap signal. The report
+        # now shows which process units already have a durable landing site,
+        # so a Human confirms extraction from the report, not by reading files.
+        audit, audit_diagnostics = build_extraction_audit(root, process_names, reads)
+        proposal["extraction_audit"] = audit
+        proposal["diagnostics"].extend(audit_diagnostics)  # type: ignore[index]
         # T12: plan-modification source IDs must resolve to a local spec draft.
         proposal["diagnostics"].extend(  # type: ignore[index]
             scan_source_id_receipts(root, process_names, reads)
@@ -1851,7 +1938,21 @@ def report(
             )
     process_paths = [path for paths in proposal["inventory"]["process_material"].values() for path in paths]  # type: ignore[index,union-attr]
     if process_paths:
-        proposal["proposed_actions"] = [{"action": "review-process-material", "targets": process_paths, "confirmation": "Human confirms any durable extraction and each deletion candidate"}]
+        proposal["proposed_actions"] = [{
+            "action": "review-process-material",
+            "targets": process_paths,
+            "confirmation": {
+                "confirm_extraction": {
+                    "input": "extraction_audit",
+                    "extraction_audit": "report.extraction_audit",
+                    "note": "Human rules on gap units only; landed/process-only need no re-read",
+                },
+                "confirm_deletion": {
+                    "targets": "proposed_actions.review-process-material.targets",
+                    "note": "Human confirms each deletion candidate; never fires on a signal alone",
+                },
+            },
+        }]
     return proposal
 
 
@@ -1877,6 +1978,7 @@ SIGNAL_CODES = frozenset({
     "UNMAPPED_PAGE",
     "UNGOVERNED_CORPUS",
     "DEBRIEF_NOT_EXTRACTED",
+    "EXTRACTION_GAP",
     "UNRESOLVED_SOURCE_ID",
     "ORPHAN_PAGE",
     "SLOP_HISTORY_LEAK",
