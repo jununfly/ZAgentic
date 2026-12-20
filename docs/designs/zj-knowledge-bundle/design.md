@@ -124,7 +124,7 @@ them）」：状态是对象的属性，而非与对象、过程并列的一等�
 > **图注**：git 版本化发生在 Human 传入的**外部本地仓库**，不是 ZAgentic 仓；sqlite 是可选缓存，
 > 不入 git；没有 export 节点。目录树 + git 提供可迁移、可 diff、可追溯。
 
-### 2.3 五个动作（exit code 契约）
+### 2.3 六个动作（exit code 契约）
 
 **exit code 契约**（引用 §1.4 统一码表）：
 - `0` = 成功（`audit` 无 ERROR、`rebuild_index` 输出 `rebuilt`/`skipped-no-change`）。
@@ -416,7 +416,7 @@ opds:
 
 ## 7. 裁决记录
 
-### 7.1 已裁决项（共 33 项，全部关闭）
+### 7.1 已裁决项（共 35 项，全部关闭）
 
 | # | 裁决 | 结论 | 依据 |
 |---|---|---|---|
@@ -470,8 +470,8 @@ ingest E2E 复盘派生增补的 #34–#35（来源：`plan.knowledge-bundle-ing
 
 本节记录已实现产物相对本设计的**事实状态与偏差**，不改变 §1.4 口径表、也不新增裁决。裁决仍以 §7.1 为准；实现细节以 skill 内的 `SKILL.md` 与 `references/` 为准。
 
-### 8.1 产物形状
-公共 skill `skills/productivity/zj-knowledge-bundle/` 已实现：`SKILL.md`、`references/bundle-contract.md`、`references/opm-contract.md`、`scripts/{_core,curate,verify,audit,rebuild_index}.py`（共享核心 `_core.py` 承载 §1.4 登记表和校验引擎）、`tests/{_fixture,test_bundle_contract,test_opm_graph,test_audit_contract}.py`。§5.1 的目录建议落地，多出的 `_core.py` 是四刀共用规则单一源，未违反任何裁决。
+### 8.1 产物形状（2026-12-12 基线快照）
+公共 skill `skills/productivity/zj-knowledge-bundle/` 当时已实现：`SKILL.md`、`references/bundle-contract.md`、`references/opm-contract.md`、`scripts/{_core,curate,verify,audit,rebuild_index}.py`（共享核心 `_core.py` 承载 §1.4 登记表和校验引擎）、`tests/{_fixture,test_bundle_contract,test_opm_graph,test_audit_contract}.py`。§5.1 的目录建议落地，多出的 `_core.py` 是当时四刀共用规则单一源，未违反任何裁决。**当前产物形状以 §8.8 为准**（本段仅记录 2026-12-12 历史基线，不再随后续增刀更新）。
 
 ### 8.2 验收实测
 - §5.4 的 31 条红测先全 FAIL、实现后全绿（`unittest discover`，anaconda3 python）。
@@ -554,7 +554,7 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 
 | 裁决 | 落地事实 | 验证锚点 |
 |---|---|---|
-| #32 图片清单 + Human 标注 | `check-input` 机械校验 `images.json`（schema=images/v1、必需字段、imgIndex 唯一）；`references/image-annotation-workflow.md` 记录 agent 侧 A/B/C 勾选流程（widget 表格 + 口答兜底）；**标注不持久化**——产物固化进 source-raw，临时决策随材料目录（bundle 外）丢弃 | test_images_manifest 5 条 + check_input 回归 5 条 |
+| #32 图片清单 + Human 标注 | `check-input` 机械校验 `images.json`（schema=images/v1、必需字段、imgIndex 唯一）；`references/image-annotation-workflow.md` 记录 agent 侧 A/B/C 勾选流程（**可编辑 HTML/text 模板 + 导出决策串**为唯一路径，见裁决 #35；原 widget 表格 + 口答兜底已被推翻）；**标注不持久化**——产物固化进 source-raw，临时决策随材料目录（bundle 外）丢弃 | test_images_manifest 5 条 + check_input 回归 5 条 |
 | #33 C 类表格转录 | C 类表格图由 AI 转录 md 表格 + Human 核对后写进正文、不保留原图；是唯一 AI 参与的图片环节（结构化提取非语义分类） | workflow 文档 Human 核对门（非机械化，文档锚） |
 
 关键裁决：不引入 AI 预标注 / `suggested_label`（zj：做不好不如不做，属"源如何加工成原始物料"
@@ -562,3 +562,20 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 三段式链路（源→原始物料低频可重标、原始物料→制品高频不接触标注）与 F-A1 的 `--from-raw` 咬合。
 验收基线：**115 tests**（110 + 新增 images 5）；dangling refs 0 link。
 > closeout 顺序铁律：本节回灌完成后才允许清理 `docs/plans/zj-to-plan/kb-webpage-ingest/`。
+
+### 8.8 清单解析与模板化落地（2026-12-18，裁决 #34–#35）+ 当前产物基线（2026-12-20 核对）
+
+本节补齐 §7.1 中 #34/#35 长期落点，并把 §8.1 的历史快照更新到当前代码事实。两项裁决均已实现：
+
+| 裁决 | 落地事实 | 验证锚点 |
+|---|---|---|
+| #34 本地 HTML 清单解析 | `scripts/build_images_manifest.py` 读已落盘 HTML 的 `data-src`，产出有序 `images/v1` 清单（imgIndex/url/context/thumb）；只读本地、不发网络、不依赖 sips | test_images_manifest_builder 8 条；test_e2e_v2_chain 跨 CLI seam 3 条 |
+| #35 交互产物模板化 | `references/templates/{annotation-template,review-template}.html` 固化标注页/转录复核页；决策串导出为唯一回传路径；`image-annotation-workflow.md` 已按 #35 改写（widget 路径退役） | 文档锚（模板是 agent 展示能力，非机器校验契约） |
+
+**当前产物基线（2026-12-20 逐文件核对，替代 §8.1 的 2026-12-12 快照）**：
+
+- 公开刀 6 个：`check-input` / `ingest` / `curate` / `verify` / `audit` / `rebuild_index`（与 §2.3 六动作表、SKILL.md "six actions" 一致）。
+- `scripts/` 共 **12 个 `.py`**：`_core` + 6 公开刀 + 4 个 B-route 内部库（`provider`/`harness_rules`/`evaluate`/`e2e`，非公开刀，裁决 #21）+ `build_images_manifest`（#34 材料准备，非第七刀）。
+- `references/` 3 个契约页（`bundle-contract`/`opm-contract`/`image-annotation-workflow`）+ `provenance.json` + `templates/` 2 个 HTML。
+- `tests/` 共 **18 个 `test_*.py`、132 个测试方法**（2026-12-20 `cd tests && python -m unittest discover -s .` 全绿，anaconda3 python3；含 B-route 与 E2E chain 测试；§8.2–§8.7 各批次的测试数均为当时快照，不累加为当前总数）。
+- 过程编排的唯一权威见 `process-orchestration.md`。

@@ -10,7 +10,7 @@ created: 2026-12-12
 # zj-knowledge-bundle 长期功能评测
 
 > **用途**：这是 skill 的**长期功能评测台账**，不是一次性报告。每次真实使用后追加一节
-> use-case 记录，持续跟踪四个动作的契约符合度、边界行为与回归风险。体验层面的主观反馈
+> use-case 记录，持续跟踪六个动作的契约符合度、边界行为与回归风险。体验层面的主观反馈
 > 单列在 `feedback.md`，本文只记**可机械验证的功能事实**。
 >
 > 评测口径以 `design.md` §1.4 口径冻结表 / §7.1 裁决表为 SoT；任何"偏差"必须先判断是
@@ -19,13 +19,15 @@ created: 2026-12-12
 ## 1. 评测动作与断言表
 
 对每个动作，评测只看**可观测输出**（exit code、stdout、磁盘产物），不解析文本语义。
-评测基线与断言来源：`/Users/bilibili/.workbuddy/skills/zj-knowledge-bundle/tests/` 与 `SKILL.md`。
+评测基线与断言来源：`skills/productivity/zj-knowledge-bundle/tests/`（仓库源）与 `SKILL.md`；安装态副本在 `~/.codex/skills`、`~/.workbuddy/skills`、`~/.claude/skills`，以仓库源为 SoT。
 
 | 动作 | 成功码 | 失败码 | 关键断言 | 反目标（不应发生） |
 |---|---|---|---|---|
-| `curate` | 0 | 2 | 每个含 `x-zj-opm` 的 entry 派生块被重生成；输出 `curated: N entry(ies)` | 不改 graph；不新建 entry；不上传/导出 |
-| `verify` | 0 | 2 | 重算 trust tier / freshness，产出 generated/verified 事件 | 不把 tier 落库为字段或缓存列 |
-| `audit` | 0（通过）/ 1（校验失败带 `ERROR:`） | 2（运行时异常） | 报告含 `checked: N`；结构性错误（边引用缺失节点、未登记字段、方向错、effect 状态非法）为 ERROR | 不自动修复；不静默跳过；不读缓存 |
+| `check-input` | 0 | 2 | 机械失败 → stderr 逐条 `<path>: <problem> -> <fix>`；语义项 stdout 待确认清单；无 `ERROR:` | 不自动修复；不裁决语义；不改材料 |
+| `ingest` | 0 | 2 | 落 `sources/<slug>.fulltext.md`（+ `--emit-raw` 的 `.raw.md`）；撞 slug 且 URL 不同 → 2 | 不抓网页；不判语义；不改 git 历史 |
+| `curate` | 0 | 2 | 每个含 `x-zj-opm` 的 entry 派生块被重生成；输出 `curated: N entry(ies)` | 不改 graph；不新建 entry；不建模；不上传/导出 |
+| `verify` | 0 | 2 | 重算 trust tier / freshness，产出 generated/verified 事件；raw 漂移 → `STALE:` advisory | 不把 tier 落库为字段或缓存列；stale 不发 `ERROR:` |
+| `audit` | 0（通过）/ 1（校验失败带 `ERROR:`） | 2（运行时异常） | 报告含 `checked: N`；结构性错误（边引用缺失节点、未登记字段、方向错、effect 状态非法、bundle 内 assets 缺失）为 ERROR；外链断链仅 WARN | 不自动修复；不静默跳过；不读缓存 |
 | `rebuild_index` | 0 | 2 | 输出 `rebuilt`；缓存 digest 写入 meta；缓存名写入 `.gitignore` | 不覆盖目录树；不输出 `ERROR:` |
 
 **exit code 是唯一契约**：调用方据码分支，不读文案。
@@ -41,6 +43,14 @@ created: 2026-12-12
 | 摄入自动化度 | 从原始材料到可 audit 库所需的手动步骤 | **低**：需手工建 entry + graph（curate 不建 entry） | 见 §4 改进项 |
 
 ## 3. Use-case 记录（追加式，最新在上）
+
+### UC-003 · 2026-12-20 · Elad Gil 长文摄入 + 文档事实核对
+
+- **来源**：摄入 `https://mp.weixin.qq.com/s/MS6OnCeOHLnia08P-ift_g`（BeforeAGI 编译，Elad Gil《AI 10X acceleration in 2027》），repo-root `/Users/bilibili/Documents/SyncthingDrive/zagentic-kb/`。
+- **执行链**：WebFetch 抓正文 → `check-input`（exit 0，图片 advisory）→ `ingest --emit-raw`（slug=`elad-gil-ai-10x-2027`）→ `curate`（9 entry 幂等）→ `audit`（26 checked / 0 ERROR）→ `rebuild_index`。全部 exit 0。
+- **摄入默认边界（实证，非 bug）**：WebFetch 不返回图片 URL → 无 `images.json` → 图片标注 gate 未触发；`curate` 不建模 → 文章只落 source 层，未建 OPM 节点。过程编排的唯一权威见 `process-orchestration.md`。
+- **文档事实核对**：比照代码修正 design.md §2.3 动作数（五→六）、§7.1 裁决数（33→35）、§8.1 快照标注、§8.7 widget 退役注记、补 §8.8（#34/#35 落地 + 当前产物基线）；修正 evaluation.md §1 动作数（四→六）、动作表补全、断言源绝对路径改仓库相对、§4-1 陈旧改进项。feedback.md 全部条目现状正确，未改。
+- **提交**：文档改动在分支 `feat/kb-process-orchestration`，未 commit（截至记录时）。
 
 ### UC-002 · 2026-12-16 · 网文全文+图片存档产品化（裁决 #25–#29 落地）
 
@@ -87,7 +97,7 @@ created: 2026-12-12
 
 | # | 观察 | 分类 | 建议 |
 |---|---|---|---|
-| 1 | `curate` 不建 entry，摄入需人工从原始材料切分节点、写 frontmatter、写 graph | **设计如此**（§2.3 四动作不含 ingest） | 若降低摄入门槛，新增独立 `ingest` 刀或在 SKILL.md 给出"建 entry 模板 + OPM 建模 checklist"，不改 curate 语义 |
+| 1 | `curate` 不建 entry、不建模；网页摄入后默认只落 `source-fulltext`/`source-raw`，OPM 建模需人工从材料切分节点、写 frontmatter、写 graph | **设计如此**（裁决 #15/#26/#32/#35：语义判断留 Human/Agent，不机械化；已由 `ingest`/`check-input` 刀承接材料侧，见 UC-002） | 已落地材料侧脚手架（ingest/check-input/build_images_manifest + 标注模板）；OPM 建模刻意保留人工，不新增自动建模刀——若未来降低门槛，走 §7.1 增补裁决，不改 curate 语义 |
 | 2 | 边类型选择有方向/状态陷阱：effect 需 `from_state/to_state` 且在 source `states` 内；方向按 ISO 19450 | 设计约束，非 bug | 在 SKILL.md 增加常见错误示例（尤其 effect 与 consumption/result 的 state 禁区） |
 | 3 | `opd_id` 必须指向真实存在的 OPD，否则语义悬挂（audit 当前不强制校验引用存在） | 潜在校验缺口 | audit 增一条：entry 的 `opd_id` 若给出须在 `opds[].id` 集合内（记忆点：本次人工修正过） |
 | 4 | 外部 git 仓库需人工 `git init`；audit 对非 git 报 ERROR 但无 init 辅助 | 设计如此（裁决 #14 Human 提供仓库） | SKILL.md 明示"首次需 git init"作为前置步骤 |

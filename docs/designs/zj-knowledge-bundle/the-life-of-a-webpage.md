@@ -19,12 +19,15 @@ created: 2026-12-12
 ## 0. 一句话路线图
 
 ```
-URL  →  通用工具抓取全文+assets  →  check-input 预检  →  ingest（全文 entry + 资产）
-     →  source entry（来源追踪）→  OPM 建模（object / process / edge / OPD）
+URL  →  通用工具抓取全文+assets  →  [可选] build_images_manifest（本地 HTML → images/v1 清单）
+     →  [GATE·Human] 图片 A/B/C 标注（裁决 #32/#35，未勾选阻塞）
+     →  check-input 预检  →  ingest --emit-raw（source-raw 源 + fulltext 制品 + 资产）
+     →  OPM 建模（object / process / edge / OPD，[GATE·Human/Agent] 语义判断，不机械化）
      →  entry .md（frontmatter + 正文，结构唯一权威）
      →  graph.opm.yaml（边与视图唯一权威）
      →  curate（派生 OPL/Mermaid）
      →  audit（结构完整性 + 字段白名单 + 派生一致性）
+     →  verify（tier/freshness + raw 漂移 advisory）
      →  rebuild_index（可选缓存）
      →  git commit（版本化 checkpoint）
 ```
@@ -35,12 +38,14 @@ URL  →  通用工具抓取全文+assets  →  check-input 预检  →  ingest�
 |---|---|---|---|---|
 | S0 | 定位 | URL | 目标 repo-root | Human 运行时 `--repo-root` |
 | S1 | 抓取 | URL | 全文 + assets（通用工具产出 clean md） | 临时材料，非 SoT（抓取不进 skill，裁决 #26） |
-| S1b | 预检 | 材料目录 | 机械校验 + 待确认清单 | `check-input`（stdout/stderr，非持久化） |
-| S2 | 来源追踪 + 全文存档 | 全文 + 元数据 | `sources/*.md`（摘要）+ `sources/*.fulltext.md`（全文，一等 entry）+ `assets/` | entry .md（裁决 #25：全文升格持久化） |
-| S3 | OPM 建模 | 全文语义 | object/process 清单 + 边 + OPD | 人脑设计，尚未落盘 |
+| S1b | 清单 + 标注（可选/Human gate） | 本地 HTML | `images/v1` 清单 + A/B/C 决策 | `build_images_manifest.py` + 标注模板（#32/#34/#35，未勾选阻塞） |
+| S1c | 预检 | 材料目录 | 机械校验 + 待确认清单 | `check-input`（stdout/stderr，非持久化） |
+| S2 | 来源追踪 + 源/制品存档 | 全文 + 元数据 | `sources/*.md`（摘要）+ `sources/*.raw.md`（源，#30）+ `sources/*.fulltext.md`（制品，一等 entry，#25）+ `assets/` | entry .md |
+| S3 | OPM 建模（Human/Agent gate） | 全文语义 | object/process 清单 + 边 + OPD | 人脑设计，尚未落盘；**不机械化**（#15/#26） |
 | S4 | 落盘 | 建模结果 | entry .md ×N + graph.opm.yaml | **目录树（唯一 SoT）** |
 | S5 | 派生 | 结构 | OPL 句子 + Mermaid 块 | entry 正文（派生，不可手改） |
 | S6 | 审计 | 整库 | `checked: N` + ERROR/WARN | stdout（只读校验） |
+| S6b | 校验事件 | 整库 | tier/freshness 重算 + `STALE:` advisory | stdout（advisory 不落字段，#31） |
 | S7 | 缓存 | 整库 | sqlite cache（可选） | 非 SoT、不进 git |
 | S8 | 版本化 | 变更集 | commit | git 历史 |
 
@@ -68,7 +73,8 @@ URL  →  通用工具抓取全文+assets  →  check-input 预检  →  ingest�
 - 落盘：`ai-native/sources/ainmm-article.md`，`type: source`，**无 `x-zj-opm`**（来源追踪不是 OPM 节点，不进图）。
 - frontmatter 写入：`sources[].url`（干净 URL）、`generated.at/by`（摄入时间 + 工具签名）、`stale_after`（365d）、`tags`、`status`。
 - 正文冻结：摘要、章节大纲、关键数据点（逐字保留数值：42% AI 代码、30→48 分、置信度阈值 90/60/30 等）。
-- **全文升格（裁决 #25）**：`ingest` 另落 `sources/ainmm-article.fulltext.md`（`type: source-fulltext`，一等 entry），正文元信息块记 URL/抓取时间/sha256；有意义图片作资产存 `sources/ainmm-article/assets/`，全文用相对路径引用。网页过期后全文可回看。
+- **全文升格（裁决 #25）**：`ingest` 另落 `sources/ainmm.fulltext.md`（`type: source-fulltext`，一等 entry；slug 取 `ainmm`，与来源追踪 entry `ai-native/sources/ainmm-article.md` 区分），正文元信息块记 URL/抓取时间/sha256；有意义图片作资产存 `sources/ainmm/assets/`，全文用相对路径引用。网页过期后全文可回看。
+- **源层（裁决 #30/#31）**：`ingest --emit-raw` 同时落 `sources/ainmm.raw.md`（`type: source-raw`，轻度清洗的源），fulltext 制品以共享 `sources[].id` + 正文 `raw_ref` 绑定源；改料或生产者升级后 `ingest --from-raw` 从源重编，`verify` 对 raw 漂移发 `STALE:` advisory。
 - 意义：网页可能消失，但**它来过这件事 + 它说了什么**都被永久追踪，且后续所有概念节点可通过 `sources[].id` 归责。
 
 ### S3 OPM 建模 · 网页的语义被拆成"物"与"过程"
@@ -155,11 +161,15 @@ URL  →  通用工具抓取全文+assets  →  check-input 预检  →  ingest�
 
 ## 5. 复用剧本（下次摄入一个新的网页）
 
-1. 确定 repo-root（Human 给绝对路径，运行时传入）。
-2. 用通用工具抓取 clean md + assets → `check-input <material-dir>` 预检 → `ingest --url --fulltext --assets` 落全文 entry + 资产 → 写/更新 `sources/<slug>.md` 来源追踪（无 x-zj-opm）。
-3. 列 object（名词）/ process（动词）/ edge / OPD；边优先 agent/instrument/result，effect 慎用。
-4. 写 entry .md（核对字段白名单、id==路径、opd_id 指向真实 OPD）+ 唯一 graph.opm.yaml。
-5. `curate` → `audit`（期望 checked>0、0 ERROR）→ `rebuild_index`。
-6. 追加一条 use-case 到 `evaluation.md` §3，一条反馈到 `feedback.md` §2（若有）。
-7. git commit（feat/chore 分离），不 push。
+1. 确定 repo-root（Human 给绝对路径，运行时 `--repo-root` 传入）。
+2. 用通用工具抓取 clean md + assets；若手上有本地 HTML，先 `build_images_manifest.py` 出 `images/v1` 清单（#34）。
+3. **[GATE·Human]** 清单含图时按 `image-annotation-workflow.md` 逐张 A/B/C 勾选（#32/#35，未勾选阻塞）；无图则跳过。`check-input <material-dir>` 预检。
+4. `ingest --url --fulltext --assets --emit-raw` 落 `sources/<slug>.raw.md`（源）+ `sources/<slug>.fulltext.md`（制品）+ 资产；写/更新来源追踪 entry（无 x-zj-opm）。
+5. **[GATE·Human/Agent]** 列 object（名词）/ process（动词）/ edge / OPD；边优先 agent/instrument/result，effect 慎用。**此步是语义判断，不机械化**（#15/#26/#32/#35）——`ingest`/`curate` 不会自动建模。
+6. 写 entry .md（核对字段白名单、id==路径、opd_id 指向真实 OPD）+ 唯一 graph.opm.yaml。
+7. `curate` → `audit`（期望 checked>0、0 ERROR）→ `verify`（重算 tier/freshness，留意 `STALE:`）→ `rebuild_index`。
+8. 追加一条 use-case 到 `evaluation.md` §3，一条反馈到 `feedback.md` §2（若有）。
+9. git commit（feat/chore 分离），不 push。
+
+> 注：过程编排的唯一权威见 `process-orchestration.md`；若要让 gate 成为强制默认链，需走 design §7.1 增补裁决。
 
