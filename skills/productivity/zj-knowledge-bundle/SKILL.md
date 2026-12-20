@@ -16,10 +16,11 @@ cache that is rebuilt when stale.
 > The bundle root is passed at runtime via `--repo-root` — never hardcoded, never
 > defaulted into this repo, never written as an absolute path into any tracked file.
 
-## Do What — the six actions
+## Do What — the seven actions
 
 | Action | Input | Output | Does NOT |
 | --- | --- | --- | --- |
+| `orchestrate` | `--repo-root` + `--material-dir` + `--url` + optional `--slug` | default ingestion chain via subprocess: `check-input → [GATE image] → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`; blocked gate -> exit 2 + fix hint, no `ERROR:` (#36) | fetch web, auto-label images, auto-model nodes, persist gate state, emit `ERROR:` |
 | `check-input` | material dir (generic-tool-produced clean md + assets) | mechanical preflight: exit 2 + `<path>: <problem> -> <fix>` on stderr; semantic items -> stdout 待确认 checklist | auto-fix, emit `ERROR:`, judge semantics, mutate material |
 | `ingest` | clean md + assets + `--repo-root` + optional `--slug`; modes: default / `--emit-raw` / `--from-raw <id>` | `sources/<slug>.fulltext.md` (first-class entry) + `sources/<slug>/assets/` at bundle-internal relative paths; `--emit-raw` also writes `sources/<slug>.raw.md` (source layer, #30); `--from-raw` rebuilds artifact from source (#31) | fetch web, judge semantics, upload, rewrite git history |
 | `curate` | already-landed entries + `graph.opm.yaml` + `--repo-root` | re-render derived OPL/Mermaid from structure into entry bodies | upload, export, rewrite git history, model nodes, read web/raw material directly |
@@ -29,12 +30,12 @@ cache that is rebuilt when stale.
 
 **Exit codes** (callers branch on code, never on prose): `0` success;
 `1` validation failure (only `audit`, always with an `ERROR:` report);
-`2` runtime exception (any action, no `ERROR:`). `curate`/`verify`/`ingest`/`check-input` business
-failures exit `2`.
+`2` runtime exception (any action, no `ERROR:`). `curate`/`verify`/`ingest`/`check-input`/`orchestrate`
+business failures exit `2` (a blocked gate in `orchestrate` is a business failure: fix hint, no `ERROR:`).
 
 ### Execution-time extension (B route, in progress)
 
-Not part of the six public actions: `scripts/provider.py` is the **Provider
+Not part of the seven public actions: `scripts/provider.py` is the **Provider
 replaceable adapter** for the deterministic-bundle execution route
 (B-route S2; contract in `references/bundle-contract.md` §Decisions envelope).
 It turns `raw/ + experiment.yaml + Harness
