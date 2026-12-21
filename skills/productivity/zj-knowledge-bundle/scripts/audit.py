@@ -11,12 +11,27 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _core as C
+import parse_cache
+import argparse
 
 
 def main():
     try:
         root = C.main_entry("audit")
-        errors, warns, checked = C.audit_bundle(root)
+        # P4: parse cache is a derived provider — audit logic and its byte-compare
+        # are identical (locked by test_parse_cache). checked/warns/errors output
+        # semantics are unchanged. --no-cache forces the authority direct scan.
+        ap = argparse.ArgumentParser(add_help=False)
+        ap.add_argument("--no-cache", action="store_true")
+        ns, _ = ap.parse_known_args()
+        if ns.no_cache:
+            errors, warns, checked = C.audit_bundle(root)
+        else:
+            cache = parse_cache.EntryCache(root)
+            try:
+                errors, warns, checked = C.audit_bundle(root, entries_fn=cache.entries)
+            finally:
+                cache.close()
     except Exception as exc:
         # Runtime exception -> exit 2, NO "ERROR:" token (contract #31/#20).
         print(f"audit runtime exception: {exc}", file=sys.stderr)

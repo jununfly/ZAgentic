@@ -53,6 +53,7 @@ x-zj-opm:
 | `status` | `deprecated` entries are excluded from current knowledge; `superseded_by` is followed; unknown status is shown verbatim and excluded. |
 | `stale_after` | Sole freshness input — a duration from `generated.at` (`h`/`d`/`w`/`m`, m=30d). Elapsed (`generated.at + stale_after < now`) → not-fresh; unparseable or no `generated.at` → not-fresh; missing/empty → fresh. `now` is injectable for tests; no `--now` CLI flag. |
 | `tags` | Scalar or list; scalar is one element. |
+| `x-zj-image-semantics` | Optional, B-class source entries only. Searchable image description: `{caption, description, category, reviewed_by}`. AI may draft in scratch; `reviewed_by` is MANDATORY — an unconfirmed draft must never be in the authority source. Never influences A/B/C treatment. (Amendment 2026-12-22, grilling Q2=B.) |
 
 ## Trust tiers (computed at read time, never stored)
 
@@ -322,8 +323,11 @@ material is the scratch input).
 The generic tool that fetches a web page may emit an `images.json` manifest
 (**outside** the bundle root, in the runtime material dir) listing the page's
 images for Human annotation. `check-input` mechanically validates it; the skill never
-fetches images itself (#26) and never pre-labels them (#32/Q3 — no
-`suggested_label`: AI image-semantics labeling has low ROI).
+fetches images itself (#26) and never pre-labels the A/B/C decision (#32/Q3 —
+no `suggested_label` driving A/B/C: having AI decide image treatment has low ROI).
+Amendment 2026-12-22 (Q2=B): after the Human keeps a B-class image, an AI-drafted
+description may be confirmed by a Human into `x-zj-image-semantics` on the source
+entry — the description layer is searchable; the decision layer stays Human-only.
 
 ```json
 {
