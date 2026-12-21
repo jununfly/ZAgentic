@@ -16,11 +16,51 @@ cache that is rebuilt when stale.
 > The bundle root is passed at runtime via `--repo-root` — never hardcoded, never
 > defaulted into this repo, never written as an absolute path into any tracked file.
 
+## Trigger
+
+When the user invokes this skill with a single URL (e.g. `/zj-knowledge-bundle <url>`),
+run the **full ingestion chain** — the `orchestrate` action, which covers stages
+S1b–S7 of the webpage lifecycle: `check-input → [GATE image] → ingest --emit-raw →
+[GATE model] → curate → verify → audit → rebuild_index`. Stop at the two Human
+gates (image A/B/C, OPM modeling) and at the audit report; do **not** commit (S8
+is Human's explicit choice — never automatic).
+
+Scope boundaries (what the trigger does NOT include):
+- **S0 locate**: resolve the bundle root from local memory. If local memory has no
+  bundle path, ask the Human once and record it in memory; otherwise use it directly.
+  Never write the path into a tracked file (decision #14).
+- **S1 fetch**: fetching is done by a generic tool (WebFetch/curl), not by the skill
+  (decision #26). Produce clean md + local HTML + `images/v1` manifest in a material
+  dir outside the bundle before invoking `orchestrate`.
+- **S8 version**: commit is opt-in by the Human, never part of the trigger.
+
+**How to stop at the image gate — MANDATORY path (decision #35):**
+When `images.json` has images, do NOT ask the Human to type A/B/C decisions in chat.
+Instead: read `references/image-annotation-workflow.md`, fill
+`references/templates/annotation-template.html` with the manifest, open the filled
+HTML for the Human, and wait for the **exported decision string**. `check-input`
+prints this same routing on stdout — follow it. The exported string (pasted by the
+Human) is the sole durable hand-off; DOM checkbox state is never read back
+(TC-A8-02). Write the string to `<material>/image-decisions.txt` before continuing.
+Skipping this path — including soliciting decisions as plain chat text — is a gate
+violation.
+
+The orchestrator then **applies** the decisions (decision #32/#35 step 4): a B-class
+decision needs the image bytes at the manifest's `thumb` path inside the material
+dir (they are copied into the bundle and a relative body reference is inserted);
+a C-class decision needs an `img-N.md` transcription in the material dir's
+`transcriptions/` folder (agent transcription + Human review) before the table
+can enter the body. A decision string alone is not
+"applied" — missing bytes/transcription blocks with exit 2 + fix hint.
+
+A single URL therefore means "run S1b–S7 with the two gates"; it does not mean
+"fetch the web" or "commit".
+
 ## Do What — the seven actions
 
 | Action | Input | Output | Does NOT |
 | --- | --- | --- | --- |
-| `orchestrate` | `--repo-root` + `--material-dir` + `--url` + optional `--slug` | default ingestion chain via subprocess: `check-input → [GATE image] → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`; blocked gate -> exit 2 + fix hint, no `ERROR:` (#36) | fetch web, auto-label images, auto-model nodes, persist gate state, emit `ERROR:` |
+| `orchestrate` | `--repo-root` + `--material-dir` + `--url` + optional `--slug` | default ingestion chain via subprocess: `check-input → [GATE image] → apply A/B/C (B copies assets + body refs, A drops, C waits for Human-reviewed transcription) → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`; blocked gate -> exit 2 + fix hint, no `ERROR:` (#36/#32/#35) | fetch web, auto-label images, auto-transcribe C tables, auto-model nodes, persist gate state, emit `ERROR:` |
 | `check-input` | material dir (generic-tool-produced clean md + assets) | mechanical preflight: exit 2 + `<path>: <problem> -> <fix>` on stderr; semantic items -> stdout 待确认 checklist | auto-fix, emit `ERROR:`, judge semantics, mutate material |
 | `ingest` | clean md + assets + `--repo-root` + optional `--slug`; modes: default / `--emit-raw` / `--from-raw <id>` | `sources/<slug>.fulltext.md` (first-class entry) + `sources/<slug>/assets/` at bundle-internal relative paths; `--emit-raw` also writes `sources/<slug>.raw.md` (source layer, #30); `--from-raw` rebuilds artifact from source (#31) | fetch web, judge semantics, upload, rewrite git history |
 | `curate` | already-landed entries + `graph.opm.yaml` + `--repo-root` | re-render derived OPL/Mermaid from structure into entry bodies | upload, export, rewrite git history, model nodes, read web/raw material directly |

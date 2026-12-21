@@ -70,3 +70,22 @@ class TestCheckInput(unittest.TestCase):
             # semantic prompt is advisory: no mechanical failure -> exit 0
             assert proc.returncode == 0, (proc.stdout, proc.stderr)
             assert "待确认" in proc.stdout
+
+    def test_06_image_gate_points_to_template_not_chat_typing(self):
+        """When images.json has images, the advisory must route the Human to
+        the canonical annotation template and forbid typing decisions in chat
+        (decision #35: editable HTML + exported string is the sole path)."""
+        import json
+        with tempfile.TemporaryDirectory() as t:
+            material = seed_material(Path(t), fulltext="# ok\n\n正文足够长。" * 30)
+            (material / "images.json").write_text(json.dumps({
+                "schema": "images/v1",
+                "images": [{"imgIndex": 1, "url": "https://x/1.png",
+                            "context": "ctx", "thumb": "assets/thumb1.png"}],
+            }), encoding="utf-8")
+            proc = run_input(material)
+            assert proc.returncode == 0, (proc.stdout, proc.stderr)
+            out = proc.stdout
+            assert "annotation-template.html" in out, out  # canonical template
+            assert "导出" in out and "决策串" in out, out  # export decision string
+            assert "禁止" in out and ("打字" in out or "直接回" in out), out  # forbid chat typing

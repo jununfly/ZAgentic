@@ -75,6 +75,11 @@ class TestE2EV2Chain(unittest.TestCase):
             p2 = run("check_input.py", str(material))
             assert p2.returncode == 0, p2.stderr
             assert "2 张图" in p2.stdout, p2.stdout  # manifest count reaches the checklist
+            # Decision #35: the gate advisory must route to the canonical template
+            # and forbid chat-typed decisions (seam between check-input and the
+            # Human annotation step — not covered by the manifest-count assert).
+            assert "annotation-template.html" in p2.stdout, p2.stdout
+            assert "禁止" in p2.stdout and "打字" in p2.stdout, p2.stdout
 
             # Step 3: annotated body -> ingest --emit-raw (seam: raw+fulltext landing).
             # Asset refs use the bundle-internal path (<slug>/assets/...), NOT
