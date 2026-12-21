@@ -83,7 +83,12 @@ def _semantic(material: Path) -> list[str]:
             import json
             manifest_n = len(json.loads(manifest.read_text(encoding="utf-8")).get("images") or [])
             if manifest_n:
-                notes.append(f"images.json 含 {manifest_n} 张图：请 Human 逐张勾选 A 丢弃 / B 保留 / C 转表格（#32）")
+                notes.append(
+                    f"images.json 含 {manifest_n} 张图。唯一标注路径：把清单填入 "
+                    "references/templates/annotation-template.html 打开，Human 逐张勾选 "
+                    "A 丢弃 / B 保留 / C 转表格，点「导出决策串」后粘贴结果（#32/#35）。"
+                    "禁止让 Human 在聊天里直接打字回决策串——模板导出是唯一 durable hand-off。"
+                )
         except Exception:
             pass  # malformed manifest is a mechanical failure, handled above
     fulltext = material / "fulltext.md"

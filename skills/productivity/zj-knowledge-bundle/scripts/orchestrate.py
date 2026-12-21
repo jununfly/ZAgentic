@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -47,6 +48,23 @@ except ModuleNotFoundError as exc:  # pragma: no cover - environment-dependent
 
 
 # --- gates ------------------------------------------------------------------
+def _decision_map(text: str) -> dict[int, str]:
+    """Parse an exported A/B/C decision string into {imgIndex: letter}."""
+    out: dict[int, str] = {}
+    for token in text.split():
+        if ":" not in token:
+            continue
+        letter, _, nums = token.partition(":")
+        letter = letter.strip().upper()
+        if letter not in ("A", "B", "C"):
+            continue
+        for n in nums.split(","):
+            n = n.strip()
+            if n.isdigit():
+                out[int(n)] = letter
+    return out
+
+
 def _image_gate(material: Path) -> str | None:
     """Return a fix hint if the image gate blocks; None if released."""
     manifest = material / "images.json"
@@ -68,18 +86,7 @@ def _image_gate(material: Path) -> str | None:
             "annotate every imgIndex in images.json as A/B/C and export the "
             "decision string (e.g. 'A:2,9 B:4 C:5') to this file"
         )
-    text = decisions.read_text(encoding="utf-8").strip()
-    covered: set = set()
-    for token in text.split():
-        if ":" not in token:
-            continue
-        letter, _, nums = token.partition(":")
-        if letter.strip().upper() not in ("A", "B", "C"):
-            continue
-        for n in nums.split(","):
-            n = n.strip()
-            if n.isdigit():
-                covered.add(int(n))
+    covered = set(_decision_map(decisions.read_text(encoding="utf-8")))
     missing = sorted(wanted - covered, key=str)
     if missing:
         return (
@@ -116,6 +123,94 @@ def _model_gate(root: Path, src_id: str) -> str | None:
         "model this article into object/process entries with x-zj-opm and a "
         "sources[].id matching this article, then re-run orchestrate"
     )
+
+
+# --- apply Human's A/B/C decisions (decision #32/#35 step 4) ----------------
+def _anchor_index(lines: list[str], context: str) -> int | None:
+    """Locate the image's original position in the cleaned body.
+
+    images/v1 `context` is `<text before> | <text after>` from the same HTML;
+    the after-part is the visible text right below the image (often a caption).
+    Match it against the cleaned md with whitespace normalised. Returns the
+    line index to insert BEFORE, or None (caller falls back to end-of-body).
+    """
+    after = context.split("|")[-1] if "|" in context else context
+    key = re.sub(r"\s+", "", after).strip()[:24]
+    if not key:
+        return None
+    for i, line in enumerate(lines):
+        if key in re.sub(r"\s+", "", line):
+            return i
+    return None
+
+
+def _apply_images(material: Path, slug: str) -> tuple[Path, Path] | str:
+    """Apply the exported decisions to produce an annotated fulltext + assets.
+
+    Returns (annotated_md, staging_assets_dir), or a fix hint string on a
+    mechanical failure (e.g. a B image missing from the material dir, or a C
+    transcription not yet produced/reviewed). All state stays in the material
+    dir (bundle-external); the original fulltext.md is never modified, so
+    re-entry is idempotent. The semantic judgment stays Human/Agent: this
+    function only copies bytes and inserts what the Human already decided.
+    """
+    manifest = material / "images.json"
+    decisions_file = material / "image-decisions.txt"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        decisions = _decision_map(decisions_file.read_text(encoding="utf-8"))
+        lines = (material / "fulltext.md").read_text(encoding="utf-8").splitlines()
+    except (OSError, json.JSONDecodeError) as exc:
+        return f"{manifest}: annotated material unreadable ({exc}) -> regenerate material and decisions"
+
+    staging = material / ".orchestrate-assets"
+    if staging.is_dir():  # idempotent rebuild (no rmtree: safe-delete shim)
+        for f in staging.rglob("*"):
+            if f.is_file():
+                f.unlink()
+    else:
+        staging.mkdir(parents=True, exist_ok=True)
+
+    inserts: list[tuple[int, str]] = []
+    for img in data.get("images") or []:
+        if not isinstance(img, dict):
+            continue
+        idx = img.get("imgIndex")
+        action = decisions.get(idx)
+        if action is None:  # the gate already blocked this case; defensive
+            continue
+        if action == "A":
+            # Drop any pre-existing reference for this image (no asset copy).
+            lines = [ln for ln in lines if f"![图{idx}]" not in ln]
+            continue
+        if action == "B":
+            thumb = img.get("thumb") or ""
+            src = (material / thumb) if thumb else None
+            if src is None or not src.is_file():
+                return (f"{src or material / thumb}: B-class image missing -> "
+                        "re-download the image into the material dir before orchestrate")
+            ext = src.suffix or ".png"
+            name = f"img-{idx}{ext}"
+            shutil.copyfile(src, staging / name)
+            payload = f"![图{idx}]({slug}/assets/{name})"
+        else:  # C — transcription is agent-produced and Human-reviewed, not AI-auto
+            tf = material / "transcriptions" / f"img-{idx}.md"
+            if not tf.is_file():
+                return (f"{tf}: C-class transcription missing -> agent transcribes the "
+                        "table, Human reviews it, then write the markdown table to this file")
+            payload = tf.read_text(encoding="utf-8").rstrip()
+        pos = _anchor_index(lines, img.get("context") or "")
+        if pos is None:
+            print(f"orchestrate: image {idx} anchor not found in fulltext -> appended at end",
+                  file=sys.stderr)
+            pos = len(lines)
+        inserts.append((pos, payload))
+
+    for pos, payload in sorted(inserts, key=lambda x: x[0], reverse=True):
+        lines.insert(pos, payload)
+    annotated = material / "fulltext.annotated.md"
+    annotated.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return annotated, staging
 
 
 # --- subprocess seam --------------------------------------------------------
@@ -164,10 +259,22 @@ def main() -> int:
             print(f"orchestrate: GATE image blocked -> {hint}", file=sys.stderr)
             return 2
 
-        # Step 2: land source + artifact (check-input already validated fulltext exists/non-empty)
-        fulltext = material / "fulltext.md"
-        rc = _run("ingest.py", "--repo-root", str(root), "--url", ns.url,
-                  "--fulltext", str(fulltext), "--slug", slug, "--emit-raw")
+        # Step 2: apply Human's A/B/C decisions (#32/#35 step 4), then land source.
+        # check-input already validated fulltext exists/non-empty; the annotated
+        # copy is what ingest consumes, so B assets and C tables really land.
+        annotated = material / "fulltext.md"
+        assets: Path | None = None
+        if (material / "images.json").is_file():
+            applied = _apply_images(material, slug)
+            if isinstance(applied, str):
+                print(f"orchestrate: GATE image apply blocked -> {applied}", file=sys.stderr)
+                return 2
+            annotated, assets = applied
+        ingest_args = ["--repo-root", str(root), "--url", ns.url,
+                       "--fulltext", str(annotated), "--slug", slug, "--emit-raw"]
+        if assets is not None:
+            ingest_args += ["--assets", str(assets)]
+        rc = _run("ingest.py", *ingest_args)
         if rc != 0:
             return rc
 

@@ -46,20 +46,28 @@ extraction ≠ semantic classification.
    - `show_widget` may still be used to *display* the table, but it carries no
      state and is never the authoritative capture path.
 
-4. **Apply the three actions** to produce the annotated source (Q8: the
-   annotation's product is the source itself, not an annotations file):
-   - **A 丢弃**: omit the image entirely — no asset copy, no body reference.
-   - **B 保留**: copy the image into `assets/`, keep a relative markdown image
-     reference in the body at its original position.
-   - **C 转表格**: AI transcribes the table image into a markdown table; the
-     Human reviews the transcription before it is written into the body. The
-     original image is NOT kept (decision #33).
+4. **Apply the three actions** (Q8: the product is the source itself, not an
+   annotations file). `orchestrate` applies them mechanically after the image
+   gate releases — the Human/Agent already made the judgment; the orchestrator
+   only copies bytes and inserts the decided text (never pre-labels/auto-transcribes):
+   - **A 丢弃**: omit — no asset copy, no body reference (pre-existing refs removed).
+   - **B 保留**: copy the image bytes from the manifest's `thumb` path into
+     `material/.orchestrate-assets/`, then `ingest --assets` lands them in
+     `sources/<slug>/assets/`; insert markdown reference `![图N]` targeting
+     `<slug>/assets/img-N.ext` before the image's original position (the `context`
+     after-part anchor, usually a caption).
+   - **C 转表格**: agent transcribes the table into an `img-N.md` file in the
+     material dir's `transcriptions/` folder; the Human reviews it. The orchestrator
+     inserts the reviewed table into the body; the original image is NOT kept
+     (decision #33). Missing bytes/transcription blocks with exit 2 — no silent skip.
 
-   The cleaned, annotated body becomes the input to `ingest --emit-raw`, which
-   lands `sources/<slug>.raw.md` (the source layer, decision #30). The temporary
-   annotation decisions live only in the material dir (bundle-external) and are
-   discarded with it — **nothing annotation-related enters the bundle** beyond
-   the resulting source/artifact.
+   The annotated body is written to a `fulltext.annotated.md` file in the material
+   dir (the original `fulltext.md` is untouched, so re-entry is idempotent) and
+   becomes the input to
+   `ingest --emit-raw`, which lands `sources/<slug>.raw.md` (source layer, #30).
+   Decisions, transcriptions, staging and the annotated copy all live in the
+   material dir (bundle-external) and are discarded with it — only the resulting
+   source/artifact (including B-class assets) enters the bundle.
 
 5. **Continue the normal chain**: `ingest --from-raw` / `curate` → `audit` →
    `verify`. Note `--from-raw` never touches annotations (decision #31): the

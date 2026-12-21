@@ -52,14 +52,18 @@ def make_material(material: Path, *, image_indices: list[int] | None,
         "# 全文\n\n" + "正文内容，" * 60 + "\n", encoding="utf-8"
     )
     if image_indices is not None:
-        data = {
-            "schema": "images/v1",
-            "images": [
-                {"imgIndex": i, "url": f"https://x/{i}.png", "context": f"ctx {i}",
-                 "thumb": f"assets/thumb{i}.png"}
-                for i in image_indices
-            ],
-        }
+        images = []
+        for i in image_indices:
+            thumb_rel = f"assets/thumb{i}.png"
+            tp = material / thumb_rel
+            tp.parent.mkdir(parents=True, exist_ok=True)
+            # A tiny but real image file: B-class decisions copy this into the bundle.
+            tp.write_bytes(b"\x89PNG\r\n\x1a\n" + b"x" * 128)
+            # context's after-part is a real anchor in fulltext.md so apply can
+            # locate the image's original position (mirrors build_images_manifest).
+            images.append({"imgIndex": i, "url": f"https://x/{i}.png",
+                           "context": f"ctx {i} | 正文内容", "thumb": thumb_rel})
+        data = {"schema": "images/v1", "images": images}
         (material / "images.json").write_text(json.dumps(data), encoding="utf-8")
     if decisions is not None:
         (material / "image-decisions.txt").write_text(decisions, encoding="utf-8")
@@ -196,6 +200,93 @@ class TestOrchestrateIdempotence(unittest.TestCase):
             # only the six actions' own artifacts may appear — no orchestration state
             new = after - before
             self.assertFalse([p for p in new if "orchestrat" in str(p).lower()], new)
+
+
+class TestOrchestrateApply(unittest.TestCase):
+    """Decision #32/#35 step 4: the image gate's decisions must actually be
+    APPLIED before ingest. Gate coverage alone is a fake green — B-class must
+    copy the image into the bundle and add a relative body reference, A must
+    not, C must require an agent-produced/Human-reviewed transcription.
+    """
+
+    def _run_with(self, material: Path, bundle: BundleFixture, decisions: str):
+        add_model_node(bundle)
+        (material / "image-decisions.txt").write_text(decisions, encoding="utf-8")
+        return run_orchestrate(bundle, material)
+
+    def test_11_b_decision_copies_asset_and_adds_body_reference(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            bundle = BundleFixture(root / "bundle")
+            bundle.standard()
+            material = root / "material"
+            make_material(material, image_indices=[1])
+
+            p = self._run_with(material, bundle, "B:1")
+            self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
+            asset = bundle.root / "sources" / SLUG / "assets" / "img-1.png"
+            self.assertTrue(asset.is_file(), "B-class image must be copied into the bundle")
+            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            self.assertIn(f"![图1]({SLUG}/assets/img-1.png)", body)
+
+    def test_12_a_decision_drops_image(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            bundle = BundleFixture(root / "bundle")
+            bundle.standard()
+            material = root / "material"
+            make_material(material, image_indices=[1])
+
+            p = self._run_with(material, bundle, "A:1")
+            self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
+            self.assertFalse((bundle.root / "sources" / SLUG / "assets" / "img-1.png").exists())
+            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            self.assertNotIn("![图1]", body)
+
+    def test_13_c_decision_without_transcription_blocks(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            bundle = BundleFixture(root / "bundle")
+            bundle.standard()
+            material = root / "material"
+            make_material(material, image_indices=[1])
+
+            p = self._run_with(material, bundle, "C:1")
+            self.assertEqual(p.returncode, 2, (p.stdout, p.stderr))
+            self.assertIn("transcription", (p.stdout + p.stderr).lower())
+            self.assertNotIn("ERROR:", p.stdout + p.stderr)
+            self.assertFalse((bundle.root / "sources" / f"{SLUG}.fulltext.md").exists())
+
+    def test_14_c_decision_with_transcription_inserts_table_no_original_image(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            bundle = BundleFixture(root / "bundle")
+            bundle.standard()
+            material = root / "material"
+            make_material(material, image_indices=[1])
+            td = material / "transcriptions"
+            td.mkdir(parents=True, exist_ok=True)
+            (td / "img-1.md").write_text("| 列A | 列B |\n| --- | --- |\n| x | y |\n", encoding="utf-8")
+
+            p = self._run_with(material, bundle, "C:1")
+            self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
+            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            self.assertIn("| 列A | 列B |", body)
+            self.assertNotIn("![图1]", body)
+            self.assertFalse((bundle.root / "sources" / SLUG / "assets" / "img-1.png").exists())
+
+    def test_15_apply_is_idempotent_no_duplicate_references(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            bundle = BundleFixture(root / "bundle")
+            bundle.standard()
+            material = root / "material"
+            make_material(material, image_indices=[1])
+            self._run_with(material, bundle, "B:1")
+            p2 = self._run_with(material, bundle, "B:1")
+            self.assertEqual(p2.returncode, 0, (p2.stdout, p2.stderr))
+            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            self.assertEqual(body.count("![图1]"), 1)
 
 
 class TestOrchestrateSlugParity(unittest.TestCase):

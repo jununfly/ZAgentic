@@ -580,7 +580,7 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 - 公开刀 7 个：`orchestrate`（#36）/ `check-input` / `ingest` / `curate` / `verify` / `audit` / `rebuild_index`（与 §2.3 七动作表、SKILL.md "seven actions" 一致）。
 - `scripts/` 共 **13 个 `.py`**：`_core` + 7 公开刀 + 4 个 B-route 内部库（`provider`/`harness_rules`/`evaluate`/`e2e`，非公开刀，裁决 #21）+ `build_images_manifest`（#34 材料准备，非公开刀）。
 - `references/` 3 个契约页（`bundle-contract`/`opm-contract`/`image-annotation-workflow`）+ `provenance.json` + `templates/` 2 个 HTML。
-- `tests/` 共 **19 个 `test_*.py`、140 个测试方法**（2026-12-20 `cd tests && python -m unittest discover -s .` 全绿，anaconda3 python3；含 B-route、E2E chain 与 orchestrate 测试；§8.2–§8.7 各批次的测试数均为当时快照，不累加为当前总数）。
+- `tests/` 共 **19 个 `test_*.py`、148 个测试方法**（2026-12-21 `cd tests && python -m unittest discover -s .` 全绿，anaconda3 python3；含 B-route、E2E chain 与 orchestrate 测试；§8.2–§8.7 各批次的测试数均为当时快照，不累加为当前总数）。
 - 过程编排的唯一权威见本文 §8.9（本快照计数已含 #36 新增的刀与测试）。
 
 ### 8.9 正式过程编排（2026-12-20，裁决 #36）——本 topic 唯一权威
@@ -604,8 +604,20 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 - 不落编排状态：建模 gate 用 source 归属判定，不依赖持久化基线；不新增 frontmatter 字段、不动 16 字段白名单；`verified` 事件不参与（advisory tier 信号，#21/#31）。
 - PyYAML 缺失时 fail loud（与 `_core` 一致），不静默降级使 gate 恒阻塞。
 
-**失败与退出码**：gate 未满足 → exit 2 + `<path>: <problem> -> <fix>` 修复提示、无 `ERROR:`（audit 独占，`#13/#20/#28`）；下游 action 退出码原样透传（audit 的 `1` 也透传）；exit code 表仍是冻结 #20 三值，不新增码。
+**决策应用（#32/#35 step 4，2026-12-21 补齐）**：gate 放行只证明决策串覆盖完整，**不等于决策已生效**——当日实战暴露「`B:1–12` 勾选后图片未进 bundle」的假绿。orchestrate 在 image gate 放行后、ingest 前机械应用 A/B/C：
+
+| 决策 | 机械动作 | 落点 |
+|---|---|---|
+| A 丢弃 | 删除正文已有的该图引用，不复制图片 | 无 asset |
+| B 保留 | 复制 `material/<thumb>` → `material/.orchestrate-assets/img-N.ext`，在正文原图位（images.json `context` 的 after 锚点，即图注前）插入 markdown 图片引用 `![图N]`，目标为 `<slug>/assets/img-N.ext` | `ingest --assets` 落到 `sources/<slug>/assets/` |
+| C 转表格 | 要求 material 目录 `transcriptions/` 下的 `img-N.md`（agent 转录 + Human 审核的产物）并插入正文；原图不保留 | 表格进入 source，无 asset |
+
+- 产物写 material 目录内的 `fulltext.annotated.md`（原始 `fulltext.md` 不改），ingest 消费 annotated 版；staging 每次重建，重入不累积引用。
+- 判断内容仍归 Human/Agent：orchestrate 只搬运字节和已决定的文本，不判图、不自动转录（#26/#32/#33）。B 缺图片文件或 C 缺转录文件 → exit 2 + 修复提示，不静默丢图。锚点找不到 → 追加正文末尾并 stderr 警告。
+- 决策串、转录、staging、annotated 全在 bundle 外 material 目录，随 material 丢弃；不进 bundle、不新增字段（#32「标注不持久化」）。
+
+**失败与退出码**：gate 未满足或决策应用失败 → exit 2 + `<path>: <problem> -> <fix>` 修复提示、无 `ERROR:`（audit 独占，`#13/#20/#28`）；下游 action 退出码原样透传（audit 的 `1` 也透传）；exit code 表仍是冻结 #20 三值，不新增码。
 
 **幂等**：每次调用重扫当前状态；已落地的 source/fulltext 由 `ingest` 幂等覆盖，gate 重判，已完成步骤不重复报错；编排状态不落盘。
 
-**落地与验证**：`scripts/orchestrate.py` + `tests/test_orchestrate.py` 10 条（gate 阻塞/放行/幂等/slug 一致性/fail-loud/exit 码/离线不变量），红-绿-重构落地；skill 全量 132→142 tests OK；ontology extract/validate 无阻断、dangling 0 link。SKILL.md 六→七动作、本文 §2.3/§7.1/§7.2 同步。
+**落地与验证**：`scripts/orchestrate.py` + `tests/test_orchestrate.py` 15 条（gate 阻塞/放行/幂等/slug 一致性/fail-loud/exit 码/离线不变量 + A/B/C 决策应用的 5 条），红-绿-重构落地；skill 全量 132→142→148 tests OK（2026-12-21 补 A/B/C 应用后）；ontology extract/validate 无阻断、dangling 0 link。SKILL.md 六→七动作、本文 §2.3/§7.1/§7.2 同步。
