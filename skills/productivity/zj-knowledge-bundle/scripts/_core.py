@@ -573,12 +573,16 @@ def rebuild_cache(root):
         con.close()
 
 
-def main_entry(action, argv=None):
-    """Shared arg parser + runtime exception mapping (exit 2, no ERROR: line)."""
+def main_entry(action, argv=None, allow_extra=False):
+    """Shared arg parser + runtime exception mapping (exit 2, no ERROR: line).
+
+    allow_extra lets a caller (e.g. audit --no-cache) parse its own flags after
+    the shared --repo-root is extracted; default stays strict for all other CLIs.
+    """
     import argparse
     ap = argparse.ArgumentParser(prog=action)
     ap.add_argument("--repo-root", required=True)
-    ns = ap.parse_args(argv)
+    ns = ap.parse_known_args(argv)[0] if allow_extra else ap.parse_args(argv)
     root = Path(ns.repo_root).resolve()
     if not root.is_dir():
         raise BundleError("repo-root is not a directory")

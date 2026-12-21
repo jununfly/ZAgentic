@@ -17,7 +17,7 @@ import argparse
 
 def main():
     try:
-        root = C.main_entry("audit")
+        root = C.main_entry("audit", allow_extra=True)
         # P4: parse cache is a derived provider — audit logic and its byte-compare
         # are identical (locked by test_parse_cache). checked/warns/errors output
         # semantics are unchanged. --no-cache forces the authority direct scan.
