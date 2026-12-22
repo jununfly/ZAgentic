@@ -90,7 +90,7 @@ class EntryCache:
                     con.execute(
                         "INSERT OR REPLACE INTO parsed VALUES (?,?,?,?,?,?)",
                         (rel, st.st_mtime_ns, st.st_size, int(has_fm),
-                         json.dumps(fm, ensure_ascii=False), body),
+                         json.dumps(fm, ensure_ascii=False, default=str), body),
                     )
                 out.append({
                     "path": p,

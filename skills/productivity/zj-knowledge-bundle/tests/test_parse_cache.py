@@ -37,6 +37,20 @@ class TestParseCache(unittest.TestCase):
             self.assertEqual([e["fm"] for e in cached], [e["fm"] for e in full])
             self.assertEqual([e["body"] for e in cached], [e["body"] for e in full])
 
+    def test_unquoted_iso_timestamp_does_not_crash(self):
+        """Real bundles have unquoted generated.at -> PyYAML datetime; cache must serialize it."""
+        with tempfile.TemporaryDirectory() as t:
+            b = BundleFixture(Path(t))
+            b.standard()
+            (b.root / "docs").mkdir(exist_ok=True)
+            (b.root / "docs" / "real.md").write_text(
+                "---\ntype: entity\ngenerated:\n  at: 2026-12-12T09:00:00Z\n---\n\nbody\n",
+                encoding="utf-8",
+            )
+            cache = parse_cache.EntryCache(b.root)
+            cached = cache.entries(b.root)  # must not raise TypeError(datetime)
+            self.assertIn("docs/real", [e["id"] for e in cached])
+
     def test_audit_byte_equal_with_cached_provider(self):
         with tempfile.TemporaryDirectory() as t:
             b = BundleFixture(Path(t))

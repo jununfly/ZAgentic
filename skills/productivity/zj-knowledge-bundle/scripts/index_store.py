@@ -37,7 +37,9 @@ def _parse_fm(text: str) -> tuple[dict, str]:
 
 
 def _content_hash(body: str, fm: dict) -> str:
-    payload = json.dumps({"fm": fm, "body": body}, ensure_ascii=False, sort_keys=True)
+    # PyYAML parses unquoted ISO timestamps into datetime objects; default=str
+    # serializes them deterministically (real bundles hit this, fixtures don't).
+    payload = json.dumps({"fm": fm, "body": body}, ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 

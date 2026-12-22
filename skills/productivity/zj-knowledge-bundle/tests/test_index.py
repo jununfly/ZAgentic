@@ -79,6 +79,22 @@ class TestContentIndex(_Fixture):
         rec = store.get("docs/o1")
         self.assertIn("retrievable body", rec["body"])
 
+    def test_unquoted_iso_timestamp_does_not_crash(self):
+        """Real bundles have unquoted generated.at -> PyYAML datetime; index must not crash."""
+        (self.tmp / "docs" / "real.md").write_text(
+            "---\n"
+            "type: entity\n"
+            "generated:\n"
+            "  at: 2026-12-12T09:00:00Z\n"
+            "  by: test\n"
+            "tags: [a]\n"
+            "---\n\nreal body text\n",
+            encoding="utf-8",
+        )
+        store = index_store.build(self.tmp)  # must not raise TypeError(datetime)
+        self.assertIn("docs/real", store.ids())
+        self.assertIn("real body text", store.get("docs/real")["body"])
+
 
 class TestCsvRowExpansion(_Fixture):
     def test_csv_one_row_one_entity(self):
