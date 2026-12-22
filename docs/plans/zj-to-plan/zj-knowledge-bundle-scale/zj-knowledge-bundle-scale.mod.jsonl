@@ -1,1 +1,0 @@
-{"old": "P3 验证：单篇存入 10k 下 < 5s（由 P3 快筛达成）", "new": "P3 验证：无变更时 audit 不触发 entries()（快筛，实测 0.16s vs 28.4s）；单篇存入 < 5s 改由 P4 增量 audit 达成（ticket:8，finding:0 派生）", "reason": "P3 实测：新增一篇改变目录签名→触发完整 audit 28.4s；快筛只对无变更重复调用有效，对新增无效。判据依赖 P4 能力，属 Plan 判据排序 gap 非执行缺陷。", "source_why_what": "D-scale"}

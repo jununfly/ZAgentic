@@ -915,6 +915,14 @@ to a Human-signed decision without shipping the raw signed snapshots. It attests
 decision's status, signature and content hash; the install-time traceability gate reads it alone.
 _Avoid_: signed snapshot, decision log, evidence bundle (those are sources or other artifacts)
 
+**权威源 / 制品层二分（authority vs derived）**:
+The split in a knowledge bundle between the human-editable source tree (markdown/html/csv plus external image assets) — the sole truth — and everything compiled from it (OPM graph, indexes, caches, renderings). Performance work lands only in the derived layer: it is rebuilt from authority, so acceleration never costs editability or regeneration.
+_Avoid_: source vs cache, input vs output, raw vs compiled (those miss the rebuildability invariant)
+
+**byte-equal 可重生产（byte-equal reproducible regeneration）**:
+The property that the whole derived layer can be rebuilt from authority and come out byte-identical. It is both the prerequisite for swapping the target modeling language and the guard against incremental caching silently corrupting artifacts.
+_Avoid_: idempotence, cache invalidation, determinism (those are mechanisms, not the regeneration contract)
+
 ### Issue / Triage
 
 **Issue tracker**:
