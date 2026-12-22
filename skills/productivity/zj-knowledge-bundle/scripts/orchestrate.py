@@ -7,7 +7,9 @@ Chain (all steps are subprocess calls on the real CLI seams):
     -> curate -> verify -> audit -> rebuild_index
 
 Gates are MECHANICAL checks that a Human/Agent step happened; they never do the
-semantic work (no AI pre-labeling, no auto-modeling — decisions #15/#26/#32/#35):
+semantic work (no AI deciding A/B/C, no auto-modeling — decisions #15/#26/#32/#35;
+amended 2026-12-22: AI may DRAFT B-class image descriptions in scratch, but the
+Human confirms them into x-zj-image-semantics — the gate never auto-confirms):
   * image gate: <material>/images.json, when present and non-empty, requires a
     decision string in <material>/image-decisions.txt covering every imgIndex
     (format `A:2,9 B:4 C:5`). The decision string stays bundle-external and is

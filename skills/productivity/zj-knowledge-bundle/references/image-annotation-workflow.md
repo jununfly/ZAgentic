@@ -6,13 +6,23 @@ This is an **agent-side procedure**, not a CLI action. The skill owns the
 agent's job is to present the image list in a way a Human can decide quickly,
 capture the decisions, and apply them before `ingest --emit-raw`.
 
-## Why Human-only (do not reintroduce AI pre-labeling)
+## Why Human-only for the A/B/C decision (amended 2026-12-22)
 
-zj's ruling: AI image-semantics labeling has low ROI and recall/precision keeps
-hitting a ceiling — doing it partially is worse than not doing it. So there is
-**no `suggested_label` field**; the Human decides every image. C-class table
+zj's ruling: having AI **decide how an image is treated** (A discard / B keep /
+C transcribe) has low ROI and recall/precision keeps hitting a ceiling — doing
+it partially is worse than not doing it. So there is **no `suggested_label`
+field driving A/B/C**; the Human decides every image's fate. C-class table
 transcription (below) is the only AI-assisted step, because structured
-extraction ≠ semantic classification.
+extraction ≠ decision.
+
+**Amendment (2026-12-22, zj grilling Q2=B):** the no-AI ruling is scoped to the
+**decision layer** (A/B/C — how an image is treated). A separate **description
+layer** — searchable image semantics (caption / description / category) for
+images the Human already kept as B — is allowed: AI may draft the description
+in scratch, but a Human MUST review and confirm it before it lands in the
+source frontmatter. This is `x-zj-image-semantics` (see bundle-contract §OKF
+field subset); it never influences A/B/C, and `reviewed_by` is mandatory — an
+unconfirmed AI draft must never appear in the authority source.
 
 ## The procedure
 
@@ -75,8 +85,10 @@ extraction ≠ semantic classification.
 
 ## Invariants to preserve
 
-- No AI semantic labeling; no `suggested_label` (Q3).
-- No persisted annotations file, no new entry type, no frontmatter field (Q8).
+- No AI **deciding A/B/C**; no `suggested_label` driving the decision (Q3, amended 2026-12-22).
+- No persisted A/B/C annotations file, no new entry type (Q8). The one permitted
+  frontmatter field is `x-zj-image-semantics` on B-class source entries, and only
+  after Human confirmation (see amendment above).
 - Unannotated images block the run — never silently default (Q7 fallback rule).
 - C-class transcription always passes a Human review gate (decision #33).
 - Templates (`templates/annotation-template.html`, `templates/review-template.html`)

@@ -45,7 +45,7 @@ OPD_FIELDS = {"id", "parent_id", "members"}
 CONFIG_FIELDS = {"schema_version", "topics"}
 OKF_TOP_FIELDS = {
     "type", "status", "superseded_by", "tags", "sources", "generated",
-    "verified", "stale_after", "x-zj-opm",
+    "verified", "stale_after", "x-zj-opm", "x-zj-image-semantics",
 }
 
 # ISO 19450 edge direction by type (design §1.4 table).
@@ -350,8 +350,14 @@ def freshness(fm, now=None):
 EDGE_TYPES = set(EDGE_DIRECTION) | {"event", "condition"} | STRUCTURAL_TYPES
 
 
-def audit_bundle(root):
-    """Return (errors, warns, checked). Pure validation; no writes."""
+def audit_bundle(root, entries_fn=None):
+    """Return (errors, warns, checked). Pure validation; no writes.
+
+    entries_fn is an optional derived provider (P4 parse cache). Default is the
+    authority scan `entries`; the byte-compare against render_derived is unchanged.
+    """
+    if entries_fn is None:
+        entries_fn = entries
     errors, warns = [], []
     checked = 0
 
@@ -377,11 +383,11 @@ def audit_bundle(root):
         if k not in GRAPH_TOP_FIELDS:
             errors.append(f"unregistered graph field: {k}")
 
-    nd = nodes(root)
-    checked += len(entries(root)) + len(graph.get("edges") or []) + len(graph.get("opds") or [])
+    nd = {e["id"]: e for e in entries_fn(root) if "x-zj-opm" in e["fm"]}
+    checked += len(entries_fn(root)) + len(graph.get("edges") or []) + len(graph.get("opds") or [])
 
     # entries
-    for e in entries(root):
+    for e in entries_fn(root):
         fm = e["fm"]
         if not e["has_fm"] or "type" not in fm:
             errors.append(f"{e['id']}: missing type")  # #1
@@ -567,12 +573,16 @@ def rebuild_cache(root):
         con.close()
 
 
-def main_entry(action, argv=None):
-    """Shared arg parser + runtime exception mapping (exit 2, no ERROR: line)."""
+def main_entry(action, argv=None, allow_extra=False):
+    """Shared arg parser + runtime exception mapping (exit 2, no ERROR: line).
+
+    allow_extra lets a caller (e.g. audit --no-cache) parse its own flags after
+    the shared --repo-root is extracted; default stays strict for all other CLIs.
+    """
     import argparse
     ap = argparse.ArgumentParser(prog=action)
     ap.add_argument("--repo-root", required=True)
-    ns = ap.parse_args(argv)
+    ns = ap.parse_known_args(argv)[0] if allow_extra else ap.parse_args(argv)
     root = Path(ns.repo_root).resolve()
     if not root.is_dir():
         raise BundleError("repo-root is not a directory")
