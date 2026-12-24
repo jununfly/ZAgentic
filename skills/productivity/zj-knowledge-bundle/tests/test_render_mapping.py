@@ -84,6 +84,20 @@ class RenderMapping(unittest.TestCase):
             self.assertIn(phrase, out, typ)
             self.assertIn(tgt, out, typ)
 
+    def test_09_control_link_opl_sentences(self):
+        """ISO 19450:2024 §3.14 / §9.5: control links render as OPL sentences."""
+        cases = [
+            ("event", "topic/obj", "topic/proc", "topic/obj triggers topic/proc."),
+            ("condition", "topic/obj", "topic/proc", "topic/proc occurs if topic/obj exists."),
+            ("exception", "topic/proc1", "topic/proc2",
+             "topic/proc1 is interrupted by topic/proc2."),
+        ]
+        for typ, src, tgt, sentence in cases:
+            g = {"edges": [{"type": typ, "source": src, "target": tgt}], "opds": []}
+            out = C.render_derived(entry(src, "process"), g)
+            self.assertIn(sentence, out, typ)
+            self.assertNotIn(f"{typ}: ", out, typ)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,7 +60,8 @@ scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 只是可选性能�
   一等实体；existence 与 state 正交（不存在 `non-existent` 状态）。
 - **连接（links）**是独立实体、无所有者，分过程连接（consumption / result / effect）、使能连接
   （agent / instrument）、控制连接（event / condition / exception）与结构连接（aggregation-participation /
-  exhibition-characterization / generalization-specialization / classification-instantiation）。
+  exhibition-characterization / generalization-specialization / classification-instantiation；本设计 `type` 枚举将
+  `exhibition-characterization` 记为 `characterization`，见 §1.4 与 `opm-contract.md`）。
 - **双模态**：图形 OPD 与文本 OPL 语义等价，Annex A 给出 OPL 的规范性 EBNF 语法。
 
 **本设计落点**：状态内联为 object 的 `states` 列表（§1.4），结构连接取四类（裁决 #24），
@@ -96,7 +97,7 @@ scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 只是可选性能�
 |---|---|---|
 | 条目 `x-zj-opm` | `kind`、`id`、`opd_id`、`states` | 节点唯一权威（见上表「节点」行） |
 | `graph.opm.yaml` 顶层 | `edges`、`opds` | 图文件结构；**无 `nodes` 字段**（节点集合由条目 `.md` 扫描得出，见上表「节点」行） |
-| `graph.opm.yaml.edges[]` | `type`、`source`、`target`、`from_state`、`to_state` | 边唯一权威；`source`/`target` 引用节点 id，**方向按 `type` 遵循 ISO 19450:2024**：`consumption`: object→process；`result`: process→object；`effect`: object→process（`from_state` 为该 object 的起始态、`to_state` 为结束态，双向语义由两个字段承载）；`agent`/`instrument`: object/state→process；`event`/`condition`: 修饰性控制连接，方向随被修饰基础边。**`from_state`/`to_state` 只允许出现在 `effect` 边**，且值必须取自该 object 端点的 `states`；其余 type 带此字段 → ERROR。`consumption`/`result` 是存在性变化，禁止带 state 字段 |
+| `graph.opm.yaml.edges[]` | `type`、`source`、`target`、`from_state`、`to_state` | 边唯一权威；`source`/`target` 引用节点 id，**方向按 `type` 遵循 ISO 19450:2024**：`consumption`: object→process；`result`: process→object；`effect`: object→process（`from_state` 为该 object 的起始态、`to_state` 为结束态，双向语义由两个字段承载）；`agent`/`instrument`: object/state→process；`event`/`condition`: object/state→process（§3.20 / §3.10）；`exception`: process→process。**`from_state`/`to_state` 只允许出现在 `effect` 边**，且值必须取自该 object 端点的 `states` 且 `from_state != to_state`（§3.16 effect 是状态变化）；其余 type 带此字段 → ERROR。`consumption`/`result` 是存在性变化，禁止带 state 字段；`states` 只允许出现在 object 节点，process 节点带 `states` → ERROR（§3.3 / §3.69） |
 | `graph.opm.yaml.opds[]` | `id`、`parent_id`、`members` | OPD 视图；`members` 引用节点 id |
 | 配置 `.zj-knowledge-bundle.json` | `schema_version`、`topics` | 配置唯一权威字段 |
 | 根 `index.md` | `okf_version` | OKF 原生字段 |
@@ -173,7 +174,7 @@ OKF 负责**每个条目怎么表示**，OPM 负责**条目之间如何构成结
 | State | 条目 `x-zj-opm.states` 内联列表 | 不独立成文件；状态变化只由 `effect` 边的 `from_state`/`to_state` 表达（§1.4 登记表）；存在性变化不占 state 字段 |
 | 结构连接（聚合-分散 / 展示-表征 / 泛化-特化 / 类化-实例化） | **仅** `graph.opm.yaml` 的 `edges[]` | 边无所有者，不写进条目；表达不随时间变化的关系。裁决 #24 按 ISO 19450:2024 定为**四类**（原三类补 `classification-instantiation`；与 GB/T 39470-2020 / ISO/PAS 19450:2015 语义兼容，见 §6）；两端均为 object，方向按 OPL 语义序（part→whole/specific→general/object→feature/instance→class），audit 特判"两端 object"、不套 `EDGE_DIRECTION` kind 对；type 是枚举扩展非新字段，不进 `persisted_fields` 白名单 |
 | Transforming 连接（consumption / result / effect） | **仅** `graph.opm.yaml` 的 `edges[]` | `consumption`/`result` 是**存在性变化**（对象消失/产生），不带 state 字段；`effect` 是状态变化，带 `from_state`/`to_state`。方向按 ISO 19450:2024（见 §1.4 登记表） |
-| 使能 / 控制连接（agent / instrument / event / condition） | **仅** `graph.opm.yaml` 的 `edges[]` | 不改变对象状态，禁止带 state 字段；`exception` 是 process→process 控制连接 |
+| 使能 / 控制连接（agent / instrument / event / condition） | **仅** `graph.opm.yaml` 的 `edges[]` | 不改变对象状态，禁止带 state 字段；`event`/`condition` 方向为 object→process（§3.20 / §3.10），`exception` 是 process→process 控制连接 |
 | OPD 层级（首刀完整实现） | **仅** `graph.opm.yaml` 的 `opds[]` + 正文 Mermaid 图 + `index.md` | 支持放大/下钻；父子环与断链由 audit 报 ERROR |
 | OPL 文本 | 条目正文中按模板生成的段落 | **派生渲染物**（§1.4）；不得手写。与结构化定义分歧 → audit ERROR，以结构化定义为准重建 |
 | 全文检索 | 可选 sqlite 缓存中的 FTS5 虚表 | 纯性能挂件；无缓存时由 consumer 现算，不属契约 |
@@ -709,4 +710,17 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 
 - design.md 全量版本引用自洽（Q3=B）：§1.2、§1.3、§1.4、§3、§5 禁令 29、§6、§7.1 #7/#18/#24、§8 验收基线统一收敛到 ISO 19450:2024；#18/#24 依据栏与 §8 基线处保留历史事实并注明升级。
 - skill 侧注释与契约说明同步（Q3=C）：`SKILL.md`、`references/opm-contract.md`、`scripts/_core.py`、`tests/test_render_mapping.py`、`tests/test_opm_graph.py` 中的版本标注统一为 ISO 19450:2024，零行为代码改动、零语义漂移。
+
+### D. 代码实现对齐 ISO 19450:2024（同日后续核验，TDD 红-绿）
+
+以 ISO 19450:2024 官方预览 §3 术语定义与 §9/§10 目录为判据核验 `_core.py`，修正以下语义违背（不改 16 字段白名单、不改四类结构连接枚举）：
+
+| 标准条款 | 缺陷 | 修正（代码 / 契约） |
+|---|---|---|
+| §3.20 event link、§3.10 condition link | `event`/`condition` 无任何方向校验 | `EDGE_DIRECTION` 补 `event`/`condition`: object→process，`audit_bundle` 强制校验 |
+| §3.3 affectee、§3.16 effect、§3.69 object state | `process` 节点允许携带 `states`；process 有 states 违背「state 是 object 属性」 | `audit_bundle` 对 `kind == process` 且含 `states` 报 ERROR；`opm-contract.md` 同步 |
+| §3.16 effect 是状态变化 | `effect` 允许 `from_state == to_state`（无状态变化） | `audit_bundle` 对相同起止态报 ERROR；`opm-contract.md` 同步 |
+| §3.14 control modifier / §9.5、OPL 双模态 | `event`/`condition` 派生 OPL 输出非标准 `event: src -> tgt.` | `_opl_for_edge` 改 `<object> triggers <process>.` / `<process> occurs if <object> exists.`；`opm-contract.md` 补齐 event/condition/exception OPL 模板 |
+
+**未纳入本切片、需单独裁决的标准差异（显式登记，不静默接受）**：① `exhibition-characterization` 实现枚举为 `characterization`（§1.3 已补映射注记）；② 四类结构连接强制两端 object 且方向按 OPL 语义序（ISO §10.1 允许结构连接两个 process，§10.3.5 图形方向 class→instance）；③ `event`/`condition` 以独立边承载而非 §3.14 的 control modifier 字段（受 16 字段白名单约束）；④ 未实现 invocation（§3.58 Note 2）、state-specified procedural links（§9.3/§9.4）、cardinality（§11）、逻辑运算符（§12）、路径标签（§13）、上下文管理（§14）；⑤ agent/instrument 的 OPL 措辞（`<object> triggers <process>.` / `<process> is performed with <instrument>.`）与 Dov Dori OPL 标准句（`Agent handles Processing.` / `Processing requires Instrument.`）不同——改此会触发真实 bundle 中 23 处派生块重建，单开切片。
 

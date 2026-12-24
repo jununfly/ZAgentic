@@ -52,13 +52,15 @@ OKF_TOP_FIELDS = {
     "verified", "stale_after", "x-zj-opm", "x-zj-image-semantics",
 }
 
-# ISO 19450:2024 edge direction by type (design §1.4 table).
+# ISO 19450:2024 edge direction by type (design §1.4 table; §3.10/§3.20/§9.1/§9.2/§9.5).
 EDGE_DIRECTION = {
     "consumption": ("object", "process"),
     "result": ("process", "object"),
     "effect": ("object", "process"),
     "agent": ("object", "process"),
     "instrument": ("object", "process"),
+    "event": ("object", "process"),
+    "condition": ("object", "process"),
     "exception": ("process", "process"),
 }
 STATEFUL_TYPES = {"effect"}
@@ -238,8 +240,10 @@ def _opl_for_edge(edge):
         return f"{src} is characterized by {tgt}."
     if typ == "classification-instantiation":
         return f"{src} is an instance of {tgt}."
-    if typ in ("event", "condition"):
-        return f"{typ}: {src} -> {tgt}."
+    if typ == "event":            # object -> process; OPL: <object> triggers <process>
+        return f"{src} triggers {tgt}."
+    if typ == "condition":        # object -> process; OPL: <process> occurs if <object> exists
+        return f"{tgt} occurs if {src} exists."
     return None
 
 
@@ -470,7 +474,11 @@ def audit_bundle(root, entries_fn=None):
                     if k not in OPM_FIELDS:
                         errors.append(f"{e['id']}: unregistered x-zj-opm field: {k}")  # #25
                 if opm.get("kind") not in ("object", "process"):
-                    errors.append(f"{e['id']}: bad x-zj-opm.kind")  # #5
+                    errors.append(f"{e['id']}: bad x-zj-opm.kind")
+                # ISO 19450:2024 §3.3/§3.16/§3.69: state is an attribute of an
+                # object, never of a process.
+                if opm.get("kind") == "process" and "states" in opm:
+                    errors.append(f"{e['id']}: process node cannot have states")  # #5
                 # x-zj-opm.id MUST equal the entry path relative to the bundle root
                 # minus .md (design §5.2 / opm-contract). Otherwise node identity
                 # and edge endpoints diverge — a latent double-definition.
@@ -545,6 +553,9 @@ def audit_bundle(root, entries_fn=None):
                 states = (nd[src]["fm"].get("x-zj-opm") or {}).get("states") or []
                 if edge.get("from_state") not in states or edge.get("to_state") not in states:
                     errors.append(f"edge[{i}]: state value not in source states")  # #28
+                # ISO 19450:2024 §3.16: effect is a change in state.
+                if edge.get("from_state") == edge.get("to_state"):
+                    errors.append(f"edge[{i}]: effect requires distinct from_state/to_state")
 
     # opds: registry, cycle, dangling parent, member refs
     opds = graph.get("opds") or []
