@@ -75,7 +75,7 @@ class RenderMapping(unittest.TestCase):
         cases = [
             ("aggregation-participation", "topic/part", "topic/whole", "is a part of"),
             ("generalization-specialization", "topic/cat", "topic/dog", "is a"),
-            ("characterization", "topic/obj", "topic/feat", "is characterized by"),
+            ("exhibition-characterization", "topic/obj", "topic/feat", "is characterized by"),
             ("classification-instantiation", "topic/inst", "topic/class", "is an instance of"),
         ]
         for typ, src, tgt, phrase in cases:
@@ -85,15 +85,17 @@ class RenderMapping(unittest.TestCase):
             self.assertIn(tgt, out, typ)
 
     def test_09_control_link_opl_sentences(self):
-        """ISO 19450:2024 §3.14 / §9.5: control links render as OPL sentences."""
+        """ISO 19450:2024 §3.14 / §9.5: control modifiers render as OPL sentences."""
         cases = [
-            ("event", "topic/obj", "topic/proc", "topic/obj triggers topic/proc."),
-            ("condition", "topic/obj", "topic/proc", "topic/proc occurs if topic/obj exists."),
-            ("exception", "topic/proc1", "topic/proc2",
+            ("agent", {"control_modifier": "event"}, "topic/obj", "topic/proc",
+             "topic/obj triggers and handles topic/proc."),
+            ("consumption", {"control_modifier": "condition"}, "topic/obj", "topic/proc",
+             "topic/proc occurs if topic/obj exists."),
+            ("exception", {}, "topic/proc1", "topic/proc2",
              "topic/proc1 is interrupted by topic/proc2."),
         ]
-        for typ, src, tgt, sentence in cases:
-            g = {"edges": [{"type": typ, "source": src, "target": tgt}], "opds": []}
+        for typ, extra, src, tgt, sentence in cases:
+            g = {"edges": [{"type": typ, "source": src, "target": tgt, **extra}], "opds": []}
             out = C.render_derived(entry(src, "process"), g)
             self.assertIn(sentence, out, typ)
             self.assertNotIn(f"{typ}: ", out, typ)

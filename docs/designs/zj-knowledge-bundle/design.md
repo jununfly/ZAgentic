@@ -15,6 +15,8 @@ model-elements: [entity.design]
 > **路径口径覆盖（2026-12-23）**：`## Amendment (2026-12-23)` 是三层目录 layout、源/制品定义与 `inprogress/` 隔离的唯一现行口径；§1.4、§2.3、§7.1、§8 中出现的旧 `sources/<slug>.*`、`root/graph.opm.yaml` 与「根下皆 entry」均为历史决策记录，由该 Amendment 整体替换，不作为现行实现指令。
 >
 > **标准口径覆盖（2026-12-24）**：`## Amendment (2026-12-24)` 是 OPM 术语与标准版本的唯一现行口径；本设计以 **ISO 19450:2024** 为唯一引用标准，§1.3 的 zj 三元组表述与「对齐而非推翻」条款、§2.2 分层图对应行已删除，§6 中「follow GB/T 39470-2020 / ISO/PAS 19450:2015」的旧 follow 版本声明由该 Amendment 替换（与 GB/T 39470-2020 语义兼容，裁决 #24 四类结构连接结论及契约/实现不变）。
+>
+> **全标准对齐口径覆盖（2026-12-24c）**：`## Amendment (2026-12-24c)` 是 OPM 契约、字段表、§9–§14 能力与快速渲染单一权威的唯一现行口径，承接 `## Amendment (2026-12-24b)` 并解决其两项执行期偏差（§10.3 结构角色方向未机械校验、快速渲染路径 Scope 漏列）；§1.3/§1.4/§3/§5/§6/§7.1/§7.2/§8 中与本 Amendment 冲突的旧口径均由其整体替换。Evidence 为公开等价来源（Dov Dori OPL 句法 + 公开 OPM 规范整理 + ISO 19450:2024 官方 §3 术语与章节目录），**非 ISO 全文逐条核验**。
 
 ## 1. Know Why：为什么不是"另一个资料库 skill"
 
@@ -59,13 +61,15 @@ scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 只是可选性能�
   （processes that transform them）」。**State 是 Object 的属性**，不是与 Object、Process 并列的
   一等实体；existence 与 state 正交（不存在 `non-existent` 状态）。
 - **连接（links）**是独立实体、无所有者，分过程连接（consumption / result / effect）、使能连接
-  （agent / instrument）、控制连接（event / condition / exception）与结构连接（aggregation-participation /
-  exhibition-characterization / generalization-specialization / classification-instantiation；本设计 `type` 枚举将
-  `exhibition-characterization` 记为 `characterization`，见 §1.4 与 `opm-contract.md`）。
+  （agent / instrument）、控制连接（event / condition 作为 §3.14 control modifier 修饰基础边；
+  exception / invocation 为独立过程连接）与结构连接（aggregation-participation /
+  exhibition-characterization / generalization-specialization / classification-instantiation，
+  四类标准全名直接作为 `type` 枚举；见 §1.4 与 `opm-contract.md`）。
 - **双模态**：图形 OPD 与文本 OPL 语义等价，Annex A 给出 OPL 的规范性 EBNF 语法。
 
-**本设计落点**：状态内联为 object 的 `states` 列表（§1.4），结构连接取四类（裁决 #24），
-边方向按标准语义存（§1.4 字段登记表）；标准版本与兼容性说明见 §6。
+**本设计落点**：状态内联为 object 的 `states` 列表（§1.4），结构连接取四类标准全名与 §10 语义
+（Amendment 2026-12-24b #37，推翻裁决 #24 的缩写枚举与两端 object 限制），边方向按标准语义存
+（§1.4 字段登记表）；标准版本与兼容性说明见 §6。术语判据为公开等价来源，**非 ISO 全文逐条核验**。
 
 ### 1.4 口径冻结表（单一定义源）
 
@@ -81,7 +85,7 @@ scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 只是可选性能�
 | OPD 视图 | 同在 `graph.opm.yaml`（`opd_id`/`parent_id`/members）；条目正文的 Mermaid 图是其派生文本表达。派生映射（裁决 #24）：object→`["id"]`、process→`("id")`、类型化边标签、state note、按 opd_id 的 subgraph；每 entry 画局部邻域（自身 + 直连边），全图为独立关注点 |
 | OPL / Mermaid 文本 | **纯派生渲染物**：由 `curate` 从结构化定义按 `opm-contract.md` 模板生成，存条目正文；**不是权威**、不手写。手工编辑导致分歧 → audit ERROR，以结构化定义为准重建 |
 | okf_version | 从 bundle 根 `index.md` 的 OKF 原生 `okf_version` frontmatter 读，不另造权威 |
-| schema_version | 配置 `.zj-knowledge-bundle.json`（受 git 跟踪）是唯一权威；指 OPM 模板/schema 版本，变更须提升并重建全部派生渲染物。**裁决 #24/R2**：它是外部 bundle 配置的模板版本**标记**，由 Human 提升；渲染器 `render_derived`/`curate` 不读它、不按版本分派（能力协商靠人读契约页）；缓存 meta 同步该值 |
+| schema_version | 配置 `.zj-knowledge-bundle.json`（受 git 跟踪）是唯一权威；指 OPM 模板/schema 版本，变更须提升并重建全部派生渲染物。**裁决 #24/R2**：它是外部 bundle 配置的模板版本**标记**，由 Human 提升；渲染器 `render_derived`/`curate` 不读它、不按版本分派（能力协商靠人读契约页）；缓存 meta 同步该值。**现行值 4**（Amendment 2026-12-24c #43；1→3→4，见本节字段表） |
 | sqlite | **可选性能挂件（纯缓存）**：不进 git、不审计、`tree_digest` 不匹配即静默重建。无 tampered 概念、无状态机、无 blocked-reason、无语义等价校验 |
 | bundle 边界 | `--repo-root` 传入的仓库根；条目 id = 相对仓库根路径去 `.md`；topic 仅命名空间 |
 | ERROR 语义 | 仅 `audit` 输出 `ERROR:` 校验报告并以 exit 1 表达校验失败；`rebuild_index` 只输出状态行 |
@@ -93,15 +97,20 @@ scratch，永不作为 SoT。目录树是唯一 SoT，sqlite 只是可选性能�
 
 **已登记字段清单（截至本版；清单外一律违规）**：
 
-| 持久化位置 | 字段 | 归属与约束 |
+| 持久化位置 | 字段 | 归属与约束（Amendment 2026-12-24b §D） |
 |---|---|---|
-| 条目 `x-zj-opm` | `kind`、`id`、`opd_id`、`states` | 节点唯一权威（见上表「节点」行） |
+| 条目 `x-zj-opm` | `kind`、`id`、`opd_id`、`states` | 节点唯一权威（见上表「节点」行）；`states` 只允许 object，process 带 `states` → ERROR（§3.3 / §3.69） |
 | `graph.opm.yaml` 顶层 | `edges`、`opds` | 图文件结构；**无 `nodes` 字段**（节点集合由条目 `.md` 扫描得出，见上表「节点」行） |
-| `graph.opm.yaml.edges[]` | `type`、`source`、`target`、`from_state`、`to_state` | 边唯一权威；`source`/`target` 引用节点 id，**方向按 `type` 遵循 ISO 19450:2024**：`consumption`: object→process；`result`: process→object；`effect`: object→process（`from_state` 为该 object 的起始态、`to_state` 为结束态，双向语义由两个字段承载）；`agent`/`instrument`: object/state→process；`event`/`condition`: object/state→process（§3.20 / §3.10）；`exception`: process→process。**`from_state`/`to_state` 只允许出现在 `effect` 边**，且值必须取自该 object 端点的 `states` 且 `from_state != to_state`（§3.16 effect 是状态变化）；其余 type 带此字段 → ERROR。`consumption`/`result` 是存在性变化，禁止带 state 字段；`states` 只允许出现在 object 节点，process 节点带 `states` → ERROR（§3.3 / §3.69） |
-| `graph.opm.yaml.opds[]` | `id`、`parent_id`、`members` | OPD 视图；`members` 引用节点 id |
-| 配置 `.zj-knowledge-bundle.json` | `schema_version`、`topics` | 配置唯一权威字段 |
+| `graph.opm.yaml.edges[]` | `type`、`source`、`target` | 边唯一权威；`type` ∈ 程序连接 {`consumption`, `result`, `effect`, `agent`, `instrument`, `invocation`, `exception`} ∪ 结构连接四类标准全名（`aggregation-participation` / `exhibition-characterization` / `generalization-specialization` / `classification-instantiation`）；独立 `event`/`condition` 及缩写 `characterization` → `unknown type` ERROR。方向：`consumption`/`effect`/`agent`/`instrument` object→process；`result` process→object；`invocation`/`exception` process→process；结构连接两端可为 object 或 process（§10.1），须带 `source_role`/`target_role` 显式声明语义角色并按合法角色对机械校验，且结构连接子图无反向矛盾与有向环（§10.3 公开等价来源，**非 ISO 全文逐条核验**，见 Amendment 12-24c #43） |
+| `graph.opm.yaml.edges[]` | `from_state`、`to_state` | **仅** `effect` 边可用，值取自 source object `states` 且 `from_state != to_state`（§3.16）；其余 type 带此字段 → ERROR；`consumption`/`result` 是存在性变化，禁止带 state 字段 |
+| `graph.opm.yaml.edges[]` | `control_modifier`、`state_spec`、`cardinality`、`path_label`、`logical_operator` | `control_modifier` ∈ {event, condition}（§3.14 修饰程序基础边）；`state_spec` 为状态限定（值须在 source object `states`）；`cardinality` 匹配基数语法（§11）；`path_label` 非空字符串（§13）；`logical_operator` ∈ {AND, XOR, OR} 且须有 `control_modifier`（§12）。非法值一律 ERROR |
+| `graph.opm.yaml.opds[]` | `id`、`parent_id`、`members`、`context_type`、`context_of` | OPD 视图；`members` 引用节点 id；`context_type` ∈ {in-zooming, unfolding} 须配 `context_of`（节点或父 OPD id，§14） |
+| `graph.opm.yaml.edges[]` | `source_role`、`target_role` | **仅**四类结构连接可用且必填（§10.3 角色方向机械校验）；合法角色对由 `STRUCTURAL_ROLES` 单一权威给定（part→whole / specific→general / object→feature / instance→class）；程序边带任一角色字段 → ERROR。见 Amendment 12-24c #43 |
+| 配置 `.zj-knowledge-bundle.json` | `schema_version`、`topics` | 配置唯一权威字段；现行 `schema_version` = 4（由 1→3→4，见 Amendment 12-24c #43） |
 | 根 `index.md` | `okf_version` | OKF 原生字段 |
 | 可选 sqlite 缓存 | 全部 | **非契约、不登记**：纯派生，从目录树重建 |
+
+共 **25 字段**，与 `opm-contract.md` 的 `persisted_fields` 与 `_core.PERSISTED_FIELDS` 逐项一致（现行见 `## Amendment (2026-12-24c)` §C）。
 
 > 注：`graph.opm.yaml` **不含 `nodes[]`**——节点集合由条目 `.md` 扫描得出，边端点只是引用。这是「每事实只定义一次」的落点；出现 `nodes` 字段即 §1.4 元规则违规（未登记字段）。
 
@@ -413,7 +422,7 @@ opds:
 26. **白名单一致性**：`opm-contract.md` 的 `persisted_fields` 与 §1.4 清单不一致 → audit ERROR。
 27. 边方向按 `type` 校验（见 §1.4 登记表）：`consumption` 须 object→process、`result` 须 process→object、`effect`/`agent`/`instrument` 须 object→process、`exception` 须 process→process → 方向不符 audit ERROR。
 28. `from_state`/`to_state` 出现在非 `effect` 边 → audit ERROR；`effect` 边缺此字段 → audit ERROR；state 值不在 source object 的 `states` 列表中 → audit ERROR。
-29. `consumption`/`result` 边带 state 字段 → audit ERROR（存在性变化不是状态变化，ISO 19450:2024）。
+29. `consumption`/`result` 边带 `from_state`/`to_state` → audit ERROR（存在性变化不是状态变化，ISO 19450:2024）；`state_spec` 是状态限定而非状态变化，不放松本禁令（Amendment 2026-12-24b #40）。
 30. `graph.opm.yaml` 出现 `nodes` 字段 → audit ERROR（未登记字段，裁决 #19）。
 31. exit code 契约：`audit` 校验失败 → exit 1 + `ERROR:`；`curate`/`verify` 业务失败 → exit 2 且无
     `ERROR:`；`rebuild_index` 成功 → exit 0 + 状态行（裁决 #20）。
@@ -443,7 +452,7 @@ opds:
 
 ## 7. 裁决记录
 
-### 7.1 已裁决项（共 36 项，全部关闭）
+### 7.1 已裁决项（#1–#36 历史关闭；#37 起见补充裁决表）
 
 | # | 裁决 | 结论 | 依据 |
 |---|---|---|---|
@@ -470,7 +479,7 @@ opds:
 | 21 | verify 门槛归属 | `experiment.yaml` **不是**公共 `verify` 的门槛：verify 校验任意 OKF bundle；声明仅由 B-route `provider.load_provider_input`/e2e 强制（缺→`E_PROVIDER_INPUT`）。`_core.load_experiment` 死代码删除 | B-route 是执行期内部库表面、不作第 5 刀（PR #373）；S1 把门槛加进公共刀是语义漂移，退回边界 |
 | 22 | freshness 墙钟化 | `stale_after` 是从 `generated.at` 起算的时长；`generated.at + stale_after < now` → not-fresh；不可解析或有 stale_after 却无 generated → not-fresh；缺/空 → fresh；单位 h/d/w/m（m=30d）。`now` 可注入、不加 `--now` CLI flag。freshness 与 trust tier 正交 | 原实现只验格式（2024 生成 + 30d 今天仍 fresh）= 假绿；OKF `stale_after` 语义是过期时长 |
 | 23 | provenance manifest | 构建期生成 `references/provenance.json`（`provenance/v1`，每条 `file+decision+status+signed_by+signed_at+sha256`）随 skill 发布；`validate_traceability` 只读 manifest（snapshot_dir 接受但从不读），要求 status=resolved + signed_by 非空 + 64-hex sha256；raw snapshots 留 gitignored 区不发布；生成器 `scripts/gen_provenance.py` 是仓库侧 dev 工具 | V3「无凭空规则」在干净安装态必失败（证据不随发布）；build-time inline 模式（AGENTS.md 跨边界共享事实四层） |
-| 24 | 派生渲染映射 + schema bump + 结构边四类 | opm-contract 映射表权威：object→`[]`/process→`()`、类型化边标签、state note、opd subgraph、OPL 主语方向（`<process> consumes <object>`）；每 entry 画局部邻域。结构连接按 ISO 19450:2024 四类（补 classification-instantiation），两端 object、方向按 OPL 语义序、audit 特判不套 EDGE_DIRECTION、type 枚举扩展不进白名单。`schema_version` 1→2 是外部配置标记、渲染器不按版本分派、缓存 meta 同步 | 原实现是 stub 且 audit 不校验映射（纸面契约）；推翻需先改 §1.4；用户 2026-12-16 明确 follow GB/T 39470-2020（= ISO/PAS 19450:2015）——**后经升级（2026-12-24）**：follow 版本统一为 ISO 19450:2024，与 2015/国标语义兼容，四类结构连接结论与契约/实现不变（见 Amendment (2026-12-24)） |
+| 24 | 派生渲染映射 + schema bump + 结构边四类 | opm-contract 映射表权威：object→`[]`/process→`()`、类型化边标签、state note、opd subgraph、OPL 主语方向（`<process> consumes <object>`）；每 entry 画局部邻域。结构连接按 ISO 19450:2024 四类（补 classification-instantiation），两端 object、方向按 OPL 语义序、audit 特判不套 EDGE_DIRECTION、type 枚举扩展不进白名单。`schema_version` 1→2 是外部配置标记、渲染器不按版本分派、缓存 meta 同步 | 原实现是 stub 且 audit 不校验映射（纸面契约）；推翻需先改 §1.4；用户 2026-12-16 明确 follow GB/T 39470-2020（= ISO/PAS 19450:2015）——**后经升级（2026-12-24）**：follow 版本统一为 ISO 19450:2024，与 2015/国标语义兼容，四类结构连接结论与契约/实现不变（见 Amendment (2026-12-24)）——**后经推翻与核实（2026-12-24b）**：本条的四类结构连接枚举/两端 object/方向特判已由裁决 #37 显式推翻；本条「schema_version 1→2」未在真实 bundle 落地，实物 config 与 cache meta 均为 1，按 #39 升 1→3（见 Amendment (2026-12-24b)） |
 | 25 | 网文全文持久化 | 抓取全文升格为 bundle 一等持久化 entry：`sources/<slug>.fulltext.md`（正文含抓取时间/URL/sha256 元信息块），网页过期后仍可回看；**推翻** S1「抓取全文=临时材料非 SoT」旧口径。sha256/时间写正文、不进 frontmatter（不新增白名单字段）。图片/资产不是 entry（text tree 附属） | 需求"网页过期可回看"要求全文持久化随 git 走；沿用裁决 #17 白名单纪律——新事实写正文不造字段 |
 | 26 | 图片资产与语义边界 | 有意义图片作二进制资产进 bundle 子目录（`sources/<slug>/assets/`），fulltext 用 markdown 图片语法（alt 文案 + 相对 assets 路径）引用；**哪些图有意义、alt 文案、正文是否截断是语义判断，留 Human/Agent，不机械化**；curl/抓取不进 skill | feedback §2.1 排除项（理解/切分/判断靠语义）；skill 保持 platform-neutral、无网络依赖 |
 | 27 | 资产断链口径 | `audit` 对 **bundle 内 assets 引用缺失**升级为 ERROR（存档损坏）；外部 http(s)/`#` 断链仍 WARN（不可控外链）——两种断链语义分离；判据进 §1.4 口径行，不进 persisted_fields 白名单 | 区分"自己库里的资产丢了"与"别人改了外链"；不把不可控外链判成库损坏（沿用裁决 #12 精神） |
@@ -486,13 +495,14 @@ opds:
 
 ### 7.2 剩余开放问题
 
-**无。** §7.1 的 36 项裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
+**无历史开放问题。** §7.1 的 #1–#36 历史裁决覆盖原 5 个开放问题、grilling 追问、五轮审核新增项，2026-12-16
 契约收紧增补的 #21–#24（来源：`plan.zj-kb-contract-hardening`）、同日网文存档产品化增补的
 #25–#29（来源：`plan.kb-webpage-ingest`），2026-12-17 F-A1 经 form-③ 派生增补的 #30–#31
 （来源：finding 0 + `/zj-grilling` Q1–Q7'），同日 F-A2 派生增补的 #32–#33
 （来源：finding 1 + `/zj-grilling` Q1–Q8 + `image-annotation-protocol.md`），2026-12-18
 ingest E2E 复盘派生增补的 #34–#35（来源：`plan.knowledge-bundle-ingest/v2.md` D-5 / D-7），以及
 2026-12-20 正式过程编排增补的 #36（来源：`/zj-grilling` Q1–Q10，权威落点本文 §8.9），全部关闭。
+2026-12-24 全标准对齐经 `/zj-grilling` Q1–Q11 定案并显式推翻 #24，新增裁决 **#37–#42** 单列于 `## Amendment (2026-12-24b)` 的补充裁决表；同日两项执行期偏差收编新增 **#43–#44** 单列于 `## Amendment (2026-12-24c)`；#1–#36 历史内容不改写。
 实现时若需推翻任一项，必须在 §7.1 增补新裁决并说明推翻条件，不得静默漂移。口径变更先改 §1.4。
 
 ## 8. 实现落地回灌（2026-12-12）
@@ -505,7 +515,7 @@ ingest E2E 复盘派生增补的 #34–#35（来源：`plan.knowledge-bundle-ing
 ### 8.2 验收实测
 - §5.4 的 31 条红测先全 FAIL、实现后全绿（`unittest discover`，anaconda3 python）。
 - exit 码表（裁决 #20）：实测 audit 校验失败 `1` + `ERROR:`；`curate`/`verify` 业务失败 `2` 无 `ERROR:`；`rebuild_index` 成功 `0` + `rebuilt`。
-- `persisted_fields` 白名单 16 字段，与 §1.4 登记表逐字段一致（含 `parent_id`/`members`，无 `nodes`）。
+- `persisted_fields` 白名单 16 字段，与 §1.4 登记表逐字段一致（含 `parent_id`/`members`，无 `nodes`）。**（历史基线；现行 25 字段见 `## Amendment (2026-12-24c)` §C）**
 - 端到端演练（真实外部 git 仓库）：curate→verify→audit(0)→rebuild(0)；手改派生文本后 audit exit 1；curate 还原后 audit 0；删缓存后 `verify` 结果一致。
 
 ### 8.3 执行期偏差（均为实现层修复，非设计翻转）
@@ -723,4 +733,116 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 | §3.14 control modifier / §9.5、OPL 双模态 | `event`/`condition` 派生 OPL 输出非标准 `event: src -> tgt.` | `_opl_for_edge` 改 `<object> triggers <process>.` / `<process> occurs if <object> exists.`；`opm-contract.md` 补齐 event/condition/exception OPL 模板 |
 
 **未纳入本切片、需单独裁决的标准差异（显式登记，不静默接受）**：① `exhibition-characterization` 实现枚举为 `characterization`（§1.3 已补映射注记）；② 四类结构连接强制两端 object 且方向按 OPL 语义序（ISO §10.1 允许结构连接两个 process，§10.3.5 图形方向 class→instance）；③ `event`/`condition` 以独立边承载而非 §3.14 的 control modifier 字段（受 16 字段白名单约束）；④ 未实现 invocation（§3.58 Note 2）、state-specified procedural links（§9.3/§9.4）、cardinality（§11）、逻辑运算符（§12）、路径标签（§13）、上下文管理（§14）；⑤ agent/instrument 的 OPL 措辞（`<object> triggers <process>.` / `<process> is performed with <instrument>.`）与 Dov Dori OPL 标准句（`Agent handles Processing.` / `Processing requires Instrument.`）不同——改此会触发真实 bundle 中 23 处派生块重建，单开切片。
+
+## Amendment (2026-12-24b) — ISO 19450:2024 全标准语义对齐（推翻 #24 与契约重建）
+
+**状态**：2026-12-24 zj 经 `/zj-grilling` Q1–Q11 全部 settled、Human「确认执行」冻结 `plan.iso-19450-full-conformance`，并经同日 Plan 审查 B 修订重新冻结。本 Amendment 是 OPM 契约、字段表与 §9–§14 能力的**唯一现行口径**：显式推翻裁决 #24 的冻结契约，并**替换** `## Amendment (2026-12-24)` 中「零契约/实现改动、本 Amendment 不新增裁决编号」的结论。§1.3/§1.4/§3/§5/§6/§7.1/§7.2/§8 中与之冲突的旧口径均由本 Amendment 整体替换；#1–#36 历史裁决正文不改写。
+
+### A. Evidence 边界（不可简化）
+
+本机仅有 ISO 19450:2024 官方预览样本（Foreword / Introduction / 目录 / §3 术语与定义），**不含 §8–§14 规范正文与 Annex A 的 OPL EBNF 全文**。故本 Amendment 与后续实现的验收判据为**公开等价来源**：Dov Dori 教材 OPL 句法 + 公开 OPM 规范整理（含 Wikipedia 汇总的 OPL 模板）+ ISO 19450:2024 官方 §3 术语与章节目录；**非 ISO 全文逐条核验**。任何交付文档、PR 正文与总结均须固定该措辞，不得简化为「全标准符合」。
+
+### B. mod log（推翻与修正登记）
+
+| 日期 | 动作 | 对象 | Why → What |
+|---|---|---|---|
+| 2026-12-24 | **推翻** | 裁决 #24（四类结构连接缩写枚举、两端 object、OPL 语义序、`schema_version` 1→2） | 以 ISO 19450:2024 语义子集之外的标准全模型为目标 → 改标准全名枚举、放开两端类型、按公开等价来源校验方向、按实物 1→3 |
+| 2026-12-24 | **替换** | `## Amendment (2026-12-24)` 的「零契约/实现改动、不新增裁决编号」 | 用户 Q1=B/Q3=B 决定全标准覆盖与契约推翻 → 本 Amendment 承载新契约与 #37–#42 |
+| 2026-12-24 | **修正** | §7.1 #24、§8.2、§8.4 中「`schema_version` 1→2」记载 | 真实 bundle config 与缓存 `meta` 双证实物为 `1`（1→2 未落地）→ 按实物 1→3，历史记载保留并加注记 |
+
+### C. 补充裁决表（#37–#42，#1–#36 历史关闭不变）
+
+| # | 裁决 | 结论 | 依据 |
+|---|---|---|---|
+| 37 | 推翻 #24 契约：结构连接全名与方向 | `STRUCTURAL_TYPES` 改 ISO 标准全名 `aggregation-participation` / `exhibition-characterization` / `generalization-specialization` / `classification-instantiation`；按公开等价来源记载的 §10.1 放开结构连接两端类型（可 object↔process），按 §10.3 语义校验方向；`audit_bundle` 移除 #24 的两端 object 特判 | Q3=B；Q5=B 公开等价来源，**非 ISO 全文逐条核验**；若与标准正文有出入记 `.diff.jsonl` |
+| 38 | OPL 标准句全集与 `event`/`condition` 单一权威 | `agent`→`<agent> handles <process>.`、`instrument`→`<process> requires <instrument>.`；`event`/`condition` 按 §3.14 由边级 `control_modifier` 字段承载（`triggers` 仅出现在 event modifier 组合句，如 `<agent> triggers and handles <process>.`），从 `type` 枚举与 `EDGE_DIRECTION` 移除独立 `event`/`condition` 边；`OPL_LINE_RE` 扩入全部派生句式 | Q2=A；消除 `agent`/`event` 撞句；§3.14 control modifier 权威建模 |
+| 39 | 字段白名单一次扩到位与 schema 1→3 | `PERSISTED_FIELDS` 按 §D 字段表一次扩到 23 字段；`schema_version` 按实物从 **1→3**，config 与缓存 meta 同步；渲染器仍不按版本分派（#24/R2 保留）；修正 §7.1 #24/§8 未落地的「1→2」记载 | Q9=A；真实 bundle config + cache meta 双证为 1 |
+| 40 | §9 程序连接补全 | 新增 `invocation`（process→process）与 `exception`（process→process）；state-specified procedural links 由边级 `state_spec` 表达（条件限定，值取自 source object `states`）；`from_state`/`to_state` 仍**仅** effect 边可用、`consumption`/`result` 仍禁止带 state 字段（existence 与 state 正交） | Q1=B；§3.58 Note 2 / §9.5 / §8.1.3 / §9.3–§9.4 公开等价来源；守 #18 与 §3 术语锚 |
+| 41 | §11–§14 能力落点 | 边级 `cardinality`、`path_label`、`logical_operator`（AND/XOR/OR，仅 `control_modifier` 存在时合法）；OPD 级 `context_type`（in-zooming/unfolding）与 `context_of`；在 `audit_bundle`、`render_derived`、`_MERMAID_LABEL` 与 6 处外部扫描调用点 + `_core.py` 内部 2 处一致实现 | Q1=B / Q8=A / Q9=A；§11–§14 公开等价来源 |
+| 42 | 代理判据与验收纪律 | 全部 Verification 锚点固定「基于公开等价来源的 §3/§8–§14 对齐；非 ISO 全文逐条核验」；逐章红-绿测试清单与机械命令为验收口径；真实 bundle 走备份→`/tmp` 演练→就地应用，不自动 commit/push 外部仓库 | Q5=B / Q8=A / Q10=A |
+
+### D. 现行字段表（§1.4 元规则登记，23 字段；清单外一律 ERROR）
+
+| 持久化位置 | 字段 | 归属与约束 |
+|---|---|---|
+| 条目 `x-zj-opm` | `kind`、`id`、`opd_id`、`states` | 节点唯一权威；`kind` ∈ {object, process}；`states` 只允许 object，process 带 `states` → ERROR（§3.3/§3.69）；无独立节点清单 |
+| `graph.opm.yaml` 顶层 | `edges`、`opds` | 图文件结构；**无 `nodes` 字段**（#19 保留） |
+| `graph.opm.yaml.edges[]` | `type`、`source`、`target` | `type` ∈ 程序连接 {`consumption`, `result`, `effect`, `agent`, `instrument`, `invocation`, `exception`} ∪ 结构连接四类标准全名；独立 `event`/`condition` 及缩写 `characterization` → `unknown type` ERROR |
+| `graph.opm.yaml.edges[]` | `from_state`、`to_state` | **仅** `effect` 边可用，值取自 source object `states` 且 `from_state != to_state`（§3.16）；其余 type 带此字段 → ERROR；`consumption`/`result` 是存在性变化，不带 state 字段 |
+| `graph.opm.yaml.edges[]` | `control_modifier` | 可选，∈ {event, condition}；按 §3.14 修饰基础边，不独立成 `type`；与 `logical_operator` 组合表达控制修饰 |
+| `graph.opm.yaml.edges[]` | `state_spec` | 可选，字符串；state-specified procedural links 的状态限定，值须在 source object `states` 内；不改变 `from_state`/`to_state` 的 effect-only 约束 |
+| `graph.opm.yaml.edges[]` | `cardinality` | 可选，基数表达（`0..1` / `1` / `1..*` / `*`，或等价形态）；非法值 → ERROR |
+| `graph.opm.yaml.edges[]` | `path_label` | 可选，执行路径标签字符串；非法组合 → ERROR |
+| `graph.opm.yaml.edges[]` | `logical_operator` | 可选，∈ {AND, XOR, OR}；仅在 `control_modifier` 存在时合法（§12） |
+| `graph.opm.yaml.opds[]` | `id`、`parent_id`、`members` | OPD 视图；`members` 引用节点 id |
+| `graph.opm.yaml.opds[]` | `context_type`、`context_of` | 可选，§14 上下文管理：`context_type` ∈ {in-zooming, unfolding}，非空时 `context_of` 必填并引用节点 id 或父 OPD id |
+| 配置 `.zj-knowledge-bundle.json` | `schema_version`、`topics` | 配置唯一权威；`schema_version` 3（实物 1→3） |
+| 根 `index.md` | `okf_version` | OKF 原生字段 |
+| 可选 sqlite 缓存 | 全部 | **非契约、不登记**：纯派生，从目录树重建 |
+
+### E. 程序/结构连接方向与 OPL 标准句全集（公开等价来源）
+
+程序连接方向（`EDGE_DIRECTION`）：`consumption`/`effect`/`agent`/`instrument` = object→process；`result` = process→object；`invocation`/`exception` = process→process。结构连接两端可为 object 或 process，方向按公开等价来源记载的 §10.3 语义校验。
+
+OPL 模板（派生文本，手改 → audit ERROR，由 `OPL_LINE_RE` 保护；全集与 `opm-contract.md` 逐句一致）：`object`=`An object named <id> exists.`；`process`=`A process named <id> occurs.`；`state`=`<object id> is in state <state>.`；`consumption`=`<process> consumes <object>.`；`result`=`<process> yields <object>.`；`effect`=`<process> changes <object> from state <from_state> to state <to_state>.`；`agent`=`<agent> handles <process>.`；`instrument`=`<process> requires <instrument>.`；`invocation`=`<process1> invokes <process2>.`；`exception`=`<process1> is interrupted by <process2>.`；event modifier on agent=`<agent> triggers and handles <process>.`；event modifier on other procedural links=`<source> triggers <target> occurs.`；condition modifier=`<process> occurs if <object> exists.`；结构连接=`<part> is a part of <whole>.` / `<specific> is a <general>.` / `<object> is characterized by <feature>.` / `<instance> is an instance of <class>.`
+
+### F. 波及范围
+
+`opm-contract.md` 全量重写（字段白名单、方向/状态矩阵、OPD 字段、OPL 模板全集、结构连接标准全名与方向、代理判据声明）；`_core.py` 的 `PERSISTED_FIELDS`/`EDGE_DIRECTION`/`STRUCTURAL_TYPES`/`OPL_LINE_RE`/`_opl_for_edge`/`_MERMAID_LABEL`/`audit_bundle`/`render_derived`/`load_graph` 与 6 处外部扫描调用点（`index_store.py`/`parse_cache.py`/`provider.py`/`orchestrate.py`/`fastpath.py`/`reproducible.py`）+ `_core.py` 内部 2 处一致实现；`SKILL.md` 权威指针补本 Amendment；`ZJ-CONTEXT.md` 新增域词；外部 bundle 按 Q10=A 确定性迁移（真实 bundle 0 条结构边、0 条 `event`/`condition`/`effect` 边，实际变更为 config `schema_version` 1→3 + 缓存重建 + 30 个派生块重建）。
+
+## Amendment (2026-12-24c) — 两项执行期偏差收编（§10.3 角色方向机械校验 + 快速渲染单一权威）
+
+**状态**：2026-12-24 `plan.iso-19450-full-conformance` 执行后的 debrief 判定「需调整」项与 Scope 外同步项的收编；本节是 OPM 字段表、§10.3 方向校验与快速渲染路径的**唯一现行口径**，替换 `## Amendment (2026-12-24b)` §D（23 字段 / schema 3）、§E（结构连接方向仅以渲染语义序承载）与 §F（未列 `graph_adj.py`）。#1–#36 历史裁决与 #37–#42 补充裁决正文不改写。Evidence 仍为公开等价来源，**非 ISO 全文逐条核验**。
+
+### A. mod log（替换与新增登记）
+
+| 日期 | 动作 | 对象 | Why → What |
+|---|---|---|---|
+| 2026-12-24 | **替换** | Amendment (2026-12-24b) §D 23 字段表、schema 3 | debrief 判定 §10.3 角色方向无机械校验、不能从 `(kind, kind)` 判定 → 扩 `source_role`/`target_role` 至 25 字段、schema 3→4 |
+| 2026-12-24 | **替换** | Amendment (2026-12-24b) §E「结构连接方向按 §10.3 语义校验」的空缺实现 | 「source→target 即 OPL 语义序」仅是渲染约定、audit 拦不住反向颠倒 → 显式角色字段 + 合法角色对 + 图级方向一致性机械校验 |
+| 2026-12-24 | **收编** | `graph_adj.py` 在 12-24b Scope 之外 | `curate` 走 `render_derived_fast` 快速路径，存在与 `_core.render_derived` 双实现漂移风险 → 正式登记单一权威渲染契约 + 全字段 byte-equal 回归锁 |
+
+### B. 补充裁决表（#43–#44，#37–#42 不变）
+
+| # | 裁决 | 结论 | 依据 |
+|---|---|---|---|
+| 43 | §10.3 结构连接角色方向机械校验与 25 字段 / schema 4 | 四类结构连接必填 `source_role` / `target_role`，合法角色对由 `_core.STRUCTURAL_ROLES` 单一权威给定（`aggregation-participation`=part→whole、`generalization-specialization`=specific→general、`exhibition-characterization`=object→feature、`classification-instantiation`=instance→class）；角色对与 `type` 不符、缺角色、程序边带角色字段一律 ERROR；结构连接子图禁止同一无向节点对双向边与有向环；`PERSISTED_FIELDS` 23→25，`schema_version` 3→4，config 与缓存 meta 同步；渲染器仍不按版本分派 | debrief Drift「需调整」+ `.diff.jsonl` 第 1 条；§10.3 公开等价来源，**非 ISO 全文逐条核验** |
+| 44 | 快速渲染路径单一权威契约 | `curate` 的 `graph_adj.render_derived_fast` / `render_all` 为正式登记的快速路径，不得自行拼装 OPL 句、Mermaid 边标签或 OPD 子图行；必须委托 `_core._build_derived_lines`（及其 `_opl_for_edge` / `_edge_mermaid_label` / `_opd_subgraph_line` 辅助函数）；`test_graph_adj` 对全部边类型、扩展字段与结构角色字段锁定 byte-equal，并机械检查 `graph_adj.py` 不内嵌格式化模板 | debrief `.diff.jsonl` 第 2 条；消除 `_core` 与 `graph_adj` 双实现漂移 |
+
+### C. 现行字段表增量（§1.4 元规则登记，25 字段）
+
+在 Amendment (2026-12-24b) §D 23 字段表基础上新增 2 字段，其余不变：
+
+| 持久化位置 | 字段 | 归属与约束 |
+|---|---|---|
+| `graph.opm.yaml.edges[]` | `source_role`、`target_role` | **仅**四类结构连接可用且必填；值须等于 `STRUCTURAL_ROLES[type]`；程序边带任一字段 → ERROR |
+| 配置 `.zj-knowledge-bundle.json` | `schema_version` | 现行值 **4**（1→3→4），缓存 `meta` 同步；渲染器不按版本分派 |
+
+### D. §10.3 方向校验与诚实边界
+
+- 机械可判：① 结构边角色字段完整性与合法角色对；② 程序边不得带角色字段；③ 同一无向节点对不得存在双向结构边；④ 结构连接子图为 DAG（无有向环）。
+- 机器不可判（保留人审）：单条孤立边的现实语义颠倒（例如只写「Car is a part of Wheel」且两端均为 object、角色声明与类型一致）无法仅凭 `(kind, kind)` 与声明字段判定，须由领域事实表或 Human 审阅。因此本项不宣称「语义完全正确」，只宣称「方向契约显式化且内部一致性机械受控」。
+
+### E. 波及范围
+
+`design.md` §1.4 / §7.1 计数；`SKILL.md` 权威指针；`references/opm-contract.md`（角色字段、`persisted_fields` 25 字段、schema 4、单一权威渲染契约）；`scripts/_core.py`（`PERSISTED_FIELDS`/`EDGE_FIELDS`/`STRUCTURAL_ROLES`/`audit_bundle`/schema 校验）；`scripts/graph_adj.py`（docstring 与单一权威契约登记）；`tests/test_iso19450_full.py`、`tests/test_graph_adj.py`、`tests/test_audit_contract.py`、`tests/_fixture.py`；外部 bundle config `schema_version` 3→4 + 缓存重建（真实 bundle 0 条结构边，派生块内容 byte-equal 不变）。
+
+## Amendment (2026-12-24d) — 两轴 code-review 修复（契约/实现/文档漂移收口）
+
+**状态**：2026-12-24 `zj-code-review`（Standards + Spec 双轴）15 项 findings 的修复登记；不改变 12-24b/12-24c 的裁决、25 字段表或 schema 4。Evidence 仍为公开等价来源，**非 ISO 全文逐条核验**。
+
+### A. mod log
+
+| 日期 | 动作 | 对象 | Why → What |
+|---|---|---|---|
+| 2026-12-24 | **修正** | §1.4 `schema_version` 行「现行值 3」、§1.4 字段表尾「12-24c §D」、§8.2「现行 23 字段见 12-24b §D」 | 12-24c 已将现行值升 4、字段表 25 字段且位于 §C，三处旧口径与新口径冲突 → 统一为 4 / 25 字段 / §C |
+| 2026-12-24 | **修正** | §E OPL 模板全集与 `opm-contract.md` | §E 的 `effect`/`generalization-specialization`/`exhibition-characterization` 句式与契约/实现不一致，且缺 state/object/process/非 agent event 模板 → 逐句对齐并补 event modifier on other procedural links |
+| 2026-12-24 | **修正** | `_core.CARDINALITY_RE` | 契约枚举 `0..1, 1, 1..*, N, N..*, *` 与实现 `\d+` 漂移（拒 `N`/`N..*`、放行 `0..0`/`5..2`）→ 改精确枚举正则 |
+| 2026-12-24 | **修正** | `_core.OPL_LINE_RE` | 派生句 `<object id> is in state <state>.` 未受保护，且宽泛 `\S+\s+(?:requires|is a)` 误报普通散文 → 以路径式节点 id 作主语、覆盖全部 OPL 模板句 |
+| 2026-12-24 | **收敛** | `_core._format_extras`、测试 `STRUCTURAL_ROLES` 导入、局部缩略变量名 | 扩展字段格式化双份、角色表测试副本、`cm`/`lo`/`card`/`pl`/`s_adj` 可读性 → 抽单一权威、导入契约常量、重命名 |
+| 2026-12-24 | **合规** | 冻结 Plan 4 处本机绝对路径 | ADR 0010「Never store absolute paths in git-tracked files」→ 改为 `<bundle-root>` / `<python>` 占位符，修正登记写 `.mod.jsonl` |
+
+### B. 验证边界
+
+红测 5 项先行（2 项 RED 命中缺陷，3 项回归锁）后转绿；skill 双测试面 243/243、root tests、closure-lint、ui gate、ontology、dangling、ADR、docs_governance 与真实 bundle `audit`/`verify`/`curate` 全绿；外部 bundle 派生块 byte-equal 不变。
 

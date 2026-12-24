@@ -38,7 +38,7 @@ class BundleFixture:
             git(self.root, "config", "user.name", "Test")
 
     # --- persisted artifacts -------------------------------------------------
-    def write_config(self, *, schema_version: int = 2, topics: list[str] | None = None):
+    def write_config(self, *, schema_version: int = 4, topics: list[str] | None = None):
         data = {"schema_version": schema_version, "topics": topics or ["topic-a"]}
         (self.root / CONFIG_NAME).write_text(json.dumps(data), encoding="utf-8")
 

@@ -36,45 +36,76 @@ CACHE_DIR = PROCESS_DIR + "/cache"
 INDEX_NAME = "index.md"
 CACHE_NAME = ".zj-kb-cache.sqlite3"
 
-# §1.4 frozen field registry (machine-readable mirror of opm-contract.md).
+# §1.4 / Amendment (2026-12-24c) §C field registry (25 fields; mirror of opm-contract.md).
 PERSISTED_FIELDS = frozenset({
-    "kind", "id", "opd_id", "states", "edges", "opds", "type", "source",
-    "target", "from_state", "to_state", "parent_id", "members",
-    "schema_version", "topics", "okf_version",
+    "kind", "id", "opd_id", "states",               # entry x-zj-opm
+    "edges", "opds",                                # graph top
+    "type", "source", "target", "from_state", "to_state",  # edges core
+    "control_modifier", "state_spec", "cardinality", "path_label",
+    "logical_operator", "source_role", "target_role",       # edges extensions
+    "parent_id", "members", "context_type", "context_of",  # opds
+    "schema_version", "topics", "okf_version",      # config + index
 })
 OPM_FIELDS = {"kind", "id", "opd_id", "states"}
 GRAPH_TOP_FIELDS = {"edges", "opds"}
-EDGE_FIELDS = {"type", "source", "target", "from_state", "to_state"}
-OPD_FIELDS = {"id", "parent_id", "members"}
+EDGE_FIELDS = {"type", "source", "target", "from_state", "to_state",
+               "control_modifier", "state_spec", "cardinality", "path_label",
+               "logical_operator", "source_role", "target_role"}
+OPD_FIELDS = {"id", "parent_id", "members", "context_type", "context_of"}
 CONFIG_FIELDS = {"schema_version", "topics"}
 OKF_TOP_FIELDS = {
     "type", "status", "superseded_by", "tags", "sources", "generated",
     "verified", "stale_after", "x-zj-opm", "x-zj-image-semantics",
 }
 
-# ISO 19450:2024 edge direction by type (design §1.4 table; §3.10/§3.20/§9.1/§9.2/§9.5).
+# ISO 19450:2024 procedural directions (Amendment 2026-12-24b §E).
+# `event`/`condition` are control_modifier values (§3.14), not edge types.
 EDGE_DIRECTION = {
     "consumption": ("object", "process"),
     "result": ("process", "object"),
     "effect": ("object", "process"),
     "agent": ("object", "process"),
     "instrument": ("object", "process"),
-    "event": ("object", "process"),
-    "condition": ("object", "process"),
+    "invocation": ("process", "process"),
     "exception": ("process", "process"),
 }
 STATEFUL_TYPES = {"effect"}
-# ISO 19450:2024 structural links (decision #24; semantically identical to
-# GB/T 39470-2020): four kinds, both ends object, directed by OPL semantic
-# order (part->whole etc.), NOT by EDGE_DIRECTION kinds.
+CONTROL_MODIFIERS = {"event", "condition"}
+LOGICAL_OPERATORS = {"AND", "XOR", "OR"}
+OPD_CONTEXT_TYPES = {"in-zooming", "unfolding"}
+# §11 / opm-contract.md: closed symbolic cardinality set (no arbitrary ranges).
+CARDINALITY_RE = re.compile(r"^(?:0\.\.1|1|1\.\.\*|N|N\.\.\*|\*)$")
+# ISO 19450:2024 structural links: four full standard names (Amendment 2026-12-24b §C #37).
+# Both ends may be object or process (§10.1, public equivalent source);
+# direction follows OPL semantic order (§10.3, public equivalent source).
 STRUCTURAL_TYPES = {
-    "aggregation-participation", "generalization-specialization",
-    "characterization", "classification-instantiation",
+    "aggregation-participation", "exhibition-characterization",
+    "generalization-specialization", "classification-instantiation",
+}
+# Amendment (2026-12-24c) #43: §10.3 role direction, single authority for
+# (source_role, target_role) per structural link type (public equivalent source).
+STRUCTURAL_ROLES = {
+    "aggregation-participation": ("part", "whole"),
+    "exhibition-characterization": ("object", "feature"),
+    "generalization-specialization": ("specific", "general"),
+    "classification-instantiation": ("instance", "class"),
 }
 DERIVED_START = "<!-- zj-opm:derived:start -->"
 DERIVED_END = "<!-- zj-opm:derived:end -->"
+# Protects every derived OPL sentence form (opm-contract.md "OPL sentence
+# templates"). Node ids are relative paths (contain '/'), so requiring a
+# path-shaped subject prevents ordinary prose ("Users requires training.")
+# from being flagged as a hand-edited OPL line.
+_OPL_PREDICATE = (
+    r"is in state|consumes|yields|changes|handles|requires|triggers|invokes|"
+    r"is interrupted by|occurs if|is a part of|is characterized by|is a|"
+    r"is an instance of"
+)
 OPL_LINE_RE = re.compile(
-    r"^\s*(?:An?\s+)?(?:object|process)\b.*\b(?:exists|occurs|consumes|yields|changes)\b",
+    r"^\s*(?:"
+    r"(?:An?\s+)?(?:object|process)\s+named\s+\S+\s+(?:exists|occurs)\."
+    r"|[^\s/]+/[^\s]+\s+(?:" + _OPL_PREDICATE + r")\b.*\.$"
+    r")",
     re.I,
 )
 
@@ -218,46 +249,148 @@ def nodes(root):
 # (sentence-formatter) keyed by edge type; source/target follow ISO 19450:2024
 # direction in the graph, but the OPL subject follows the standard's sentence.
 def _opl_for_edge(edge):
-    """Return the OPL sentence for one edge, or None for an unknown type."""
+    """Return the OPL sentence for one edge, or None for an unknown type.
+
+    Amendment (2026-12-24b) §E: standard OPL sentences per Dov Dori syntax
+    (public equivalent source; NOT a clause-by-clause verification of the full
+    ISO 19450:2024 text). `event`/`condition` are `control_modifier` values on
+    a base link (§3.14), never standalone edge types.
+    """
     src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
-    if typ == "consumption":      # object -> process; OPL: <process> consumes <object>
-        return f"{tgt} consumes {src}."
-    if typ == "result":           # process -> object; OPL: <process> yields <object>
-        return f"{src} yields {tgt}."
-    if typ == "effect":           # object -> process; OPL: <process> changes <object> ...
-        return f"{tgt} changes {src} from state {edge.get('from_state')} to state {edge.get('to_state')}."
-    if typ == "agent":            # object -> process; OPL: <object> triggers <process>
-        return f"{src} triggers {tgt}."
-    if typ == "instrument":       # object -> process; OPL: <process> is performed with <instrument>
-        return f"{tgt} is performed with {src}."
-    if typ == "exception":        # process -> process
-        return f"{src} is interrupted by {tgt}."
-    if typ == "aggregation-participation":
-        return f"{src} is a part of {tgt}."
-    if typ == "generalization-specialization":
-        return f"{src} is a {tgt}."
-    if typ == "characterization":
-        return f"{src} is characterized by {tgt}."
-    if typ == "classification-instantiation":
-        return f"{src} is an instance of {tgt}."
-    if typ == "event":            # object -> process; OPL: <object> triggers <process>
-        return f"{src} triggers {tgt}."
-    if typ == "condition":        # object -> process; OPL: <process> occurs if <object> exists
-        return f"{tgt} occurs if {src} exists."
-    return None
+    if typ == "consumption":      # object -> process
+        sent = f"{tgt} consumes {src}."
+    elif typ == "result":         # process -> object
+        sent = f"{src} yields {tgt}."
+    elif typ == "effect":         # object -> process; state change carried by two fields
+        sent = f"{tgt} changes {src} from state {edge.get('from_state')} to state {edge.get('to_state')}."
+    elif typ == "agent":          # object -> process
+        sent = f"{src} handles {tgt}."
+    elif typ == "instrument":     # object -> process
+        sent = f"{tgt} requires {src}."
+    elif typ == "invocation":     # process -> process
+        sent = f"{src} invokes {tgt}."
+    elif typ == "exception":      # process -> process
+        sent = f"{src} is interrupted by {tgt}."
+    elif typ == "aggregation-participation":
+        sent = f"{src} is a part of {tgt}."
+    elif typ == "generalization-specialization":
+        sent = f"{src} is a {tgt}."
+    elif typ == "exhibition-characterization":
+        sent = f"{src} is characterized by {tgt}."
+    elif typ == "classification-instantiation":
+        sent = f"{src} is an instance of {tgt}."
+    else:
+        return None
+
+    control_modifier = edge.get("control_modifier")
+    if control_modifier == "event":
+        sent = (f"{src} triggers and handles {tgt}." if typ == "agent"
+                else f"{src} triggers {tgt} occurs.")
+    elif control_modifier == "condition":
+        sent = (f"{src} occurs if {tgt} exists." if typ == "result"
+                else f"{tgt} occurs if {src} exists.")
+
+    extras = _format_extras(edge, style="opl")
+    if extras:
+        sent = sent[:-1] + " " + " ".join(extras) + "."
+    return sent
 
 
-# Mermaid edge label per type (decision #24 / opm-contract mapping).
+def _format_extras(edge, *, style):
+    """Single authority for extension-field presence and order in derived text.
+
+    `style='opl'` renders `cardinality C` and `(AND|XOR|OR)`; `style='mermaid'`
+    renders `[C]` and omits the logical operator (already in the OPL sentence).
+    """
+    parts = []
+    if edge.get("state_spec"):
+        parts.append(f"in state {edge['state_spec']}")
+    if edge.get("cardinality"):
+        parts.append(f"cardinality {edge['cardinality']}" if style == "opl"
+                     else f"[{edge['cardinality']}]")
+    if style == "opl" and edge.get("logical_operator"):
+        parts.append(f"({edge['logical_operator']})")
+    if edge.get("path_label"):
+        parts.append(f"[path: {edge['path_label']}]")
+    return parts
+
+
+# Mermaid edge label per type (Amendment 2026-12-24b §E / opm-contract mapping).
 _MERMAID_LABEL = {
     "consumption": "consumes", "result": "yields",
     "effect": None,  # from_state -> to_state, built inline
-    "agent": "agent", "instrument": "instrument", "exception": "exception",
+    "agent": "handles", "instrument": "requires",
+    "invocation": "invokes", "exception": "interrupted by",
     "aggregation-participation": "part of",
     "generalization-specialization": "is a",
-    "characterization": "characterized by",
+    "exhibition-characterization": "characterized by",
     "classification-instantiation": "instance of",
-    "event": "event", "condition": "condition",
 }
+
+
+def _edge_mermaid_label(edge):
+    """Single authority for a derived Mermaid edge label (Amendment 2026-12-24b)."""
+    typ = edge.get("type")
+    label = (f"{edge.get('from_state')} -> {edge.get('to_state')}" if typ == "effect"
+             else _MERMAID_LABEL.get(typ))
+    if label is None:
+        return None
+    parts = [label]
+    if edge.get("control_modifier"):
+        parts.insert(0, edge["control_modifier"])
+    parts.extend(_format_extras(edge, style="mermaid"))
+    return " ".join(parts)
+
+
+def _opd_subgraph_line(opd):
+    """Single authority for OPD subgraph header (§14 context management)."""
+    oid = opd.get("id", "opd")
+    ctx = opd.get("context_type")
+    title = f"{oid} ({ctx} of {opd.get('context_of')})" if ctx else oid
+    return f'  subgraph {oid}["{title}"]'
+
+
+def _build_derived_lines(eid, kind, states, nearby, owning):
+    """Single authority for every derived OPL/Mermaid formatting line.
+
+    Amendment (2026-12-24c) #44: both render_derived (full scan) and
+    graph_adj.render_derived_fast (adjacency lookup) delegate here; only the
+    lookup strategy differs, so byte-equality is structural.
+    """
+    lines = ["<!-- zj-opm:derived:start -->"]
+    if kind == "object":
+        lines.append(f"An object named {eid} exists.")
+        for s in (states or []):
+            lines.append(f"{eid} is in state {s}.")
+    else:
+        lines.append(f"A process named {eid} occurs.")
+    for edge in nearby:
+        sentence = _opl_for_edge(edge)
+        if sentence:
+            lines.append(sentence)
+    lines.append("")
+    lines.append("```mermaid")
+    lines.append("flowchart TD")
+    indent = "  "
+    if owning:
+        lines.append(_opd_subgraph_line(owning[0]))
+        indent = "    "
+    shape = f'("{eid}")' if kind == "process" else f'["{eid}"]'
+    lines.append(f"{indent}N_{eid.replace('/', '_')}{shape}")
+    if states:
+        lines.append(f'{indent}note for N_{eid.replace("/", "_")} "states: {", ".join(states)}"')
+    for edge in nearby:
+        src, tgt = edge.get("source"), edge.get("target")
+        label = _edge_mermaid_label(edge)
+        if label is None:
+            continue
+        other = tgt if src == eid else src
+        lines.append(f"{indent}N_{eid.replace('/', '_')} -->|{label}| N_{other.replace('/', '_')}")
+    if owning:
+        lines.append("  end")
+    lines.append("```")
+    lines.append("<!-- zj-opm:derived:end -->")
+    return "\n".join(lines) + "\n"
 
 
 def render_derived(entry, graph):
@@ -273,50 +406,13 @@ def render_derived(entry, graph):
     opm = fm.get("x-zj-opm") or {}
     eid = entry["id"]
     kind = opm.get("kind", "object")
+    states = opm.get("states") or []
     edges = graph.get("edges") or []
     opds = graph.get("opds") or []
     nearby = [e for e in edges if isinstance(e, dict)
               and (e.get("source") == eid or e.get("target") == eid)]
-
-    lines = ["<!-- zj-opm:derived:start -->"]
-    if kind == "object":
-        lines.append(f"An object named {eid} exists.")
-        for s in (opm.get("states") or []):
-            lines.append(f"{eid} is in state {s}.")
-    else:
-        lines.append(f"A process named {eid} occurs.")
-    for edge in nearby:
-        sentence = _opl_for_edge(edge)
-        if sentence:
-            lines.append(sentence)
-    lines.append("")
-    lines.append("```mermaid")
-    lines.append("flowchart TD")
     owning = [o for o in opds if isinstance(o, dict) and eid in (o.get("members") or [])]
-    indent = "  "
-    if owning:
-        lines.append(f'  subgraph {owning[0].get("id", "opd")}["{owning[0].get("id", "opd")}"]')
-        indent = "    "
-    shape = f'("{eid}")' if kind == "process" else f'["{eid}"]'
-    lines.append(f"{indent}N_{eid.replace('/', '_')}{shape}")
-    states = opm.get("states") or []
-    if states:
-        lines.append(f'{indent}note for N_{eid.replace("/", "_")} "states: {", ".join(states)}"')
-    for edge in nearby:
-        src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
-        if typ == "effect":
-            label = f"{edge.get('from_state')} -> {edge.get('to_state')}"
-        else:
-            label = _MERMAID_LABEL.get(typ)
-        if label is None:
-            continue
-        other = tgt if src == eid else src
-        lines.append(f"{indent}N_{eid.replace('/', '_')} -->|{label}| N_{other.replace('/', '_')}")
-    if owning:
-        lines.append("  end")
-    lines.append("```")
-    lines.append("<!-- zj-opm:derived:end -->")
-    return "\n".join(lines) + "\n"
+    return _build_derived_lines(eid, kind, states, nearby, owning)
 
 
 def split_derived(body):
@@ -416,7 +512,7 @@ def freshness(fm, now=None):
 
 
 # --- audit ------------------------------------------------------------------
-EDGE_TYPES = set(EDGE_DIRECTION) | {"event", "condition"} | STRUCTURAL_TYPES
+EDGE_TYPES = set(EDGE_DIRECTION) | STRUCTURAL_TYPES
 
 
 def audit_bundle(root, entries_fn=None):
@@ -444,6 +540,8 @@ def audit_bundle(root, entries_fn=None):
         for k in cfg:
             if k not in CONFIG_FIELDS:
                 errors.append(f"unregistered config field: {k}")  # #26 / #25
+        if str(cfg.get("schema_version")) != "4":
+            errors.append(f"schema_version must be 4 (found {cfg.get('schema_version')!r})")  # #43
 
     graph = load_graph(root)
 
@@ -516,6 +614,7 @@ def audit_bundle(root, entries_fn=None):
                 errors.append(f"{e['id']}: derived rendering conflicts with structure")  # #13
 
     # edges: registry, direction, state fields, missing node refs
+    structural_edges = []
     for i, edge in enumerate(graph.get("edges") or []):
         if not isinstance(edge, dict):
             errors.append(f"edge[{i}]: not a mapping")
@@ -534,14 +633,46 @@ def audit_bundle(root, entries_fn=None):
         skind = (nd[src]["fm"].get("x-zj-opm") or {}).get("kind")
         tkind = (nd[tgt]["fm"].get("x-zj-opm") or {}).get("kind")
         if typ in STRUCTURAL_TYPES:
-            # structural link: both endpoints must be objects; direction is the
-            # OPL semantic order (source->target), not an EDGE_DIRECTION kind pair.
-            if (skind, tkind) != ("object", "object"):
-                errors.append(f"edge[{i}]: structural link endpoints must both be objects")
+            # Amendment (2026-12-24c) #43: §10.1 allows structural links between
+            # object and/or process; §10.3 role direction is mechanically checked
+            # via STRUCTURAL_ROLES (public equivalent source, NOT full text).
+            if skind not in ("object", "process") or tkind not in ("object", "process"):
+                errors.append(f"edge[{i}]: structural link endpoint kind invalid")
+            exp_roles = STRUCTURAL_ROLES[typ]
+            got_roles = (edge.get("source_role"), edge.get("target_role"))
+            if got_roles != exp_roles:
+                errors.append(f"edge[{i}]: invalid structural roles {got_roles!r} for {typ}")
+            structural_edges.append((src, tgt, typ))
         elif typ in EDGE_DIRECTION:
             exp_s, exp_t = EDGE_DIRECTION[typ]
             if (skind, tkind) != (exp_s, exp_t):
                 errors.append(f"edge[{i}]: wrong direction for {typ}")  # #27
+            if "source_role" in edge or "target_role" in edge:
+                errors.append(f"edge[{i}]: structural role on procedural edge")
+
+        # Amendment (2026-12-24b) §D extension fields — fail loud on any bad value.
+        control_modifier = edge.get("control_modifier")
+        if control_modifier is not None:
+            if control_modifier not in CONTROL_MODIFIERS or typ not in EDGE_DIRECTION:
+                errors.append(f"edge[{i}]: invalid control_modifier {control_modifier!r}")
+        logical_operator = edge.get("logical_operator")
+        if logical_operator is not None:
+            if logical_operator not in LOGICAL_OPERATORS or control_modifier is None:
+                errors.append(f"edge[{i}]: invalid logical_operator {logical_operator!r}")
+        cardinality = edge.get("cardinality")
+        if cardinality is not None:
+            if not isinstance(cardinality, str) or not CARDINALITY_RE.fullmatch(cardinality):
+                errors.append(f"edge[{i}]: invalid cardinality {cardinality!r}")
+        path_label = edge.get("path_label")
+        if path_label is not None:
+            if not isinstance(path_label, str) or not path_label.strip():
+                errors.append(f"edge[{i}]: invalid path_label {path_label!r}")
+        spec = edge.get("state_spec")
+        if spec is not None:
+            src_states = (nd[src]["fm"].get("x-zj-opm") or {}).get("states") or []
+            if skind != "object" or spec not in src_states:
+                errors.append(f"edge[{i}]: invalid state_spec {spec!r}")
+
         has_from, has_to = "from_state" in edge, "to_state" in edge
         if typ not in STATEFUL_TYPES:
             if has_from or has_to:
@@ -557,6 +688,41 @@ def audit_bundle(root, entries_fn=None):
                 if edge.get("from_state") == edge.get("to_state"):
                     errors.append(f"edge[{i}]: effect requires distinct from_state/to_state")
 
+    # Amendment (2026-12-24c) #43: §10.3 structural direction consistency.
+    # No reverse/duplicate edge on the same unordered pair; subgraph is a DAG.
+    seen_pairs = set()
+    structural_adj: dict[str, list[tuple[str, str]]] = {}
+    for src, tgt, typ in structural_edges:
+        pair = frozenset((src, tgt))
+        if len(pair) == 2 and pair in seen_pairs:
+            errors.append(f"structural edge: reverse or duplicate direction between {src} and {tgt}")
+        seen_pairs.add(pair)
+        structural_adj.setdefault(src, []).append((tgt, typ))
+    color: dict[str, int] = {}
+    for start in structural_adj:
+        if color.get(start, 0) != 0:
+            continue
+        color[start] = 1
+        stack = [(start, iter(structural_adj.get(start, [])))]
+        while stack:
+            node, it = stack[-1]
+            nxt = next(it, None)
+            if nxt is None:
+                color[node] = 2
+                stack.pop()
+                continue
+            child, _typ = nxt
+            c = color.get(child, 0)
+            if c == 1:
+                errors.append(f"structural edge: directed cycle involving {child}")
+                break
+            if c == 0:
+                color[child] = 1
+                stack.append((child, iter(structural_adj.get(child, []))))
+        else:
+            continue
+        break
+
     # opds: registry, cycle, dangling parent, member refs
     opds = graph.get("opds") or []
     ids = set()
@@ -570,6 +736,15 @@ def audit_bundle(root, entries_fn=None):
         for k in o:
             if k not in OPD_FIELDS:
                 errors.append(f"opd[{i}]: unregistered field {k}")
+        ctx = o.get("context_type")
+        ctx_of = o.get("context_of")
+        if ctx is not None:
+            if ctx not in OPD_CONTEXT_TYPES or ctx_of is None:
+                errors.append(f"opd[{i}]: invalid context_type/context_of")
+        elif ctx_of is not None:
+            errors.append(f"opd[{i}]: context_of without context_type")
+        if ctx_of is not None and ctx_of not in nd and ctx_of not in ids:
+            errors.append(f"opd[{i}]: dangling context_of")
         pid = o.get("parent_id")
         if pid is not None and pid not in ids:
             errors.append(f"opd[{i}]: dangling parent")  # #12

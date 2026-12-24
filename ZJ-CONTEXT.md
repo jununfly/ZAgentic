@@ -23,6 +23,26 @@ _Avoid_: 资料库 skill（易与 WorkBuddy 内置资料库混淆，后者不在
 `zj-knowledge-bundle` 的 OPM 扩展键，写在条目 `.md` 的 frontmatter 中，承载 `kind`/`id`/`opd_id`/`states`。节点只在此定义一次；节点集合由扫描含此键的条目得出，`opm-finished-products/graph.opm.yaml` 不设 `nodes` 字段。状态内联为对象的 `states` 列表，存在性变化（`consumption`/`result`）不占 state 字段。
 _Avoid_: node list, nodes field
 
+**控制修饰 / control modifier**:
+ISO 19450:2024 §3.14 中 `event` / `condition` 对程序基础边的修饰，在本 skill 落为 `edges[].control_modifier` 字段（值 `event` 或 `condition`），**不是**独立边 `type`；与 `logical_operator`（AND/XOR/OR）组合表达控制语义。`invocation`（process→process）与 `exception`（process→process）则是独立程序连接类型。
+_Avoid_: event edge, condition edge（被 Amendment (2026-12-24b) #38 推翻的旧建模）
+
+**状态限定 / state_spec**:
+`edges[]` 上表达 state-specified procedural links 的条件限定字段，值须取自 source object 的 `states`；它限定「在何状态下生效」，不改变 `from_state`/`to_state` 仅属于 `effect` 的约束（existence 与 state 正交）。
+_Avoid_: state field on consumption/result
+
+**基数 / cardinality · 路径标签 / path label · 上下文管理 / context management**:
+ISO 19450:2024 §11–§14 三项建模能力在本 skill 的落点：`cardinality` 与 `path_label` 为 `edges[]` 字段，分别表达关系基数与执行路径标签；`context_type`（`in-zooming`/`unfolding`）与 `context_of` 为 `opds[]` 字段，表达 OPD 上下文管理。判据为公开等价来源，非 ISO 全文逐条核验。
+_Avoid_: 可视化布局引擎, 图形编辑器（裁决 #15 保留）
+
+**结构角色 / structural role**:
+ISO 19450:2024 §10.3 四类结构连接中 `source`/`target` 各自承担的语义角色（part→whole、specific→general、object→feature、instance→class），在本 skill 落为结构边必填的 `edges[].source_role` / `target_role` 字段，由 `STRUCTURAL_ROLES` 单一权威给定并配合结构连接子图无反向边、无环的机械校验；角色声明把方向契约显式化，但不替代对现实语义颠倒的人审。
+_Avoid_: implicit OPL semantic order as sole direction contract
+
+**代理判据 / proxy conformance criteria**:
+在无标准全文授权时用于核验规范对齐的替代判据：公开等价来源（如 Dov Dori 教材的 OPL 句法、公开 OPM 规范整理）叠加官方 §3 术语与章节目录，并固定声明「非 ISO 全文逐条核验」。它是明确标注的证据边界，不得在后续文档中被简化为「全标准符合」或「逐条核验通过」。
+_Avoid_: 全标准符合, 逐条核验, 标准全文等价
+
 **目标项目布局引用 / target-layout reference**:
 skill 文档中指向由 `--repo-root` 传入的目标资料库运行时布局的路径引用，与随安装包交付的 skill 文件引用相对；前者按目标项目根解析，不属于运行时闭包缺口。
 _Avoid_: 跨目录路径引用, 闭包豁免, 外部绝对路径

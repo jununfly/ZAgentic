@@ -139,42 +139,42 @@ class Iso19450Conformance(unittest.TestCase):
             opm["states"] = states
         b.write_entry("topic-a/processes/p.md", opm=opm)
 
-    def test_30_event_link_must_be_object_to_process(self):
-        # §3.20 event link: object or object state -> process.
+    def test_30_event_control_modifier_must_be_object_to_process(self):
+        # §3.14 event control modifier on a procedural base link: object -> process.
         tmp, b = new_fixture()
         with tmp:
             b.standard()
             self._add_process(b)
             b.write_graph({"edges": [
-                {"type": "event", "source": "topic-a/entities/foo",
-                 "target": "topic-a/processes/p"}
+                {"type": "agent", "source": "topic-a/entities/foo",
+                 "target": "topic-a/processes/p", "control_modifier": "event"}
             ], "opds": []})
             b.run("curate", expect_code=0)
             b.run("audit", expect_code=0)
             # Reversed direction must be rejected (regenerate derived text so
             # the failure cannot come from a stale derived block).
             b.write_graph({"edges": [
-                {"type": "event", "source": "topic-a/processes/p",
-                 "target": "topic-a/entities/foo"}
+                {"type": "agent", "source": "topic-a/processes/p",
+                 "target": "topic-a/entities/foo", "control_modifier": "event"}
             ], "opds": []})
             b.run("curate", expect_code=0)
             b.run("audit", expect_code=1)
 
-    def test_31_condition_link_must_be_object_to_process(self):
-        # §3.10 condition link: object or object state -> process.
+    def test_31_condition_control_modifier_must_be_object_to_process(self):
+        # §3.14 condition control modifier on a procedural base link: object -> process.
         tmp, b = new_fixture()
         with tmp:
             b.standard()
             self._add_process(b)
             b.write_graph({"edges": [
-                {"type": "condition", "source": "topic-a/entities/foo",
-                 "target": "topic-a/processes/p"}
+                {"type": "consumption", "source": "topic-a/entities/foo",
+                 "target": "topic-a/processes/p", "control_modifier": "condition"}
             ], "opds": []})
             b.run("curate", expect_code=0)
             b.run("audit", expect_code=0)
             b.write_graph({"edges": [
-                {"type": "condition", "source": "topic-a/processes/p",
-                 "target": "topic-a/entities/foo"}
+                {"type": "consumption", "source": "topic-a/processes/p",
+                 "target": "topic-a/entities/foo", "control_modifier": "condition"}
             ], "opds": []})
             b.run("curate", expect_code=0)
             b.run("audit", expect_code=1)
@@ -224,7 +224,15 @@ class NodeIdentity(unittest.TestCase):
 
 
 class StructuralLinks(unittest.TestCase):
-    # decision #24: four ISO 19450:2024 structural links, both ends object.
+    # Amendment (2026-12-24b) #37 + (2026-12-24c) #43: four full standard names,
+    # §10.1 process endpoints, §10.3 explicit role pair + direction consistency.
+    ROLES = {
+        "aggregation-participation": ("part", "whole"),
+        "generalization-specialization": ("specific", "general"),
+        "exhibition-characterization": ("object", "feature"),
+        "classification-instantiation": ("instance", "class"),
+    }
+
     def test_01_four_structural_types_between_objects_pass(self):
         tmp, b = new_fixture()
         with tmp:
@@ -233,17 +241,19 @@ class StructuralLinks(unittest.TestCase):
                 "kind": "object", "id": "topic-a/entities/bar",
                 "opd_id": "topic-a/opds/root",
             })
-            types = ["aggregation-participation", "generalization-specialization",
-                     "characterization", "classification-instantiation"]
-            edges = [{"type": t, "source": "topic-a/entities/foo",
-                      "target": "topic-a/entities/bar"} for t in types]
-            b.write_graph({"edges": edges, "opds": [
-                {"id": "topic-a/opds/root", "parent_id": None,
-                 "members": ["topic-a/entities/foo", "topic-a/entities/bar"]}
-            ]})
-            b.run("audit", expect_code=0)
+            opds = [{"id": "topic-a/opds/root", "parent_id": None,
+                     "members": ["topic-a/entities/foo", "topic-a/entities/bar"]}]
+            # One edge per graph: same unordered node pair is not duplicated.
+            for t, (sr, tr) in self.ROLES.items():
+                b.write_graph({"edges": [
+                    {"type": t, "source": "topic-a/entities/foo",
+                     "target": "topic-a/entities/bar",
+                     "source_role": sr, "target_role": tr}
+                ], "opds": opds})
+                b.run("curate", expect_code=0)
+                b.run("audit", expect_code=0)
 
-    def test_02_structural_link_with_process_endpoint_errors(self):
+    def test_02_structural_link_with_process_endpoint_allowed(self):
         tmp, b = new_fixture()
         with tmp:
             b.standard()
@@ -253,9 +263,11 @@ class StructuralLinks(unittest.TestCase):
             })
             b.write_graph({"edges": [
                 {"type": "aggregation-participation",
-                 "source": "topic-a/entities/foo", "target": "topic-a/processes/p"}
+                 "source": "topic-a/entities/foo", "target": "topic-a/processes/p",
+                 "source_role": "part", "target_role": "whole"}
             ], "opds": []})
-            b.run("audit", expect_code=1)
+            b.run("curate", expect_code=0)
+            b.run("audit", expect_code=0)
 
 
 if __name__ == "__main__":
