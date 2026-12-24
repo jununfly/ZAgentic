@@ -71,17 +71,17 @@ class BoundaryAndGovernance(unittest.TestCase):
         with tmp:
             b.standard()
             p = b.root / "topic-a/entities/foo.md"
-            b.write_config(schema_version=2)
+            b.write_config(schema_version=4)
             b.run("curate", expect_code=0)
             b.run("rebuild_index", expect_code=0)
-            self.assertIn("schema_version: 2", b.run("verify").stdout)
+            self.assertIn("schema_version: 4", b.run("verify").stdout)
             # cache meta must reflect the bumped config value (R7)
             con = sqlite3.connect(str(b.root / "inprogress/cache/.zj-kb-cache.sqlite3"))
             try:
                 meta = dict(con.execute("SELECT key, value FROM meta"))
             finally:
                 con.close()
-            self.assertEqual(meta.get("schema_version"), "2")
+            self.assertEqual(meta.get("schema_version"), "4")
 
     # 23. canary: inject a human: event -> behavior/tier changes (not a hardcoded enum)
     def test_23_human_event_canary_flips_tier(self):

@@ -12,13 +12,21 @@ expresses both structure and behavior; the repository directory tree is the
 single source of truth, git gives diff/blame/history, and sqlite is an optional
 cache that is rebuilt when stale.
 
-> Design authority: `design.knowledge-bundle-skill` (frozen, 36 settled decisions)
+> Design authority: `design.knowledge-bundle-skill` (#1–#36 historical settled decisions)
 > + `## Amendment (2026-12-23)` for the three-layer layout, source/product
 > definitions and `inprogress/` isolation
 > + `## Amendment (2026-12-24)` for ISO 19450:2024 terminology and OPM semantic
-> conformance. The bundle root is passed at runtime
-> via `--repo-root` — never hardcoded, never defaulted into this repo, never
-> written as an absolute path into any tracked file.
+> conformance
+> + `## Amendment (2026-12-24b)` for the full-conformance contract (#37–#42,
+> 23-field registry, standard full structural names, `control_modifier`,
+> `schema_version` 3; Evidence = public equivalent sources, **not** a
+> clause-by-clause verification against the full ISO text)
+> + `## Amendment (2026-12-24c)` for §10.3 structural role direction mechanical
+> checks (#43: `source_role`/`target_role`, 25-field registry, `schema_version` 4,
+> structural-subgraph DAG/no-reverse-edge) and the single-authority fast-render
+> contract (#44: `graph_adj.py` reuses `_core` helpers, byte-equal locked). The bundle root is
+> passed at runtime via `--repo-root` — never hardcoded, never defaulted into
+> this repo, never written as an absolute path into any tracked file.
 
 ## Layout at a glance (2026-12-23 Amendment)
 
@@ -139,9 +147,23 @@ for the execution route, not user-facing CLI actions.
 - **No `nodes[]`** in the graph file — the node set is scanned from entries.
 - **Existence ≠ state.** `consumption`/`result` carry no state fields; only
   `effect` edges carry `from_state`/`to_state`, taken from the source object's
-  `states` (ISO 19450:2024).
+  `states` (ISO 19450:2024). `state_spec` is a condition qualifier, not a state
+  change, and does not relax this rule.
+- **Control modifiers are fields, not edge types.** `event` / `condition` live
+  in `edges[].control_modifier` (§3.14); structural links use the four full
+  standard names (`aggregation-participation`, `exhibition-characterization`,
+  `generalization-specialization`, `classification-instantiation`).
 - **Every persisted field must be registered** in the frozen contract table
-  before use; unregistered fields and whitelist/table drift are audit errors.
+  (25 fields, Amendment 2026-12-24c §C) before use; unregistered fields and
+  whitelist/table drift are audit errors.
+- **Structural role direction is mechanically checked** (§10.3, Amendment
+  2026-12-24c #43): structural links must carry `source_role` / `target_role`
+  matching `STRUCTURAL_ROLES`, and the structural subgraph has no reverse edge
+  or directed cycle. An isolated, semantically inverted edge still needs human
+  review.
+- **Single-authority rendering** (Amendment 2026-12-24c #44): `curate`'s
+  adjacency fast path delegates formatting to `_core._build_derived_lines`;
+  `graph_adj.py` must never assemble formatting lines itself.
 - No export action, no WorkBuddy library integration, no client adapters, no
   visualization renderer. sqlite is never the SoT or an audit target.
 - A markdown broken link only WARNs; an edge referencing a missing node is an

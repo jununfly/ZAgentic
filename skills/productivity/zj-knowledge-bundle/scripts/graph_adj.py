@@ -4,8 +4,10 @@
 The original _core.render_derived is frozen by audit byte-comparison, so this
 module adds a fast path that produces IDENTICAL output. Only the two full-scan
 lookups (nearby edges via source/target, owning OPDs via membership) are
-replaced by O(1) adjacency lookups; every formatting line is copied verbatim
-from _core.render_derived so byte-equality is structural, not hoped-for.
+replaced by O(1) adjacency lookups; ALL formatting is delegated to
+_core._build_derived_lines (and its _opl_for_edge / _edge_mermaid_label /
+_opd_subgraph_line helpers), so byte-equality is structural, not hoped-for.
+Amendment (2026-12-24c) #44 registers this single-authority contract.
 
 Usage:
     adj = graph_adj.build(graph)                    # once per graph, O(E)
@@ -59,44 +61,7 @@ def render_derived_fast(entry: dict, graph: dict, adj: Adjacency) -> str:
     nearby = adj.edges_for(eid)
     owning = adj.opds_for(eid)
 
-    lines = ["<!-- zj-opm:derived:start -->"]
-    if kind == "object":
-        lines.append(f"An object named {eid} exists.")
-        for s in (opm.get("states") or []):
-            lines.append(f"{eid} is in state {s}.")
-    else:
-        lines.append(f"A process named {eid} occurs.")
-    for edge in nearby:
-        sentence = C._opl_for_edge(edge)
-        if sentence:
-            lines.append(sentence)
-    lines.append("")
-    lines.append("```mermaid")
-    lines.append("flowchart TD")
-    indent = "  "
-    if owning:
-        lines.append(f'  subgraph {owning[0].get("id", "opd")}["{owning[0].get("id", "opd")}"]')
-        indent = "    "
-    shape = f'("{eid}")' if kind == "process" else f'["{eid}"]'
-    lines.append(f"{indent}N_{eid.replace('/', '_')}{shape}")
-    states = opm.get("states") or []
-    if states:
-        lines.append(f'{indent}note for N_{eid.replace("/", "_")} "states: {", ".join(states)}"')
-    for edge in nearby:
-        src, tgt, typ = edge.get("source"), edge.get("target"), edge.get("type")
-        if typ == "effect":
-            label = f"{edge.get('from_state')} -> {edge.get('to_state')}"
-        else:
-            label = C._MERMAID_LABEL.get(typ)
-        if label is None:
-            continue
-        other = tgt if src == eid else src
-        lines.append(f"{indent}N_{eid.replace('/', '_')} -->|{label}| N_{other.replace('/', '_')}")
-    if owning:
-        lines.append("  end")
-    lines.append("```")
-    lines.append("<!-- zj-opm:derived:end -->")
-    return "\n".join(lines) + "\n"
+    return C._build_derived_lines(eid, kind, opm.get("states") or [], nearby, owning)
 
 
 def render_all(entries: list[dict], graph: dict) -> list[str]:
