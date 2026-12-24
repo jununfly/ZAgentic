@@ -3,7 +3,7 @@
 
 Mermaid: object -> ["id"], process -> ("id"), typed edge labels, state notes,
 OPD subgraphs. OPL: process-subject sentences (process consumes object), and the
-four GB/T 39470-2020 structural links (aggregation/generalization/
+four ISO 19450:2024 structural links (aggregation/generalization/
 characterization/classification-instantiation). Audit accepts the four structural
 types with both endpoints object (special-cased, not EDGE_DIRECTION).
 """
@@ -83,6 +83,20 @@ class RenderMapping(unittest.TestCase):
             out = C.render_derived(entry(src, "object"), g)
             self.assertIn(phrase, out, typ)
             self.assertIn(tgt, out, typ)
+
+    def test_09_control_link_opl_sentences(self):
+        """ISO 19450:2024 §3.14 / §9.5: control links render as OPL sentences."""
+        cases = [
+            ("event", "topic/obj", "topic/proc", "topic/obj triggers topic/proc."),
+            ("condition", "topic/obj", "topic/proc", "topic/proc occurs if topic/obj exists."),
+            ("exception", "topic/proc1", "topic/proc2",
+             "topic/proc1 is interrupted by topic/proc2."),
+        ]
+        for typ, src, tgt, sentence in cases:
+            g = {"edges": [{"type": typ, "source": src, "target": tgt}], "opds": []}
+            out = C.render_derived(entry(src, "process"), g)
+            self.assertIn(sentence, out, typ)
+            self.assertNotIn(f"{typ}: ", out, typ)
 
 
 if __name__ == "__main__":

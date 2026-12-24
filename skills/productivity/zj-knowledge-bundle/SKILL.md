@@ -14,7 +14,9 @@ cache that is rebuilt when stale.
 
 > Design authority: `design.knowledge-bundle-skill` (frozen, 36 settled decisions)
 > + `## Amendment (2026-12-23)` for the three-layer layout, source/product
-> definitions and `inprogress/` isolation. The bundle root is passed at runtime
+> definitions and `inprogress/` isolation
+> + `## Amendment (2026-12-24)` for ISO 19450:2024 terminology and OPM semantic
+> conformance. The bundle root is passed at runtime
 > via `--repo-root` — never hardcoded, never defaulted into this repo, never
 > written as an absolute path into any tracked file.
 
@@ -137,7 +139,7 @@ for the execution route, not user-facing CLI actions.
 - **No `nodes[]`** in the graph file — the node set is scanned from entries.
 - **Existence ≠ state.** `consumption`/`result` carry no state fields; only
   `effect` edges carry `from_state`/`to_state`, taken from the source object's
-  `states` (ISO 19450).
+  `states` (ISO 19450:2024).
 - **Every persisted field must be registered** in the frozen contract table
   before use; unregistered fields and whitelist/table drift are audit errors.
 - No export action, no WorkBuddy library integration, no client adapters, no
