@@ -57,7 +57,9 @@ def _synth_bundle(out: Path, n: int) -> Path:
                 "    type: aggregation-participation\n"
             )
     graph = "edges:\n" + ("".join(edges) if edges else "  []\n") + "opds: []\n"
-    (out / "graph.opm.yaml").write_text(graph, encoding="utf-8")
+    graph_dir = out / "opm-finished-products"
+    graph_dir.mkdir()
+    (graph_dir / "graph.opm.yaml").write_text(graph, encoding="utf-8")
     (out / "index.md").write_text("---\nokf_version: v1\n---\n# bench\n", encoding="utf-8")
     (out / ".zj-knowledge-bundle.json").write_text(
         json.dumps({"schema_version": "v1", "topics": []}), encoding="utf-8"

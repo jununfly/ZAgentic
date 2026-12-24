@@ -98,7 +98,7 @@ class TestOrchestrateGates(unittest.TestCase):
             self.assertEqual(p.returncode, 2, (p.stdout, p.stderr))
             self.assertIn("image", (p.stdout + p.stderr).lower())
             self.assertNotIn("ERROR:", p.stdout + p.stderr)  # only audit owns ERROR:
-            self.assertFalse((bundle.root / "sources" / f"{SLUG}.fulltext.md").exists())
+            self.assertFalse((bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").exists())
 
     def test_02_image_gate_blocks_on_partial_decisions(self):
         """Decision string covering only imgIndex 1 of [1,2] -> still blocked."""
@@ -111,7 +111,7 @@ class TestOrchestrateGates(unittest.TestCase):
 
             p = run_orchestrate(bundle, material)
             self.assertEqual(p.returncode, 2, (p.stdout, p.stderr))
-            self.assertFalse((bundle.root / "sources" / f"{SLUG}.fulltext.md").exists())
+            self.assertFalse((bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").exists())
 
     def test_03_image_gate_releases_then_model_gate_blocks(self):
         """Complete decisions -> ingest lands, but no modeled node -> model gate blocks."""
@@ -126,8 +126,8 @@ class TestOrchestrateGates(unittest.TestCase):
             self.assertEqual(p.returncode, 2, (p.stdout, p.stderr))
             self.assertIn("model", (p.stdout + p.stderr).lower())
             # ingest ran before the model gate
-            self.assertTrue((bundle.root / "sources" / f"{SLUG}.fulltext.md").is_file())
-            self.assertTrue((bundle.root / "sources" / f"{SLUG}.raw.md").is_file())
+            self.assertTrue((bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").is_file())
+            self.assertTrue((bundle.root / "source-raw" / f"{SLUG}.raw.md").is_file())
 
     def test_04_full_chain_when_both_gates_satisfied(self):
         """Decisions complete + modeled node -> full chain, exit 0."""
@@ -144,7 +144,7 @@ class TestOrchestrateGates(unittest.TestCase):
             self.assertIn("curated", p.stdout)   # curate ran
             self.assertIn("checked", p.stdout)   # audit ran
             self.assertIn("rebuilt", p.stdout)   # rebuild_index ran
-            self.assertTrue((bundle.root / "sources" / f"{SLUG}.raw.md").is_file())
+            self.assertTrue((bundle.root / "source-raw" / f"{SLUG}.raw.md").is_file())
 
     def test_05_text_only_material_skips_image_gate(self):
         """No images.json -> image gate auto-skips; model gate still applies."""
@@ -159,7 +159,7 @@ class TestOrchestrateGates(unittest.TestCase):
             self.assertEqual(p.returncode, 2, (p.stdout, p.stderr))
             self.assertIn("model", (p.stdout + p.stderr).lower())
             self.assertNotIn("image-decisions", (p.stdout + p.stderr).lower())
-            self.assertTrue((bundle.root / "sources" / f"{SLUG}.fulltext.md").is_file())
+            self.assertTrue((bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").is_file())
 
 
 class TestOrchestrateIdempotence(unittest.TestCase):
@@ -178,8 +178,9 @@ class TestOrchestrateIdempotence(unittest.TestCase):
             p2 = run_orchestrate(bundle, material)
             self.assertEqual(p2.returncode, 0, (p2.stdout, p2.stderr))
             # still exactly one pair of source entries (no duplication)
+            self.assertEqual(len(list((bundle.root / "source-raw").glob(f"{SLUG}.raw*.md"))), 1)
             self.assertEqual(
-                len(list((bundle.root / "sources").glob(f"{SLUG}.*.md"))), 2
+                len(list((bundle.root / "opm-finished-products" / "topic-a").glob(f"{SLUG}.fulltext*.md"))), 1
             )
 
     def test_07_no_state_written_inside_bundle(self):
@@ -224,10 +225,10 @@ class TestOrchestrateApply(unittest.TestCase):
 
             p = self._run_with(material, bundle, "B:1")
             self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
-            asset = bundle.root / "sources" / SLUG / "assets" / "img-1.png"
+            asset = bundle.root / "source-raw" / f"{SLUG}.assets" / "img-1.png"
             self.assertTrue(asset.is_file(), "B-class image must be copied into the bundle")
-            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
-            self.assertIn(f"![图1]({SLUG}/assets/img-1.png)", body)
+            body = (bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            self.assertIn(f"![图1](../../source-raw/{SLUG}.assets/img-1.png)", body)
 
     def test_12_a_decision_drops_image(self):
         with tempfile.TemporaryDirectory() as t:
@@ -239,8 +240,8 @@ class TestOrchestrateApply(unittest.TestCase):
 
             p = self._run_with(material, bundle, "A:1")
             self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
-            self.assertFalse((bundle.root / "sources" / SLUG / "assets" / "img-1.png").exists())
-            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            self.assertFalse((bundle.root / "source-raw" / f"{SLUG}.assets" / "img-1.png").exists())
+            body = (bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
             self.assertNotIn("![图1]", body)
 
     def test_13_c_decision_without_transcription_blocks(self):
@@ -255,7 +256,7 @@ class TestOrchestrateApply(unittest.TestCase):
             self.assertEqual(p.returncode, 2, (p.stdout, p.stderr))
             self.assertIn("transcription", (p.stdout + p.stderr).lower())
             self.assertNotIn("ERROR:", p.stdout + p.stderr)
-            self.assertFalse((bundle.root / "sources" / f"{SLUG}.fulltext.md").exists())
+            self.assertFalse((bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").exists())
 
     def test_14_c_decision_with_transcription_inserts_table_no_original_image(self):
         with tempfile.TemporaryDirectory() as t:
@@ -270,10 +271,10 @@ class TestOrchestrateApply(unittest.TestCase):
 
             p = self._run_with(material, bundle, "C:1")
             self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
-            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            body = (bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
             self.assertIn("| 列A | 列B |", body)
             self.assertNotIn("![图1]", body)
-            self.assertFalse((bundle.root / "sources" / SLUG / "assets" / "img-1.png").exists())
+            self.assertFalse((bundle.root / "source-raw" / f"{SLUG}.assets" / "img-1.png").exists())
 
     def test_15_apply_is_idempotent_no_duplicate_references(self):
         with tempfile.TemporaryDirectory() as t:
@@ -285,7 +286,7 @@ class TestOrchestrateApply(unittest.TestCase):
             self._run_with(material, bundle, "B:1")
             p2 = self._run_with(material, bundle, "B:1")
             self.assertEqual(p2.returncode, 0, (p2.stdout, p2.stderr))
-            body = (bundle.root / "sources" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
+            body = (bundle.root / "opm-finished-products" / "topic-a" / f"{SLUG}.fulltext.md").read_text(encoding="utf-8")
             self.assertEqual(body.count("![图1]"), 1)
 
 
@@ -334,8 +335,8 @@ class TestOrchestrateSlugParity(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, (proc.stdout, proc.stderr))
             # The landed artifact carries the same slug.
-            self.assertTrue((bundle.root / "sources" / f"{expected_slug}.fulltext.md").is_file())
-            self.assertTrue((bundle.root / "sources" / f"{expected_slug}.raw.md").is_file())
+            self.assertTrue((bundle.root / "opm-finished-products" / "topic-a" / f"{expected_slug}.fulltext.md").is_file())
+            self.assertTrue((bundle.root / "source-raw" / f"{expected_slug}.raw.md").is_file())
 
 
 class TestOrchestrateFailLoud(unittest.TestCase):

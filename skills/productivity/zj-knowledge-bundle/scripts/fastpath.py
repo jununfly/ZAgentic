@@ -28,6 +28,8 @@ def stat_signature(root: Path) -> str:
     files = []
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root)
+        if C.is_process_path(root, p):
+            continue
         if any(part.startswith(".") for part in rel.parts):
             continue
         if not p.is_file():
@@ -39,16 +41,12 @@ def stat_signature(root: Path) -> str:
 
 
 def _state_path(root: Path) -> Path:
-    return Path(root).resolve() / STATE_NAME
+    return C.cache_dir(root) / STATE_NAME
 
 
 def save_signature(root: Path, signature: str) -> None:
     root = Path(root).resolve()
-    gi = root / ".gitignore"
-    lines = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
-    if STATE_NAME not in lines:
-        lines.append(STATE_NAME)
-        gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    C.ensure_cache_ignored(root, STATE_NAME)
     _state_path(root).write_text(
         json.dumps({"signature": signature}, ensure_ascii=False), encoding="utf-8"
     )

@@ -19,16 +19,15 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 
 def seed_with_image(b: BundleFixture, *, keep_asset: bool, external_bad_link: bool = False):
     b.standard()
-    src = b.root / "sources"
-    src.mkdir(exist_ok=True)
-    assets = src / "post" / "assets"
+    assets = b.root / "source-raw" / "post.assets"
     assets.mkdir(parents=True)
     if keep_asset:
         (assets / "fig.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-    body = "# 全文\n\n正文。\n\n![图](post/assets/fig.png)\n"
+    body = "# 全文\n\n正文。\n\n![图](../../source-raw/post.assets/fig.png)\n"
     if external_bad_link:
         body += "\n[外链](https://not-exist.invalid/x)\n"
-    b.write_entry("sources/post.fulltext.md", body=body, okf={"type": "source-fulltext"})
+    b.write_entry("opm-finished-products/topic-a/post.fulltext.md", body=body,
+                  okf={"type": "source-fulltext"})
     return b
 
 

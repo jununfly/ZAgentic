@@ -63,9 +63,9 @@ unconfirmed AI draft must never appear in the authority source.
    - **A 丢弃**: omit — no asset copy, no body reference (pre-existing refs removed).
    - **B 保留**: copy the image bytes from the manifest's `thumb` path into
      `material/.orchestrate-assets/`, then `ingest --assets` lands them in
-     `sources/<slug>/assets/`; insert markdown reference `![图N]` targeting
-     `<slug>/assets/img-N.ext` before the image's original position (the `context`
-     after-part anchor, usually a caption).
+     `source-raw/<slug>.assets/`; insert markdown reference `![图N]` targeting
+     `../../source-raw/<slug>.assets/img-N.ext` before the image's original
+     position (the `context` after-part anchor, usually a caption).
    - **C 转表格**: agent transcribes the table into an `img-N.md` file in the
      material dir's `transcriptions/` folder; the Human reviews it. The orchestrator
      inserts the reviewed table into the body; the original image is NOT kept
@@ -74,7 +74,7 @@ unconfirmed AI draft must never appear in the authority source.
    The annotated body is written to a `fulltext.annotated.md` file in the material
    dir (the original `fulltext.md` is untouched, so re-entry is idempotent) and
    becomes the input to
-   `ingest --emit-raw`, which lands `sources/<slug>.raw.md` (source layer, #30).
+   `ingest --emit-raw`, which lands `source-raw/<slug>.raw.md` (source layer, #30).
    Decisions, transcriptions, staging and the annotated copy all live in the
    material dir (bundle-external) and are discarded with it — only the resulting
    source/artifact (including B-class assets) enters the bundle.

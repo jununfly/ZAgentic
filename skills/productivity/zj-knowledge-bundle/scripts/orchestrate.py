@@ -40,6 +40,7 @@ SCRIPTS = Path(__file__).resolve().parent
 # the model gate checks src-<slug>, so orchestrate and ingest MUST derive the
 # identical slug from the same URL. Runtime-closure safe: same script dir.
 sys.path.insert(0, str(SCRIPTS))
+import _core as C  # noqa: E402
 from ingest import slug_from_url  # noqa: E402
 
 try:
@@ -101,8 +102,7 @@ def _image_gate(material: Path) -> str | None:
 def _model_gate(root: Path, src_id: str) -> str | None:
     """Return a fix hint if the model gate blocks; None if released."""
     for p in sorted(root.rglob("*.md")):
-        rel = p.relative_to(root)
-        if p.name in ("index.md", "log.md") or any(x.startswith(".") for x in rel.parts):
+        if not C.is_entry_path(root, p):
             continue
         text = p.read_text(encoding="utf-8", errors="replace")
         m = re.match(r"^---\n(.*?)\n---(?:\n|$)", text, re.DOTALL)
@@ -194,7 +194,7 @@ def _apply_images(material: Path, slug: str) -> tuple[Path, Path] | str:
             ext = src.suffix or ".png"
             name = f"img-{idx}{ext}"
             shutil.copyfile(src, staging / name)
-            payload = f"![图{idx}]({slug}/assets/{name})"
+            payload = f"![图{idx}](../../{C.SOURCE_DIR}/{slug}.assets/{name})"
         else:  # C — transcription is agent-produced and Human-reviewed, not AI-auto
             tf = material / "transcriptions" / f"img-{idx}.md"
             if not tf.is_file():

@@ -16,11 +16,11 @@ A node is defined **once**, in an entry's `x-zj-opm` frontmatter:
 - `states`: inline list on an object; a state is an attribute, not a thing.
 
 The node set is obtained by scanning entries for `x-zj-opm`. There is no separate
-node-list field in `graph.opm.yaml`; adding one is an unregistered-field ERROR.
+node-list field in `opm-finished-products/graph.opm.yaml`; adding one is an unregistered-field ERROR.
 
 ## Edges — direction and state (ISO 19450)
 
-Edges live **only** in the single root `graph.opm.yaml`, under `edges[]`. An edge
+Edges live **only** in `opm-finished-products/graph.opm.yaml`, under `edges[]`. An edge
 has no owner; `source`/`target` are directed by `type`:
 
 | `type` | Direction | state fields |
@@ -40,7 +40,7 @@ pair on an `effect` edge is an ERROR.
 
 ## OPD views
 
-OPDs live in `graph.opm.yaml` under `opds[]`: `id`, `parent_id` (null for root),
+OPDs live in `opm-finished-products/graph.opm.yaml` under `opds[]`: `id`, `parent_id` (null for root),
 `members` (node ids). A parent cycle or a dangling parent is an audit ERROR.
 An entry's Mermaid block is the derived rendering of its OPD.
 
@@ -108,5 +108,5 @@ persisted_fields:
   - okf_version
 ```
 
-By design this whitelist has no node-list field: `graph.opm.yaml` must not
+By design this whitelist has no node-list field: `opm-finished-products/graph.opm.yaml` must not
 declare the node set; it is derived by scanning entry frontmatter.

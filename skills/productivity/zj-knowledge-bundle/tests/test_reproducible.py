@@ -26,7 +26,7 @@ import _core as C  # noqa: E402
 import index_store  # noqa: E402
 import parse_cache  # noqa: E402
 import reproducible as R  # noqa: E402
-from _fixture import BundleFixture  # noqa: E402
+from _fixture import GRAPH_NAME, BundleFixture  # noqa: E402
 
 
 def _authority_digest(root: Path) -> str:
@@ -107,7 +107,8 @@ class TestReproducibilityCanary(unittest.TestCase):
             b = BundleFixture(Path(t))
             b.standard()
             # graph.opm.yaml legitimately holds edges — not a defect
-            g = b.root / "graph.opm.yaml"
+            g = b.root / GRAPH_NAME
+            g.parent.mkdir(parents=True, exist_ok=True)
             text = g.read_text(encoding="utf-8") if g.exists() else "edges: []\nopds: []\n"
             g.write_text(text, encoding="utf-8")
             self.assertTrue(R.assert_no_opd_in_authority(b.root))

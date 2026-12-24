@@ -19,7 +19,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS = SKILL_DIR / "scripts"
 
 CONFIG_NAME = ".zj-knowledge-bundle.json"
-GRAPH_NAME = "graph.opm.yaml"
+GRAPH_NAME = "opm-finished-products/graph.opm.yaml"
 
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -75,12 +75,14 @@ class BundleFixture:
         return path
 
     def write_graph(self, data: dict):
+        path = self.root / GRAPH_NAME
+        path.parent.mkdir(parents=True, exist_ok=True)
         try:
             import yaml  # anaconda3 python has PyYAML
         except ModuleNotFoundError:  # pragma: no cover - environment-dependent
-            self.root.joinpath(GRAPH_NAME).write_text(json.dumps(data), encoding="utf-8")
+            path.write_text(json.dumps(data), encoding="utf-8")
             return
-        (self.root / GRAPH_NAME).write_text(
+        path.write_text(
             yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
 

@@ -28,12 +28,8 @@ class EntryCache:
 
     def __init__(self, root: Path):
         self.root = Path(root).resolve()
-        self.path = self.root / STATE_NAME
-        gi = self.root / ".gitignore"
-        lines = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
-        if STATE_NAME not in lines:
-            lines.append(STATE_NAME)
-            gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        C.ensure_cache_ignored(self.root, STATE_NAME)
+        self.path = C.cache_dir(self.root) / STATE_NAME
         self._init_db()
 
     def _init_db(self):
@@ -73,11 +69,9 @@ class EntryCache:
         try:
             seen = set()
             for p in sorted(root.rglob("*.md")):
+                if not C.is_entry_path(root, p):
+                    continue
                 rel = str(p.relative_to(root))
-                if p.name in ("index.md", "log.md"):
-                    continue
-                if any(part.startswith(".") for part in p.relative_to(root).parts):
-                    continue
                 seen.add(rel)
                 st = p.stat()
                 row = con.execute(

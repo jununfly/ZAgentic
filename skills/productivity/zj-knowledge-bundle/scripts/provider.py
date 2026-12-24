@@ -68,13 +68,12 @@ def load_provider_input(root: Path, *, harness_rules: list[dict] | None = None) 
     if not isinstance(experiment, dict) or not experiment.get("target") or not experiment.get("condition"):
         raise ProviderError(E_PROVIDER_INPUT, "experiment.yaml needs target + condition")
 
-    # raw entries: reuse the same scan rule as _core.entries (raw/ = quantitative input)
+    # raw entries: reuse the single authority scan rule (_core.is_entry_path)
     import re
+    import _core as C
     raw = []
     for p in sorted(root.rglob("*.md")):
-        if p.name in ("index.md", "log.md", "decisions.md"):
-            continue
-        if any(part.startswith(".") for part in p.relative_to(root).parts):
+        if not C.is_entry_path(root, p):
             continue
         text = p.read_text(encoding="utf-8")
         m = re.match(r"^---\n(.*?)\n---(?:\n|$)(.*)$", text, re.DOTALL)

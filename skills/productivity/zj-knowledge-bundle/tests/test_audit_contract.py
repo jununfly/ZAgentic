@@ -76,7 +76,7 @@ class BoundaryAndGovernance(unittest.TestCase):
             b.run("rebuild_index", expect_code=0)
             self.assertIn("schema_version: 2", b.run("verify").stdout)
             # cache meta must reflect the bumped config value (R7)
-            con = sqlite3.connect(str(b.root / ".zj-kb-cache.sqlite3"))
+            con = sqlite3.connect(str(b.root / "inprogress/cache/.zj-kb-cache.sqlite3"))
             try:
                 meta = dict(con.execute("SELECT key, value FROM meta"))
             finally:
@@ -139,7 +139,7 @@ class CacheAuthority(unittest.TestCase):
         with tmp:
             b.standard()
             b.run("rebuild_index", expect_code=0)
-            cache = b.root / ".zj-kb-cache.sqlite3"
+            cache = b.root / "inprogress/cache/.zj-kb-cache.sqlite3"
             self.assertTrue(cache.is_file())
             con = sqlite3.connect(str(cache))
             try:

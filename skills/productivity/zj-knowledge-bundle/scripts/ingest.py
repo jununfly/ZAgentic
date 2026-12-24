@@ -2,6 +2,11 @@
 """ingest — register generic-tool-produced clean markdown (+assets) as a
 first-class fulltext entry in a bundle.
 
+2026-12-23 three-layer layout: source-raw/{slug}.raw.md + {slug}.assets/ are
+the immutable upstream source; opm-finished-products/{topic}/{slug}.fulltext.md
+is the recompiled product. Both hash the same canonical prose via
+_core.normalize_prose() so verify can detect stale products without false alarms.
+
 Decision #25/#29: fulltext is durable (one fact one home); #14: --repo-root is
 Human-supplied and never guessed; default derivation is bundle-internal
 relative paths only. Never fetches the web, never judges semantics, never
@@ -14,10 +19,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _core as C  # noqa: E402
 
 BY = "zj-knowledge-bundle/ingest"
 
@@ -42,7 +51,7 @@ def existing_source_url(entry: Path) -> str | None:
     try:
         data = json.loads(fm)
     except json.JSONDecodeError:
-        # minimal YAML sources[].url scan (our own writer uses JSON; external may use YAML)
+        # minimal YAML sources[].url scan (our own writer uses YAML; external may use JSON)
         for line in fm.splitlines():
             s = line.strip()
             if s.startswith("url:"):
@@ -73,18 +82,31 @@ def _fm(obj: dict) -> str:
         return json.dumps(obj, ensure_ascii=False)
 
 
-def _body_from_entry(path: Path) -> str:
-    """Return the prose body (after frontmatter and > meta block)."""
-    text = path.read_text(encoding="utf-8")
-    body = text
-    if text.startswith("---\n"):
-        end = text.find("\n---", 4)
-        if end >= 0:
-            body = text[end + 4:].lstrip("\n")
-    lines = body.splitlines()
-    while lines and (lines[0].startswith(">") or not lines[0].strip()):
-        lines.pop(0)
-    return "\n".join(lines).rstrip() + "\n"
+def _asset_uri(body: str, slug: str, *, for_fulltext: bool) -> str:
+    """Rewrite asset URIs to the entry's own directory (source-raw vs product).
+
+    Raw lives in source-raw/ -> `<slug>.assets/...`;
+    fulltext lives in opm-finished-products/{topic}/ -> `../../source-raw/<slug>.assets/...`.
+    """
+    body = body.replace(f"]({slug}/assets/", f"]({slug}.assets/")
+    body = re.sub(
+        r"\]\((?:\.\./)*(?:source-raw/)?([^/()]+\.assets/)",
+        r"](\1",
+        body,
+    )
+    if for_fulltext:
+        body = body.replace(f"]({slug}.assets/", f"](../../{C.SOURCE_DIR}/{slug}.assets/")
+    return body
+
+
+def _default_topic(root: Path) -> str:
+    try:
+        topics = C.load_config(root).get("topics") or []
+    except Exception:
+        topics = []
+    if not topics:
+        raise ValueError("no topic in .zj-knowledge-bundle.json -> pass --topic explicitly")
+    return str(topics[0])
 
 
 def main() -> int:
@@ -95,8 +117,11 @@ def main() -> int:
         ap.add_argument("--fulltext")
         ap.add_argument("--assets")
         ap.add_argument("--slug")
-        ap.add_argument("--emit-raw", action="store_true", help="also write sources/<slug>.raw.md (source layer, decision #30)")
-        ap.add_argument("--from-raw", metavar="RAW_ID", help="rebuild fulltext from an existing source-raw entry (decision #31)")
+        ap.add_argument("--topic", help="topic dir under opm-finished-products/ (default: first config topic)")
+        ap.add_argument("--emit-raw", action="store_true",
+                        help=f"also write {C.SOURCE_DIR}/<slug>.raw.md (source layer, decision #30)")
+        ap.add_argument("--from-raw", metavar="RAW_ID",
+                        help=f"rebuild fulltext from an existing {C.SOURCE_DIR}/ entry (decision #31)")
         ap.add_argument("--raw-ref", metavar="RAW_ID", help="bind fulltext to a raw source in its meta block")
         ns = ap.parse_args()
 
@@ -104,19 +129,22 @@ def main() -> int:
         if not root.is_dir():
             print("--repo-root: not a directory -> pass an existing bundle root", file=sys.stderr)
             return 2
-        sources = root / "sources"
-        _mkdir(sources)
+        topic = ns.topic or _default_topic(root)
+        source_dir = root / C.SOURCE_DIR
+        _mkdir(source_dir)
 
         # Mode: --from-raw — rebuild fulltext from the raw source entry.
         if ns.from_raw:
-            raw_path = root / f"{ns.from_raw}.md"
+            raw_id = C.normalize_raw_id(ns.from_raw)
+            raw_path = root / f"{raw_id}.md"
             if not raw_path.is_file():
-                print(f"{ns.from_raw}: raw entry not found -> check the raw_ref path", file=sys.stderr)
+                print(f"{raw_id}: raw entry not found -> check the raw_ref path", file=sys.stderr)
                 return 2
-            body = _body_from_entry(raw_path)
-            slug = ns.slug or Path(ns.from_raw).name.replace(".raw", "")
+            body = C.normalize_prose(raw_path.read_text(encoding="utf-8"))
+            slug = ns.slug or Path(raw_id).name.replace(".raw", "")
+            body = _asset_uri(body, slug, for_fulltext=True)
             url = ns.url or existing_source_url(raw_path) or ""
-            raw_ref = ns.raw_ref or ns.from_raw
+            raw_ref = ns.raw_ref or raw_id
         else:
             if not ns.fulltext or not ns.url:
                 print("--url and --fulltext are required unless --from-raw is given", file=sys.stderr)
@@ -125,15 +153,34 @@ def main() -> int:
             if not fulltext.is_file():
                 print(f"{ns.fulltext}: fulltext file missing -> point --fulltext at the cleaned markdown", file=sys.stderr)
                 return 2
-            body = fulltext.read_text(encoding="utf-8")
-            if not body.strip():
+            raw_body = fulltext.read_text(encoding="utf-8")
+            if not raw_body.strip():
                 print(f"{ns.fulltext}: fulltext empty -> re-run the fetch", file=sys.stderr)
                 return 2
             slug = ns.slug or slug_from_url(ns.url)
             url = ns.url
-            raw_ref = ns.raw_ref
+            raw_ref = ns.raw_ref or f"{C.SOURCE_DIR}/{slug}.raw"
+            raw_body = _asset_uri(raw_body, slug, for_fulltext=False)
+            body = _asset_uri(C.normalize_prose(raw_body), slug, for_fulltext=True)
+            now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+            src_head = {
+                "type": "source-raw",
+                "sources": [{"id": f"src-{slug}", "url": url}],
+                "generated": {"at": now, "by": BY},
+                "stale_after": "365d",
+            }
+            raw_text = (
+                f"---\n{_fm(src_head)}\n---\n\n> 原始物料（源）\n"
+                f"> url: {url}\n\n{raw_body}"
+            )
+            if ns.emit_raw:
+                raw_entry = source_dir / f"{slug}.raw.md"
+                raw_entry.write_text(raw_text, encoding="utf-8")
+                print(f"emitted raw: {raw_entry.relative_to(root)}")
 
-        entry = sources / f"{slug}.fulltext.md"
+        product_dir = root / C.PRODUCT_DIR / topic
+        _mkdir(product_dir, parents=True)
+        entry = product_dir / f"{slug}.fulltext.md"
         if entry.is_file() and not ns.from_raw:
             prior = existing_source_url(entry)
             if prior and prior != url and not ns.slug:
@@ -143,28 +190,13 @@ def main() -> int:
                 )
                 return 2
 
-        # Source layer: write the lightly-cleaned material as a legal source-raw entry.
-        if ns.emit_raw and not ns.from_raw:
-            src_head = {
-                "type": "source-raw",
-                "sources": [{"id": f"src-{slug}", "url": url}],
-                "generated": {"at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "by": BY},
-                "stale_after": "365d",
-            }
-            raw_entry = sources / f"{slug}.raw.md"
-            raw_entry.write_text(
-                f"---\n{_fm(src_head)}\n---\n\n# 原始物料（源）\n\n> url: {url}\n\n{body}",
-                encoding="utf-8",
-            )
-            print(f"emitted raw: {raw_entry.relative_to(root)}")
-
         if ns.assets:
             assets_src = Path(ns.assets).resolve()
             if not assets_src.is_dir():
                 print(f"{ns.assets}: assets dir missing -> pass an existing directory", file=sys.stderr)
                 return 2
-            assets_dst = sources / slug / "assets"
-            _mkdir(assets_dst, parents=True)
+            assets_dst = source_dir / f"{slug}.assets"
+            _mkdir(assets_dst)
             for f in sorted(assets_src.rglob("*")):
                 if f.is_file():
                     rel = f.relative_to(assets_src)
@@ -173,7 +205,9 @@ def main() -> int:
                     shutil.copyfile(f, target)
 
         now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-        sha = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        # sha256 binds the canonical source prose (design Amendment §B), never
+        # fulltext-relative asset URIs — otherwise verify reports false STALE.
+        sha = hashlib.sha256(C.normalize_prose(body).encode("utf-8")).hexdigest()
         head = {
             "type": "source-fulltext",
             "sources": [{"id": f"src-{slug}", "url": url}],
@@ -181,10 +215,8 @@ def main() -> int:
             "stale_after": "365d",
         }
         meta = f"> source ingest\n> url: {url}\n> fetched_at: {now}\n> sha256: {sha}\n"
-        if raw_ref:
-            meta += f"> raw_ref: {raw_ref}\n"
-        meta += "\n"
-        entry.write_text(f"---\n{_fm(head)}\n---\n\n{meta}{body}", encoding="utf-8")
+        meta += f"> raw_ref: {raw_ref}\n\n"
+        entry.write_text(f"---\n{_fm(head)}\n---\n\n{meta}{body}\n", encoding="utf-8")
         print(f"ingested: {entry.relative_to(root)}")
         return 0
     except Exception as exc:  # runtime exception -> exit 2, no ERROR: token

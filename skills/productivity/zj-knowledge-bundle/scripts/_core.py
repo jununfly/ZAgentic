@@ -28,7 +28,11 @@ except ModuleNotFoundError as exc:  # pragma: no cover - environment-dependent
     raise SystemExit(2) from exc
 
 CONFIG_NAME = ".zj-knowledge-bundle.json"
-GRAPH_NAME = "graph.opm.yaml"
+GRAPH_PATH = "opm-finished-products/graph.opm.yaml"
+PRODUCT_DIR = "opm-finished-products"
+SOURCE_DIR = "source-raw"
+PROCESS_DIR = "inprogress"
+CACHE_DIR = PROCESS_DIR + "/cache"
 INDEX_NAME = "index.md"
 CACHE_NAME = ".zj-kb-cache.sqlite3"
 
@@ -87,6 +91,61 @@ def parse_fm(text: str) -> tuple[dict, str]:
     return (fm if isinstance(fm, dict) else {}), body
 
 
+def normalize_prose(text: str) -> str:
+    """Canonical prose for raw/fulltext sha256 comparison (2026-12-23 Amendment).
+
+    Strip frontmatter, drop every `> ` quote/meta line (raw keeps citation lines
+    in place; fulltext hoists them into the top meta block), canonicalize
+    bundle-relative `{slug}.assets/` URI prefixes (raw uses `<slug>.assets/`,
+    fulltext uses `../../source-raw/<slug>.assets/`), then trim leading and
+    trailing blank lines. Shared by ingest (writes sha256) and verify
+    (compares sha256) so the two never drift.
+    """
+    _, body = parse_fm(text)
+    lines = [ln for ln in body.splitlines() if not ln.startswith(">")]
+    canonical = re.sub(
+        r"\]\((?:\.\./)*(?:source-raw/)?([^/()]+)(?:\.assets|/assets)/",
+        r"](\1.assets/",
+        "\n".join(lines),
+    )
+    return canonical.strip("\n")
+
+
+def normalize_raw_id(raw_ref: str) -> str:
+    """Normalize a raw_ref (with or without .md) to a bundle-relative id without .md."""
+    ref = raw_ref.removesuffix(".md")
+    if ref.startswith(SOURCE_DIR + "/"):
+        return ref
+    if "/" not in ref:
+        return f"{SOURCE_DIR}/{ref}"
+    return ref
+
+
+def is_process_path(root, p) -> bool:
+    """Single authority for the `inprogress/` process zone in full-tree scans."""
+    parts = Path(p).relative_to(Path(root)).parts
+    return bool(parts) and parts[0] == PROCESS_DIR
+
+
+def is_entry_path(root, p) -> bool:
+    """Single authority for entry identity (2026-12-23 Amendment / Q8=B).
+
+    Excludes root index.md/log.md, decisions.md, any dot-leading path segment,
+    and the `inprogress/` process zone (physically inside the bundle root,
+    gitignored). All five `*.md` scanners must call this instead of
+    copy-pasting rules.
+    """
+    rel = Path(p).relative_to(Path(root))
+    parts = rel.parts
+    if not parts:
+        return False
+    if is_process_path(root, p):
+        return False
+    if rel.name in (INDEX_NAME, "log.md", "decisions.md"):
+        return False
+    return not any(part.startswith(".") for part in parts)
+
+
 # --- loaders ---------------------------------------------------------------
 def load_config(root):
     p = root / ".zj-knowledge-bundle.json"
@@ -100,12 +159,19 @@ def load_config(root):
 
 
 def load_graph(root):
+    """Load the single product graph; missing or malformed graph fails loud.
+
+    Q7′=B: a silent empty-graph fallback masks a broken layout as an empty
+    model (checked==0 / false green), so callers must see the failure.
+    """
     import yaml
-    p = root / "graph.opm.yaml"
+    p = root / GRAPH_PATH
     if not p.is_file():
-        return {"edges": [], "opds": []}
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-    return data if isinstance(data, dict) else {}
+        raise ValueError(f"graph {GRAPH_PATH} missing")
+    data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"graph {GRAPH_PATH} invalid: expected a mapping")
+    return data
 
 
 def index_okf_version(root):
@@ -124,9 +190,7 @@ def index_okf_version(root):
 def entries(root):
     out = []
     for p in sorted(root.rglob("*.md")):
-        if p.name in ("index.md", "log.md"):
-            continue
-        if any(part.startswith(".") for part in p.relative_to(root).parts):
+        if not is_entry_path(root, p):
             continue
         text = p.read_text(encoding="utf-8")
         m = re.match(r"^---\n(.*?)\n---(?:\n|$)(.*)$", text, re.DOTALL)
@@ -424,7 +488,8 @@ def audit_bundle(root, entries_fn=None):
                 # An asset under a bundle-internal assets/ dir is our own durable
                 # payload: losing it corrupts the archive -> ERROR (#27). External
                 # links stay WARN (not under our control, decision #12 spirit).
-                if "assets" in Path(target).parts:
+                parts = Path(target).parts
+                if "assets" in parts or any(part.endswith(".assets") for part in parts):
                     errors.append(f"{e['id']}: missing bundle asset {target}")
                 else:
                     warns.append(f"{e['id']}: broken markdown link {target}")
@@ -516,8 +581,10 @@ def audit_bundle(root, entries_fn=None):
 def tree_digest(root, exclude_names=(CACHE_NAME,)):
     h = hashlib.sha256()
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or any(part.startswith(".") and part != ".zj-knowledge-bundle.json"
-                                  for part in p.relative_to(root).parts):
+        rel = p.relative_to(root)
+        if not p.is_file() or is_process_path(root, p):
+            continue
+        if any(part.startswith(".") and part != CONFIG_NAME for part in rel.parts):
             continue
         if p.name in exclude_names:
             continue
@@ -526,21 +593,32 @@ def tree_digest(root, exclude_names=(CACHE_NAME,)):
     return h.hexdigest()
 
 
+def cache_dir(root):
+    """Single authority for creating the gitignored inprogress/cache/ zone."""
+    ensure_cache_ignored(root)
+    d = root / CACHE_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def cache_path(root):
-    return root / CACHE_NAME
+    """Derived cache lives in the gitignored inprogress/cache/ process zone."""
+    return cache_dir(root) / CACHE_NAME
 
 
-def ensure_cache_ignored(root):
-    """Keep the derived cache out of git (design §1.4 / decision #9).
+def ensure_cache_ignored(root, *names):
+    """Keep the process zone and derived caches out of git (design §1.4 / #9).
 
-    Append a relative entry to the bundle root's .gitignore, idempotently.
-    Only a relative filename is written — never an absolute path (ADR 0010).
+    Append relative entries to the bundle root's .gitignore, idempotently.
+    Only relative paths are written — never an absolute path (ADR 0010).
+    `inprogress/` is always ensured so every cache writer enforces Q8=B.
     """
     gi = root / ".gitignore"
     lines = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
-    if CACHE_NAME not in lines:
-        lines.append(CACHE_NAME)
-        gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for entry in (PROCESS_DIR + "/", *names):
+        if entry not in lines:
+            lines.append(entry)
+    gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def rebuild_cache(root):
