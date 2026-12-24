@@ -52,7 +52,7 @@ OKF_TOP_FIELDS = {
     "verified", "stale_after", "x-zj-opm", "x-zj-image-semantics",
 }
 
-# ISO 19450 edge direction by type (design §1.4 table).
+# ISO 19450:2024 edge direction by type (design §1.4 table).
 EDGE_DIRECTION = {
     "consumption": ("object", "process"),
     "result": ("process", "object"),
@@ -62,8 +62,9 @@ EDGE_DIRECTION = {
     "exception": ("process", "process"),
 }
 STATEFUL_TYPES = {"effect"}
-# GB/T 39470-2020 structural links (decision #24): four kinds, both ends object,
-# directed by OPL semantic order (part->whole etc.), NOT by EDGE_DIRECTION kinds.
+# ISO 19450:2024 structural links (decision #24; semantically identical to
+# GB/T 39470-2020): four kinds, both ends object, directed by OPL semantic
+# order (part->whole etc.), NOT by EDGE_DIRECTION kinds.
 STRUCTURAL_TYPES = {
     "aggregation-participation", "generalization-specialization",
     "characterization", "classification-instantiation",
@@ -212,7 +213,7 @@ def nodes(root):
 
 # --- derived rendering -------------------------------------------------------
 # OPL subject direction per opm-contract (decision #24). The tuple is
-# (sentence-formatter) keyed by edge type; source/target follow ISO 19450
+# (sentence-formatter) keyed by edge type; source/target follow ISO 19450:2024
 # direction in the graph, but the OPL subject follows the standard's sentence.
 def _opl_for_edge(edge):
     """Return the OPL sentence for one edge, or None for an unknown type."""

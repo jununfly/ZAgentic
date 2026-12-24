@@ -137,7 +137,7 @@ for the execution route, not user-facing CLI actions.
 - **No `nodes[]`** in the graph file — the node set is scanned from entries.
 - **Existence ≠ state.** `consumption`/`result` carry no state fields; only
   `effect` edges carry `from_state`/`to_state`, taken from the source object's
-  `states` (ISO 19450).
+  `states` (ISO 19450:2024).
 - **Every persisted field must be registered** in the frozen contract table
   before use; unregistered fields and whitelist/table drift are audit errors.
 - No export action, no WorkBuddy library integration, no client adapters, no

@@ -113,7 +113,7 @@ class EdgeDirectionAndState(unittest.TestCase):
             ], "opds": []})
             b.run("audit", expect_code=1)
 
-    # 29. consumption/result carrying state fields -> ERROR (existence change, ISO 19450)
+    # 29. consumption/result carrying state fields -> ERROR (existence change, ISO 19450:2024)
     def test_29_existence_change_has_no_state(self):
         tmp, b = new_fixture()
         with tmp:
@@ -144,7 +144,7 @@ class NodeIdentity(unittest.TestCase):
 
 
 class StructuralLinks(unittest.TestCase):
-    # decision #24: four GB/T 39470-2020 structural links, both ends object.
+    # decision #24: four ISO 19450:2024 structural links, both ends object.
     def test_01_four_structural_types_between_objects_pass(self):
         tmp, b = new_fixture()
         with tmp:

@@ -3,7 +3,7 @@
 
 Mermaid: object -> ["id"], process -> ("id"), typed edge labels, state notes,
 OPD subgraphs. OPL: process-subject sentences (process consumes object), and the
-four GB/T 39470-2020 structural links (aggregation/generalization/
+four ISO 19450:2024 structural links (aggregation/generalization/
 characterization/classification-instantiation). Audit accepts the four structural
 types with both endpoints object (special-cased, not EDGE_DIRECTION).
 """
