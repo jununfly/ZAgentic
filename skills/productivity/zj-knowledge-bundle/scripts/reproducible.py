@@ -3,10 +3,11 @@
 
 Two guards:
 1. authority_digest / rebuild_guard: hash authority source files (entries .md/.csv,
-   config, graph.opm.yaml) while excluding derived caches. Running the derived
-   chain (index/parse-cache/audit) must leave this digest unchanged, and a full
+   config, opm-finished-products/graph.opm.yaml) while excluding derived caches
+   and the inprogress/ process zone. Running the derived chain
+   (index/parse-cache/audit) must leave this digest unchanged, and a full
    rebuild must be byte-equal to a prior build.
-2. assert_no_opd_in_authority: OPD/edge semantics live ONLY in graph.opm.yaml
+2. assert_no_opd_in_authority: OPD/edge semantics live ONLY in opm-finished-products/graph.opm.yaml
    (compiled). If any entry frontmatter carries `edges`/`opds` (OPD semantics
    leaked into authority), raise OpdInAuthority with E_OPD_IN_AUTHORITY. This is
    the defect-state-red canary: swapping the compile target (e.g. OPM -> SysML)
@@ -47,7 +48,7 @@ def authority_digest(root: Path) -> str:
     files = []
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root)
-        if not p.is_file():
+        if not p.is_file() or C.is_process_path(root, p):
             continue
         if p.name in DERIVED_NAMES:
             continue

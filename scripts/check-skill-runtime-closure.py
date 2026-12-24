@@ -85,6 +85,8 @@ TARGET_PROJECT_ROOTS = (
     "tmp/",
     # Layouts belonging to the repo a docs skill maintains, not to the skill:
     "handbook/", "architecture/", "views/", "navigation/", "app/",
+    # Layouts belonging to a knowledge bundle operated on by zj-knowledge-bundle:
+    "opm-finished-products/", "source-raw/", "inprogress/",
 )
 
 # ERROR (ADR 0010): a skill must not default its OUTPUT to a home/cwd path.

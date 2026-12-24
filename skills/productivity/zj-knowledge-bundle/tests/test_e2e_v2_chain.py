@@ -82,25 +82,26 @@ class TestE2EV2Chain(unittest.TestCase):
             assert "禁止" in p2.stdout and "打字" in p2.stdout, p2.stdout
 
             # Step 3: annotated body -> ingest --emit-raw (seam: raw+fulltext landing).
-            # Asset refs use the bundle-internal path (<slug>/assets/...), NOT
+            # Asset refs use Layout B path (../../source-raw/<slug>.assets/...), NOT
             # assets/... which resolves against entry dir (TC-A4-03). We place
             # real placeholder assets so audit sees no broken bundle-internal link.
-            assets = bundle.root / "sources" / "e2e" / "assets" / "thumb"
+            assets = bundle.root / "source-raw" / "e2e.assets" / "thumb"
             assets.mkdir(parents=True, exist_ok=True)
             for n in (1, 2):
                 (assets / f"img-{n}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
             body = material / "annotated-body.md"
             body.write_text(
                 "---\ntype: source-raw\n---\n\n# 全文\n\n正文一。\n\n"
-                "![a](e2e/assets/thumb/img-1.png)\n\n正文二。\n\n![b](e2e/assets/thumb/img-2.png)\n",
+                "![a](../../source-raw/e2e.assets/thumb/img-1.png)\n\n正文二。\n\n"
+                "![b](../../source-raw/e2e.assets/thumb/img-2.png)\n",
                 encoding="utf-8",
             )
             p3 = run("ingest.py", "--repo-root", str(bundle.root), "--url",
                      "https://x.example/post", "--fulltext", str(body),
                      "--slug", "e2e", "--emit-raw")
             assert p3.returncode == 0, p3.stderr
-            assert (bundle.root / "sources" / "e2e.fulltext.md").is_file()
-            assert (bundle.root / "sources" / "e2e.raw.md").is_file()
+            assert (bundle.root / "opm-finished-products" / "topic-a" / "e2e.fulltext.md").is_file()
+            assert (bundle.root / "source-raw" / "e2e.raw.md").is_file()
 
             # Step 4: audit still passes with the two new source-layer entries
             p4 = run("audit.py", "--repo-root", str(bundle.root))

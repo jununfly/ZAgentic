@@ -53,7 +53,7 @@ class TestE2EScaleChain(unittest.TestCase):
             p2 = run("ingest.py", "--repo-root", str(bundle.root), "--url",
                      "https://x.example/data", "--fulltext", str(fulltext), "--slug", "data", "--emit-raw")
             assert p2.returncode == 0, p2.stderr
-            assert (bundle.root / "sources" / "data.fulltext.md").is_file()
+            assert (bundle.root / "opm-finished-products" / "topic-a" / "data.fulltext.md").is_file()
 
             p3 = run("audit.py", "--repo-root", str(bundle.root))
             assert p3.returncode == 0, (p3.stderr, p3.stdout)

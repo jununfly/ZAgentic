@@ -12,9 +12,29 @@ expresses both structure and behavior; the repository directory tree is the
 single source of truth, git gives diff/blame/history, and sqlite is an optional
 cache that is rebuilt when stale.
 
-> Design authority: `design.knowledge-bundle-skill` (frozen, 29 settled decisions).
-> The bundle root is passed at runtime via `--repo-root` — never hardcoded, never
-> defaulted into this repo, never written as an absolute path into any tracked file.
+> Design authority: `design.knowledge-bundle-skill` (frozen, 36 settled decisions)
+> + `## Amendment (2026-12-23)` for the three-layer layout, source/product
+> definitions and `inprogress/` isolation. The bundle root is passed at runtime
+> via `--repo-root` — never hardcoded, never defaulted into this repo, never
+> written as an absolute path into any tracked file.
+
+## Layout at a glance (2026-12-23 Amendment)
+
+```
+<bundle-root>/
+├── opm-finished-products/   # [制品] graph.opm.yaml + <topic>/*.md + <topic>/<slug>.fulltext.md
+├── source-raw/              # [源] <slug>.raw.md + <slug>.assets/
+├── inprogress/              # [过程/临时] root-internal, gitignored, excluded from entry scan
+└── index.md / .gitignore / .zj-knowledge-bundle.json
+```
+
+Source (`source-raw/`) is immutable upstream fact sufficient to rebuild; product
+(`opm-finished-products/`) is recompiled from source and bound by `raw_ref` +
+`sha256` over `_core.normalize_prose()`. Layout B puts fulltext under its topic
+directory with `../../source-raw/<slug>.assets/` image links. Authoritative
+definitions, decision IDs and rationale live in `design.knowledge-bundle-skill`
+Amendment (2026-12-23); entry identity and exclusion rules live in
+`references/bundle-contract.md`.
 
 ## Trigger
 
@@ -62,8 +82,8 @@ A single URL therefore means "run S1b–S7 with the two gates"; it does not mean
 | --- | --- | --- | --- |
 | `orchestrate` | `--repo-root` + `--material-dir` + `--url` + optional `--slug` | default ingestion chain via subprocess: `check-input → [GATE image] → apply A/B/C (B copies assets + body refs, A drops, C waits for Human-reviewed transcription) → ingest --emit-raw → [GATE model] → curate → verify → audit → rebuild_index`; blocked gate -> exit 2 + fix hint, no `ERROR:` (#36/#32/#35) | fetch web, auto-label images, auto-transcribe C tables, auto-model nodes, persist gate state, emit `ERROR:` |
 | `check-input` | material dir (generic-tool-produced clean md + assets) | mechanical preflight: exit 2 + `<path>: <problem> -> <fix>` on stderr; semantic items -> stdout 待确认 checklist | auto-fix, emit `ERROR:`, judge semantics, mutate material |
-| `ingest` | clean md + assets + `--repo-root` + optional `--slug`; modes: default / `--emit-raw` / `--from-raw <id>` | `sources/<slug>.fulltext.md` (first-class entry) + `sources/<slug>/assets/` at bundle-internal relative paths; `--emit-raw` also writes `sources/<slug>.raw.md` (source layer, #30); `--from-raw` rebuilds artifact from source (#31) | fetch web, judge semantics, upload, rewrite git history |
-| `curate` | already-landed entries + `graph.opm.yaml` + `--repo-root` | re-render derived OPL/Mermaid from structure into entry bodies | upload, export, rewrite git history, model nodes, read web/raw material directly |
+| `ingest` | clean md + assets + `--repo-root` + optional `--slug`/`--topic`; modes: default / `--emit-raw` / `--from-raw <id>` | `opm-finished-products/<topic>/<slug>.fulltext.md` + `source-raw/<slug>.assets/` at bundle-internal relative paths; `--emit-raw` also writes `source-raw/<slug>.raw.md` (source layer, #30); `--from-raw` rebuilds artifact from source (#31) | fetch web, judge semantics, upload, rewrite git history |
+| `curate` | already-landed entries + `opm-finished-products/graph.opm.yaml` + `--repo-root` | re-render derived OPL/Mermaid from structure into entry bodies | upload, export, rewrite git history, model nodes, read web/raw material directly |
 | `verify` | entries + confirm events | `generated`/`verified` events; recomputed trust tier; `STALE:` advisory when a fulltext artifact's raw source drifted (#31) | persist tier as a field or cache column; emit `ERROR:` for stale |
 | `audit` | `--repo-root` | validation report with `checked > 0`; `ERROR:` + exit 1 on failure; missing bundle-internal asset -> ERROR, external broken link -> WARN | auto-fix, skip silently, inspect cache |
 | `rebuild_index` | `--repo-root` | rebuild optional sqlite cache + status line | overwrite the tree, emit `ERROR:` |
@@ -112,7 +132,7 @@ for the execution route, not user-facing CLI actions.
 ## Know Why — hard boundaries
 
 - **One fact, one home.** Nodes are defined once in entry `x-zj-opm`; edges and
-  OPD views once in the single root `graph.opm.yaml`; OPL/Mermaid are derived
+  OPD views once in `opm-finished-products/graph.opm.yaml`; OPL/Mermaid are derived
   renderings, never hand-edited (a conflicting hand edit is an audit ERROR).
 - **No `nodes[]`** in the graph file — the node set is scanned from entries.
 - **Existence ≠ state.** `consumption`/`result` carry no state fields; only
@@ -124,12 +144,16 @@ for the execution route, not user-facing CLI actions.
   visualization renderer. sqlite is never the SoT or an audit target.
 - A markdown broken link only WARNs; an edge referencing a missing node is an
   ERROR — these are deliberately different. Exception (decision #27): a broken
-  link into a bundle-internal `assets/` dir is an ERROR (durable asset lost),
+  link into a bundle-internal `<slug>.assets/` dir is an ERROR (durable asset lost),
   while external http(s)/`#` links stay WARN.
 - Binary assets are appendages of the text tree, not entries: files under
-  `sources/<slug>/assets/` are never scanned as OPM nodes (only `.md` is), but
+  `source-raw/<slug>.assets/` are never scanned as OPM nodes (only `.md` is), but
   their bytes are covered by the cache `tree_digest`. `ingest` never fetches the
   web and never judges which images are meaningful — that is a Human/Agent act.
+- `inprogress/` is physically inside the bundle root, gitignored, and excluded
+  from entry scans by `_core.is_entry_path()` and full-tree digests by
+  `_core.is_process_path()` (Q8=B overturns decision #30's "every `.md` under
+  root is an entry").
 - Mechanical input failures exit `2` with a `<path>: <problem> -> <fix>` hint
   (`check-input`); they never emit `ERROR:` — only `audit` owns that token.
 - **Local HTML → images/v1 is deterministic (#34):** `scripts/build_images_manifest.py`
@@ -139,7 +163,7 @@ for the execution route, not user-facing CLI actions.
   the fetch side still reports "原文 N 图 / 已含 M 图" itself (P1), because a
   silent drop cannot be detected from the extracted text. This is an opt-in
   material-prep step, NOT a seventh action.
-- The raw material is a source, not disposable (#30/#31): `sources/<slug>.raw.md`
+- The raw material is a source, not disposable (#30/#31): `source-raw/<slug>.raw.md`
   (`type: source-raw`) is a first-class entry, so a fulltext artifact can be
   rebuilt after a producer upgrade or a material correction. `verify` reports
   source/artifact sha256 drift as a `STALE:` advisory (never `ERROR:`, never a

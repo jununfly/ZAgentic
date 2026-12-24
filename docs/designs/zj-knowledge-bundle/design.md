@@ -11,6 +11,8 @@ model-elements: [entity.design]
 > Knowledge Catalog、OPM 数据形状与 sqlite 性能的调研和五轮追问结论，作为后续实现的 SoT。
 > §1.4 是**口径冻结表**（一个概念只定义一次，其余章节只引用，含字段登记元规则）；§7.1 列出全部
 > 已裁决项（含 2026-12-16 增补的 #21–#24、2026-12-20 增补的 #36 过程编排）；**§7.2 无剩余开放问题**。实现落地情况见 §8；本文不含 commit、文件行号或 SHA 断言。
+>
+> **路径口径覆盖（2026-12-23）**：`## Amendment (2026-12-23)` 是三层目录 layout、源/制品定义与 `inprogress/` 隔离的唯一现行口径；§1.4、§2.3、§7.1、§8 中出现的旧 `sources/<slug>.*`、`root/graph.opm.yaml` 与「根下皆 entry」均为历史决策记录，由该 Amendment 整体替换，不作为现行实现指令。
 
 ## 1. Know Why：为什么不是"另一个资料库 skill"
 
@@ -637,3 +639,47 @@ dangling-checker 误判 → 改文字描述（验收标准未变）；红测 set
 **幂等**：每次调用重扫当前状态；已落地的 source/fulltext 由 `ingest` 幂等覆盖，gate 重判，已完成步骤不重复报错；编排状态不落盘。
 
 **落地与验证**：`scripts/orchestrate.py` + `tests/test_orchestrate.py` 15 条（gate 阻塞/放行/幂等/slug 一致性/fail-loud/exit 码/离线不变量 + A/B/C 决策应用的 5 条），红-绿-重构落地；skill 全量 132→142→148 tests OK（2026-12-21 补 A/B/C 应用后）；ontology extract/validate 无阻断、dangling 0 link。SKILL.md 六→七动作、本文 §2.3/§7.1/§7.2 同步。
+
+## Amendment (2026-12-23) — 三层目录分离、源/制品定义与 inprogress 隔离
+
+本 Amendment 是 **bundle 三层 layout、源与制品定义及关系、四项决策 ID 与理由、inprogress 产物清理口径** 的唯一权威；后续会话直接以本节为准，不再重启 `/zj-grilling`。旧 §1.4、§2.3、§7.1 与 §8 中 `sources/<slug>.*`、`root/graph.opm.yaml` 与「根下皆 entry」的路径口径由本节整体替换，不做 legacy 兼容映射。
+
+### A. 三层目录树与归属判据
+
+```
+<bundle-root>/
+├── opm-finished-products/          # [制品] 可从源重编译，随重建变更
+│   ├── graph.opm.yaml              # 38 条边 + 4 个 OPD（唯一图文件）
+│   ├── <topic>/{entities,processes}/*.md   # 37 个 OPM 条目（x-zj-opm + derived 块）
+│   └── <topic>/<slug>.fulltext.md  # Layout B：fulltext 落在对应 topic 目录
+├── source-raw/                     # [源] 不可变上游事实，不随重建变更
+│   ├── <slug>.raw.md               # type: source-raw
+│   └── <slug>.assets/img-N.png     # 被 fulltext 直接引用的资产
+├── inprogress/                     # [过程/临时] 物理位于 bundle 根内、gitignored
+│   └── cache/.zj-kb-cache.sqlite3  # 过程缓存；不进 entry 扫描、不进 tree_digest
+├── index.md / .gitignore / .zj-knowledge-bundle.json   # 留根配置，非 entry
+```
+
+归属判据（两个正交问题）：**会不会随重建变更**（否 → 源；是 → 制品/过程）与**是否被制品直接引用**（是且不可重建 → 源资产；否 → 过程产物）。因此 `inprogress/` 下 21 张零引用缩略图、缓存、material、images.json、annotations.json 均属过程区；`source-raw/` 下 35 张全被 fulltext 引用的资产属源。
+
+### B. 源与制品的定义及关系
+
+- **源** = 足以重建的不可变上游事实：`source-raw/{slug}.raw.md` + `source-raw/{slug}.assets/`。raw 保留 `> ` 引用行原位，不切分 OPM。
+- **制品** = 对人/Agent 好用且可从源重编译：`opm-finished-products/` 下的 OPM 条目、`graph.opm.yaml`、4 个 `{topic}/{slug}.fulltext.md`。fulltext 把 `> ` 引用行提到顶部 meta 块。
+- **绑定锚**：fulltext meta 块的 `> raw_ref: source-raw/{slug}.raw` 与规范化正文 `sha256`。`_core.normalize_prose()`（去 frontmatter + 剥离全部 `> ` 行 + 资产 URI 规范化 + 去首尾空行）是 `ingest` 写 sha256 与 `verify` 比对 sha256 的唯一口径；源与制品可比且无假 `STALE:`。
+- **Layout B 图片相对路径**：fulltext 位于 `opm-finished-products/{topic}/`，到 `source-raw/{slug}.assets/` 为 `../../source-raw/{slug}.assets/img-N.png`；raw 位于 `source-raw/`，用 `{slug}.assets/img-N.png`。资产路径仅作正文相对路径改写，不新增持久化字段（守 16 字段白名单）。
+- **路径单一权威**：`_core.GRAPH_PATH = "opm-finished-products/graph.opm.yaml"`，`_core.is_entry_path()` 是 5 处 `*.md` 扫描的唯一权威；全树扫描（`tree_digest` / `authority_digest` / `stat_signature`）统一排除 `inprogress/`。`_core.load_graph` 不再静默容忍新图缺失（缺失即空图须在 S9/S10 用 38 边/4 OPD 断言兜底）。
+
+### C. 决策 ID、翻案登记与清理口径
+
+| 决策 ID | 结论 | 理由 |
+|---|---|---|
+| `Q7′=B` | `graph.opm.yaml` 移入 `opm-finished-products/`，同步改 `_core.load_graph`、契约与测试；不考虑 legacy 数据，制品全量批量重生成 | 图属于制品而非根级特权文件；兼容映射会让双口径长期并存 |
+| `Q8=B` | `inprogress/` 留在 `zagentic-kb/` 根内、gitignored，改扫描排除前缀 | 「整体目录的隐式事务性」收益 > 损益；过程文件与权威文件同处一仓便于整体同步与审视 |
+| `Q9=A` | `ai-native/sources/ainmm-article.md` 独有元数据先并入 `source-raw/ainmm.raw.md`，再删卡 | 独有事实（标题/作者/发布时间/摄入方式/全文存档指针）不因迁移永久丢失 |
+| `Q10=A` | `asset-uri` 仅正文相对路径改写，不新增持久化字段 | 守 16 字段白名单，避免为路径形态新增字段 |
+
+**翻案登记（显式，非静默接受）**：§7.1 裁决 #30「不改 `entries()` 规则 / 根下皆 entry」被 `Q8=B` 翻案。新口径：`inprogress/` 物理位于 bundle 根内、gitignored，由 `_core.is_entry_path()` 从 entry 扫描排除（同时排除根 `index.md`/`log.md` 与点开头路径段）；纠正旧 layout 注释中「bundle 外」的措辞。Q7′/Q8/Q9/Q10 与 Layout B 均属 zj 2026-12-23 正式裁决。
+
+**inprogress 产物清理口径（不作为 legacy 保留）**：`biz-req-agent` 无对应 topic、AINMM 双 source id（`src-ainmm` vs `src-ainmm-wechat`）、21 张零引用缩略图，均为早期未隔离/未及时清理的 inprogress 产物。逐项删除 `biz-req-agent` 全套 44 个文件（1 raw + 1 fulltext + 21 assets + 21 thumb）、删 `ai-native/sources/ainmm-article.md`（Q9=A 并入独有元数据后）、删 3 个 `.DS_Store`；重生成统一 `src-ainmm`。清理后权威区 + 过程缓存合计 85 文件（133 − 48）。
+

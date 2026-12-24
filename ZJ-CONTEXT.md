@@ -16,12 +16,16 @@ has its own `README.md` listing its skills with a one-line description. See
 _Avoid_: category, folder, group
 
 **Knowledge bundle**:
-一个由 `zj-knowledge-bundle` 策展的、可迁移的本地资料库：落点是 Human 在运行时经 `--repo-root` 传入的外部 git 仓库目录树。唯一 SoT 是文本（OKF 条目 `.md` + 仓库根单一 `graph.opm.yaml` + 配置 + 根 `index.md`）；sqlite 只是脏了即重建的可选缓存，从不作权威。OPM 一份图同时表达结构与行为。
+一个由 `zj-knowledge-bundle` 策展的、可迁移的本地资料库：落点是 Human 在运行时经 `--repo-root` 传入的外部 git 仓库目录树。三层目录：`opm-finished-products/`（制品：OKF 条目 `.md` + 单一 `graph.opm.yaml` + fulltext）、`source-raw/`（源：不可变原始物料与资产）、`inprogress/`（过程区、gitignored）；根留 `index.md` / `.gitignore` / `.zj-knowledge-bundle.json` 配置。唯一 SoT 是文本；sqlite 只是脏了即重建的可选缓存，从不作权威。OPM 一份图同时表达结构与行为。
 _Avoid_: 资料库 skill（易与 WorkBuddy 内置资料库混淆，后者不在本 skill 范围）, database
 
 **x-zj-opm**:
-`zj-knowledge-bundle` 的 OPM 扩展键，写在条目 `.md` 的 frontmatter 中，承载 `kind`/`id`/`opd_id`/`states`。节点只在此定义一次；节点集合由扫描含此键的条目得出，`graph.opm.yaml` 不设 `nodes` 字段。状态内联为对象的 `states` 列表，存在性变化（`consumption`/`result`）不占 state 字段。
+`zj-knowledge-bundle` 的 OPM 扩展键，写在条目 `.md` 的 frontmatter 中，承载 `kind`/`id`/`opd_id`/`states`。节点只在此定义一次；节点集合由扫描含此键的条目得出，`opm-finished-products/graph.opm.yaml` 不设 `nodes` 字段。状态内联为对象的 `states` 列表，存在性变化（`consumption`/`result`）不占 state 字段。
 _Avoid_: node list, nodes field
+
+**目标项目布局引用 / target-layout reference**:
+skill 文档中指向由 `--repo-root` 传入的目标资料库运行时布局的路径引用，与随安装包交付的 skill 文件引用相对；前者按目标项目根解析，不属于运行时闭包缺口。
+_Avoid_: 跨目录路径引用, 闭包豁免, 外部绝对路径
 
 **Installed-copy drift**:
 已装副本漂移。`~/.workbuddy/skills/<name>/`（扁平安装桶）里的副本与仓库源码
@@ -46,12 +50,16 @@ cover, the spec must declare, and the commit message must call out. Seams are
 _Avoid_: boundary, interface, contract (in this specific engineering sense)
 
 **源层 / source-raw**:
-知识 bundle 中被当作「源」的条目（`type: source-raw`，落 `sources/<slug>.raw.md`），保存轻度清洗、未按 OPM 切分的原始物料。制品（fulltext + OPM 节点）是它的编译产物：生产程序升级或物料更正后，都从源重新编译。`verify` 用 sha256 比对源与制品的漂移，只给 advisory 提示、不落字段。源是正规 entry（守「根下皆 entry」），不因是原料而被排除。
+知识 bundle 中被当作「源」的条目（`type: source-raw`，落 `source-raw/<slug>.raw.md`，资产落 `source-raw/<slug>.assets/`），保存轻度清洗、未按 OPM 切分的原始物料。制品（`opm-finished-products/` 下 fulltext + OPM 节点）是它的编译产物：生产程序升级或物料更正后，都从源重新编译。`verify` 用 `sha256`（`_core.normalize_prose()` 唯一口径）比对源与制品的漂移，只给 advisory 提示、不落字段。源是正规 entry，由 `_core.is_entry_path()` 单一权威判定（排除 gitignored 的 `inprogress/` 过程区、根 `index.md`/`log.md`/`decisions.md` 与点开头路径段；Q8=B 显式翻案裁决 #30「根下皆 entry」），不因是原料而被排除。
 _Avoid_: raw material, 原材料文件（临时材料在 bundle 外，源层是入 bundle 的 entry）
 
 **标注决策 / annotation decision**:
 把网页图片按 A 丢弃 / B 保留 / C 转表格分类的**过程性判断**——由 Human 勾选，不机械化（AI 语义标注 ROI 低）、不持久化：判断结果直接固化进源层（A 不收录、B 转资产、C 转录成 markdown 表格写进正文），标注记录本身随材料目录丢弃。它是「源如何加工成原始物料」这一步的低频决策，与「源→制品可重编译」链正交。
 _Avoid_: annotations.json, 预标注, suggested_label（均为被否决的中间态）
+
+**规范化正文 / normalized prose**:
+源层与制品层之间 sha256 漂移比对的唯一文本口径：去 frontmatter、剥离 `>` 元信息行、资产 URI 归一到 `<slug>.assets/`、去首尾空行；制品因相对资产路径不同而不产生假漂移。
+_Avoid_: 原始正文, 逐字节比较, 相对路径直接比对
 
 **Dimension judged weak / 维度判弱**:
 某维度在筛选标准 §3 的强证据门槛未满足但仍有正向证据；与 §4.1「弱证据」（无仓内锚点或只有结论无方法）不同口径。判弱仍计入正向维度用于分级，但条目只记录、不进 develop-guides 模板。

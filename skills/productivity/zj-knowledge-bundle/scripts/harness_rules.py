@@ -37,7 +37,7 @@ class HarnessError(Exception):
 SEED_RULES = [
     {
         "id": "H-abandon-fulltext",
-        "rule": "离线全文检索不在本路线范围；检索需求用 graph.opm.yaml 的结构化边/OPD 表达，不引入全文索引。",
+        "rule": "离线全文检索不在本路线范围；检索需求用 opm-finished-products/graph.opm.yaml 的结构化边/OPD 表达，不引入全文索引。",
         "source": {"file": "p1_signed.json", "decision": "P1-abandon"},
     },
     {

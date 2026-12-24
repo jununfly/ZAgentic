@@ -4,16 +4,39 @@ The bundle is a Human-supplied external local git repository. Its directory tree
 is the single source of truth. This contract defines the OKF field subset an
 entry may use and the `x-zj-opm` extension that carries OPM semantics.
 
-Authority: `design.knowledge-bundle-skill` §1.4 / §2.5 / §3.4 / §5.2 / §5.3.
+Authority: `design.knowledge-bundle-skill` §1.4 / §2.5 / §3.4 / §5.2 / §5.3 +
+`## Amendment (2026-12-23)` (layering and decision IDs: `Q7′=B`, `Q8=B`, `Q9=A`, `Q10=A`).
 `x-zj-opm` is a producer extension (`x-<producer>-<name>`); it is not part of the
 OKF core spec and no external OKF tool is required to understand it. Consumers
 must ignore unknown extension keys rather than reject an entry.
 
+## Three-layer layout & entry identity (2026-12-23 Amendment)
+
+- `[制品] opm-finished-products/`: `graph.opm.yaml`, `<topic>/{entities,processes}/*.md`
+  (OPM entries), and `<topic>/<slug>.fulltext.md` (Layout B). Everything here can
+  be recompiled from source.
+- `[源] source-raw/`: `<slug>.raw.md` (`type: source-raw`) and `<slug>.assets/`
+  (assets directly referenced by fulltext). Immutable upstream facts.
+- `[过程/临时] inprogress/`: physically inside the bundle root, gitignored,
+  excluded from entry scanning and full-tree digests; no `.md` inside is an entry.
+- Root `index.md`, `.gitignore` and `.zj-knowledge-bundle.json` are configuration,
+  not entries.
+
+Single authority for entry identity is `_core.is_entry_path(root, p)`: exclude
+`index.md`/`log.md`/`decisions.md`, any dot-leading path segment, and the
+`inprogress/` first segment. All five `*.md` scanners (`_core.entries`,
+`parse_cache`, `index_store`, `provider`, `orchestrate._model_gate`) call it;
+`tree_digest`, `reproducible.authority_digest` and `fastpath.stat_signature`
+exclude `inprogress/` via `_core.is_process_path` on the same rule. This
+**overturns decision #30's "every `.md` under root is an entry"** (explicitly
+registered as `Q8=B`); no legacy path or id mapping exists.
+
 ## Entry shape
 
-An entry is a `.md` file under a topic directory. Its id is the path relative to
-the bundle root with the `.md` suffix removed (e.g. `topic-a/entities/foo`).
-`index.md` and `log.md` are reserved names and are never entries.
+An entry is a `.md` file accepted by `_core.is_entry_path`. Its id is the path
+relative to the bundle root with the `.md` suffix removed (e.g.
+`opm-finished-products/topic-a/entities/foo`). `index.md` and `log.md` are
+reserved names and are never entries.
 
 ```yaml
 ---
@@ -243,10 +266,10 @@ execution Plan retired at closeout).
 ## Source archive / fulltext entry (decision #25/#26)
 
 A fetched-and-cleaned web page is durable: `ingest` registers it as a first-class
-entry at `sources/<slug>.fulltext.md` (`type: source-fulltext`, no `x-zj-opm` —
-it is not an OPM node). Meaningful images are binary assets under
-`sources/<slug>/assets/`, referenced from the fulltext body by markdown image
-syntax (alt text + a bundle-internal relative path). Assets are appendages of
+entry at `opm-finished-products/<topic>/<slug>.fulltext.md` (`type: source-fulltext`,
+no `x-zj-opm` — it is not an OPM node). Meaningful images are binary assets under
+`source-raw/<slug>.assets/`, referenced from the fulltext body by markdown image
+syntax (alt text + `../../source-raw/<slug>.assets/img-N.png` under Layout B). Assets are appendages of
 the text tree, **not entries**: `entries()` scans only `.md`, so an asset file is
 never a node; its bytes still feed the cache `tree_digest`.
 
@@ -266,14 +289,15 @@ stale_after: 365d
 > source ingest
 > url: <clean-url>
 > fetched_at: <iso>
-> sha256: <64-hex of the cleaned body>
+> sha256: <64-hex of _core.normalize_prose(source)>
+> raw_ref: source-raw/<slug>.raw
 
 # <title>
 
-(cleaned body, with relative `assets/` image references)
+(cleaned body, with `../../source-raw/<slug>.assets/` image references)
 ```
 
-A `sources/<slug>.md` source-of-record entry (metadata/summary, `type: source`)
+A `source-raw/<slug>.md` source-of-record entry (metadata/summary, `type: source`)
 may coexist with its `.fulltext.md`; they are distinct facts (one fact one home).
 
 ## Source layer / recompile (decision #30/#31, F-A1)
@@ -290,8 +314,7 @@ generated: {at: <iso>, by: zj-knowledge-bundle/ingest}
 stale_after: 365d
 ---
 
-# 原始物料（源）
-
+> 原始物料（源）
 > url: <clean-url>
 
 (lightly cleaned prose: ads/nav removed, NO OPM splitting)
@@ -301,16 +324,20 @@ stale_after: 365d
 present `type` and that field names be in the whitelist; unknown type *values*
 are accepted. F-A1 (a bare material `.md` under the bundle root tripping
 `missing type`) is resolved because the source now lands at
-`sources/<slug>.raw.md` with legal frontmatter — `entries()` rules are unchanged
-(the "every `.md` under root is an entry" invariant holds).
+`source-raw/<slug>.raw.md` with legal frontmatter. Note the 2026-12-23 `Q8=B`
+Amendment overturns the old "every `.md` under root is an entry" invariant:
+`inprogress/` is excluded via `_core.is_entry_path()`.
 
 The fulltext artifact binds to its source by sharing `sources[].id` (`src-<slug>`)
-plus a `raw_ref: sources/<slug>.raw` line in its **body** meta block (not a
+plus a `raw_ref: source-raw/<slug>.raw` line in its **body** meta block (not a
 frontmatter field — whitelist stays frozen at 16). `ingest --emit-raw` writes the
 source + artifact in one pass; `ingest --from-raw <raw-id>` rebuilds the artifact
-from the source. `verify` compares the raw prose sha256 with the artifact's
-recorded `sha256` and prints a `STALE:` advisory hint on mismatch (never an
-`ERROR:`, never a persisted field/cache column — trust-tier discipline). The
+from the source. `_core.normalize_prose()` is the single sha256 canonicalization
+(raw keeps `> ` citation lines in place; fulltext hoists them into the meta block;
+asset URIs are normalized to `<slug>.assets/`). `verify` compares the raw prose
+sha256 with the artifact's recorded `sha256` and prints a `STALE:` advisory hint
+on mismatch (never an `ERROR:`, never a persisted field/cache column —
+trust-tier discipline). The
 hint is two-way: aligned raw ⇒ no hint; edited raw ⇒ hint with the exact rebuild
 command. `--from-raw` is a mode of `ingest`, not a new public action.
 
@@ -368,13 +395,15 @@ latter is `audit`'s job). Both failure paths are exit `2`, distinct from
 
 ## Asset link semantics (decision #27)
 
-A markdown link whose target lies under a bundle-internal `assets/` dir and is
-missing is an **ERROR** (durable payload lost). External `http(s)` / `#` targets
-stay WARN/skip — not under our control (decision #12 spirit).
+A markdown link whose target lies under a bundle-internal `assets/` or
+`<slug>.assets/` dir and is missing is an **ERROR** (durable payload lost).
+External `http(s)` / `#` targets stay WARN/skip — not under our control
+(decision #12 spirit).
 
 ## Governance
 
 Every persisted field must be registered in the frozen §1.4 table before use.
-`graph.opm.yaml` has no `nodes` field; state changes only via `effect` edges.
+`opm-finished-products/graph.opm.yaml` has no `nodes` field; state changes only
+via `effect` edges.
 See `references/opm-contract.md` for the `persisted_fields` whitelist and the
 OPD/OPL/Mermaid templates.

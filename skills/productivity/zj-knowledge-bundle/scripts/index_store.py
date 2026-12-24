@@ -97,11 +97,11 @@ class IndexStore:
 
 def _iter_records(root: Path):
     """Yield (id, path, type, status, tags, content_hash, body, source)."""
+    import _core as C
+
     for p in sorted(root.rglob("*.md")):
         rel = p.relative_to(root)
-        if p.name in ("index.md", "log.md", "decisions.md"):
-            continue
-        if any(part.startswith(".") for part in rel.parts):
+        if not C.is_entry_path(root, p):
             continue
         fm, body = _parse_fm(p.read_text(encoding="utf-8"))
         id_ = str(rel.with_suffix(""))
@@ -140,14 +140,10 @@ def _iter_records(root: Path):
 
 def build(root: Path) -> IndexStore:
     """Full rebuild from authority. Derived index is never the source of truth."""
+    import _core as C
     root = Path(root).resolve()
-    path = root / INDEX_NAME
-    # keep derived index out of git, same discipline as _core.CACHE_NAME
-    gi = root / ".gitignore"
-    lines = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
-    if INDEX_NAME not in lines:
-        lines.append(INDEX_NAME)
-        gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    C.ensure_cache_ignored(root, INDEX_NAME)
+    path = C.cache_dir(root) / INDEX_NAME
 
     if path.exists():
         path.unlink()
