@@ -129,6 +129,12 @@ while IFS= read -r -d '' skill_md; do
 done < <(find "$REPO/maintainer" -name SKILL.md -not -path '*/node_modules/*' -print0)
 
 echo
+if [[ $total -eq 0 ]]; then
+  # Fail loudly: zero means broken layout or a hijacked non-GNU `find.exe`
+  # (Windows PATH pollution), never a successful no-op. See link-skills.sh.
+  echo "error: found 0 maintainer skills under $REPO/maintainer — nothing installed. On Windows check that GNU find (Git Bash usr/bin) precedes System32 in PATH." >&2
+  exit 1
+fi
 echo "done. ${total} maintainer skill(s) across ${#ACT_DIRS[@]} platform(s)."
 echo "ordinary install (link-skills.sh) never installs these; reload the agent to pick up changes."
 echo "千问办公/QwenWork: identity-scoped installs (Windows layout) are live-scanned — no restart needed; flat-dir installs (macOS layout) may need an app restart."

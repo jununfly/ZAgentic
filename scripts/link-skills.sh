@@ -151,7 +151,7 @@ replace_target() {
   fi
   local old="$target.zold-$$"
   if ! mv "$target" "$old"; then
-    echo "error: cannot move aside existing $target — nothing was replaced" >&2
+    echo "  locked: cannot move aside existing $target — trying in-place refresh" >&2
     return 1
   fi
   if rm -rf "$old"; then
@@ -190,9 +190,24 @@ while IFS= read -r -d '' skill_md; do
     # Replace any pre-existing target directly. The whole set is treated
     # as a single snapshot: if a skill has been renamed, removed, or its
     # content diverged from the repo, the previous copy is discarded.
-    # Deletion-proof: old copies are moved aside first (replace_target).
+    # Deletion-proof: old copies are moved aside first (replace_target). A
+    # target locked by the running app (rename refused on Windows while the
+    # live scanner holds handles) falls back to an in-place refresh for copy
+    # method; files the repo dropped may survive there, hence the note.
+    merge_copy=0
     if [[ -e "$target" ]] || [[ -L "$target" ]]; then
-      replace_target "$target"
+      if replace_target "$target"; then
+        :
+      elif [[ "$METHOD" == copy ]] && [[ $DRY_RUN -eq 0 ]] && cp -r "$src/." "$target"; then
+        echo "  refreshed in place $name -> $target (target locked for rename; files the repo no longer ships may remain)"
+        merge_copy=1
+      else
+        echo "error: cannot replace existing $target" >&2
+        exit 1
+      fi
+    fi
+    if [[ $merge_copy -eq 1 ]]; then
+      continue
     fi
 
     if [[ "$METHOD" == symlink ]]; then
@@ -211,6 +226,13 @@ while IFS= read -r -d '' skill_md; do
 done < <(find "$REPO/skills" "$REPO/personal" -name SKILL.md -not -path '*/node_modules/*' -print0)
 
 echo
+if [[ $total -eq 0 ]]; then
+  # A zero-skill run is never acceptable: either the repo layout broke, or the
+  # `find` below was hijacked by a non-GNU find.exe (Windows PATH pollution).
+  # Fail loudly instead of reporting a silent successful no-op.
+  echo "error: found 0 skills under $REPO/skills and $REPO/personal — nothing installed. On Windows check that GNU find (Git Bash usr/bin) precedes System32 in PATH." >&2
+  exit 1
+fi
 if [[ $DRY_RUN -eq 1 ]]; then
   echo "dry run. planned ${total} skills across ${#ACT_DIRS[@]} platform(s)."
 else
