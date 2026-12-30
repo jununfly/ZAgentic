@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -25,6 +26,32 @@ import unittest
 REPO = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "link-skills.sh"
 README = REPO / "README.md"
+
+
+def find_bash() -> str:
+    # Windows PATH may start with the unrunnable WindowsApps bash alias; prefer
+    # the running bash ($BASH), then which() minus the alias, then a plain bash.
+    for cand in (os.environ.get("BASH"), shutil.which("bash"), "/usr/bin/bash"):
+        if cand and "WindowsApps" not in cand and pathlib.Path(cand).is_file():
+            return cand
+    return "bash"
+
+
+BASH = find_bash()
+RUN_KW = dict(capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+def child_path() -> str:
+    # On Windows the inherited PATH may put System32\find.exe ahead of the Git
+    # for Windows usr/bin, so the installer's GNU `find` invocation would be
+    # hijacked. Prepend the usr/bin sibling of the bash we launch. On Linux/macOS
+    # the candidate dir does not exist and the PATH stays untouched.
+    bash_dir = pathlib.Path(BASH).resolve().parent
+    if bash_dir.name.lower() == "bin":
+        cand = bash_dir.parent / "usr" / "bin"
+        if cand.is_dir():
+            return str(cand) + os.pathsep + os.environ.get("PATH", "")
+    return os.environ.get("PATH", "")
 
 
 def script_platforms() -> list[str]:
@@ -55,16 +82,27 @@ class PlatformSync(unittest.TestCase):
     def test_the_list_is_not_accidentally_empty(self):
         self.assertGreaterEqual(len(script_platforms()), 4)
 
-    def test_qianwen_resolves_to_the_cn_edition_with_fallback(self):
+    def test_qianwen_delegates_to_the_platform_aware_resolver(self):
+        # The flat-dir fallback was the Windows bug (invisible installs). The
+        # installer must never compute the qianwen dir inline; it delegates to
+        # scripts/qianwen-skills-dir.sh, which owns both layouts.
         text = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('QIANWEN_DIR="$HOME/.qwenworkcn"', text)
-        self.assertIn('QIANWEN_DIR="$HOME/.qwenwork"', text)
+        self.assertIn("scripts/qianwen-skills-dir.sh", text)
+        self.assertNotIn('QIANWEN_DIR="$HOME/.qwenworkcn"', text)
+        maintainer = (REPO / "scripts" / "link-maintainer-skills.sh").read_text(encoding="utf-8")
+        self.assertIn("scripts/qianwen-skills-dir.sh", maintainer)
+        self.assertNotIn('QIANWEN_DIR="$HOME/.qwenworkcn"', maintainer)
+        resolver = REPO / "scripts" / "qianwen-skills-dir.sh"
+        self.assertTrue(resolver.is_file(), "resolver script is missing")
+        rtext = resolver.read_text(encoding="utf-8")
+        self.assertIn("$HOME/.qwenworkcn", rtext)
+        self.assertIn("$HOME/.qwenwork", rtext)
 
 
 class HelpContract(unittest.TestCase):
     def setUp(self):
         self.proc = subprocess.run(
-            ["bash", str(SCRIPT), "--help"], capture_output=True, text=True, timeout=30
+            [BASH, str(SCRIPT), "--help"], timeout=30, **RUN_KW
         )
         self.assertIn(self.proc.returncode, (0,), self.proc.stderr)
 
@@ -82,8 +120,7 @@ class HelpContract(unittest.TestCase):
 
     def test_unknown_platform_error_names_every_valid_choice(self):
         proc = subprocess.run(
-            ["bash", str(SCRIPT), "--platform", "__nope__"],
-            capture_output=True, text=True, timeout=30,
+            [BASH, str(SCRIPT), "--platform", "__nope__"], timeout=30, **RUN_KW,
         )
         self.assertNotEqual(proc.returncode, 0)
         for name in script_platforms():
@@ -95,12 +132,14 @@ class LocalInstallation(unittest.TestCase):
         sandbox = tempfile.TemporaryDirectory()
         self.addCleanup(sandbox.cleanup)
         self.home = pathlib.Path(sandbox.name)
-        self.env = dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME="")
+        self.env = dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME="",
+                        PATH=child_path())
 
     def install(self, *args):
+        # Generous timeout: copying the full skill set on a slow/virtualized
+        # filesystem can exceed 30s; correctness (not speed) is under test.
         proc = subprocess.run(
-            ["bash", str(SCRIPT), *args], env=self.env,
-            capture_output=True, text=True, timeout=30,
+            [BASH, str(SCRIPT), *args], env=self.env, timeout=300, **RUN_KW,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
 

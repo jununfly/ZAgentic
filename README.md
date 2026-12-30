@@ -48,7 +48,7 @@ directories:
 | `codex` | `~/.codex/skills` |
 | `opencode` | `~/.config/opencode/skills` (or `$XDG_CONFIG_HOME/opencode/skills` if set) |
 | `workbuddy` | `~/.workbuddy/skills` |
-| `qianwen` | `~/.qwenworkcn/skills` (千问办公 / QwenWork; international edition falls back to `~/.qwenwork/skills`) |
+| `qianwen` | 千问办公 / QwenWork — resolved by [`scripts/qianwen-skills-dir.sh`](./scripts/qianwen-skills-dir.sh): **macOS** `~/.qwenworkcn/skills` (international edition `~/.qwenwork/skills`); **Windows** identity-scoped `~/.qwenworkcn/v<N>/<slot>/identities/<identity>/skills`, auto-discovered (the flat dir is not scanned there, so there is no flat fallback; pass `--qianwen-identity <name>` when several identities exist) |
 
 ```bash
 # Install into every detected platform.
@@ -67,8 +67,13 @@ Automatic detection only picks up skill directories that already exist.
 Pass `--platform` to create the directories on a first install.
 The installer replaces a same-named target skill folder; use `--dry-run` before
 overwriting an existing installation. Reload the agent app after installation
-(e.g. reload plugins in WorkBuddy, or restart 千问办公 / QwenWork) so its
-scanner sees the new skills.
+(e.g. reload plugins in WorkBuddy) so its scanner sees the new skills. For
+千问办公 / QwenWork the layout decides: an identity-scoped install (the Windows
+layout) is live-scanned and needs **no restart**, while a flat-dir install (the
+macOS layout) may need an app restart. On Windows, if no identity directory is
+found the `qianwen` install is refused — start and sign in to 千问办公 once
+first; installing into the flat `~/.qwenworkcn/skills` there would silently
+stay invisible in 管理技能.
 
 ### Maintainer-only skills
 
@@ -99,6 +104,13 @@ scripts/list-skills.sh > scripts/zagentic-skills-list
 
 Review that inventory before removing the matching directories from an agent's
 skills folder. The installer itself only installs or replaces skills.
+
+The inventory lists skill **directory names only, not paths**. For 千问办公 /
+QwenWork on Windows the installed copy lives in the identity-scoped directory
+(`~/.qwenworkcn/v<N>/<slot>/identities/<identity>/skills/<name>`), not in the
+flat `~/.qwenworkcn/skills`. Plain `rm` is blocked inside agent sandboxes with
+delete protection; remove skills through the app's 管理技能 delete, or move the
+directories to the system Recycle Bin.
 
 ### Validate the repository layout
 
