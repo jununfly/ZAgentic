@@ -118,7 +118,8 @@ ADR 是历史权威，**不取代**现行架构或规则，也不拥有 `authori
 | --- | --- | --- |
 | 已完成会话揭示了什么？ | `docs/debriefs/`（由 `zj-debrief` 惰性创建） | 待持久抽取、权威审计、显式确认删除 |
 | 哪些跨仓工单已就绪？ | `.scratch/knowledge-compounding-slice1/`（已退役，见 `6c5781b`） | 该 roadmap 关闭前为本地执行源 |
-| 活跃执行计划的生命周期？ | 按 ADR 0010，`docs/plans/` 下页面为临时过程材料，持久文档不引用；由治理 pass 逐项审阅 | 关联 issue 全部关闭并完成抽取后才进入退役 |
+| 活跃执行计划的生命周期？ | 按 ADR 0010（经 ADR 0018 修订为三区），`docs/plans/` 下页面为临时过程材料，持久文档不引用；由治理 pass 逐项审阅 | 关联 issue 全部关闭并完成抽取后才进入退役 |
+| 一次性执行脚手架何处去？ | `docs/burn/`（燃烧区，惰性创建；缺失即合规） | 先抽出持久价值（fork/promote），随后整区销毁（ADR 0018） |
 
 ## 证据面（EvidenceSurface）
 `skills-outputs/` 是 skill 运行产出的临时证据缓存，按 ADR 0010 永不入库（gitignored）；现行输出落在 gitignored 的 `tmp/skills-outputs/`。
