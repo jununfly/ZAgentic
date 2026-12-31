@@ -1,6 +1,7 @@
 ---
 doc-kind: adr
 authority: historical
+issue: "391"
 status: accepted
 model-elements: [entity.adr]
 ---
@@ -9,8 +10,8 @@ model-elements: [entity.adr]
 > 单向耦合从 plans 单目录扩到全部 process 类目。签字生效后 supersede ADR 0010 Decision
 > 2 中「过程/计划落 `docs/plans/`」句与 Decision 4 中「指向 `docs/plans/`」的专项表述；
 > 0010 其余条款（gitignored 隔离区、非项目输出必须问 Human）继续有效。裁决来源：
-> issue #391（待审建议）经 zj-grilling 设计树 3 轮 Q1–Q15 收敛，执行契约见
-> `docs/plans/burn-zone-convention/`（本 ADR 签字后按其 PR-A/B/C 落地）。
+> issue #391（待审建议）经 zj-grilling 设计树 3 轮 Q1–Q15 收敛，执行契约三段（PR-A/B/C）
+> 已按其落地并合入 main（merge 提交 `9338fae` / `f4d368b` / `5c7f11e`，契约页已按计划烧除）。
 
 # 落盘三区：docs/plans 收窄与 docs/burn 燃烧区
 
@@ -126,6 +127,10 @@ issue #391 报告了通用症状：pilot 原始输出、中间草稿、待筛选
 - **living-page 计量口径变化**：`zj-docs-metrics` 自增 `burn` 段后，燃烧区文档不再计入
   living pages，历史数字不可直接对映（预期内）；其 scope 与 preset 类目的既有分歧
   （缺 `specs`）按契约继续豁免，`specs` 纳入与否留给该 skill 自己裁决。
+- **后续动作溯源**（超出 #391 原任务书范围、均经会话内 Human 裁定的独立后续，勿判
+  scope creep）：ZJ-CONTEXT 词条晋升（Red-state evidence 与三条操作教训，走 debrief→
+  权威生命周期）；SKILL.md 硬层台账剥号与本页入 doc map（zj-docs-ontology 治理 pass
+  输出）。
 - 本 ADR 不影响：ADR 0010 的 gitignored 隔离区条款与「非项目输出问 Human」条款、
   ADR 0011 的治理合同与拒绝默认门禁、`docs/evidences/` 与 sealed ledger 链路、
   0013/0014/0015/0016/0017 全部。
@@ -136,9 +141,9 @@ issue #391 报告了通用症状：pilot 原始输出、中间草稿、待筛选
   + Sign-off 日期」，同一指令确认将 dangling-refs Windows 自排除修复并入执行计划 S-A3）。
 - 签字即时生效范围：本页成为现行决策权威；0010 已按 0011/0015 先例在状态 blockquote 追加
   Amended-by 行（正文未动）。
-> 签字后动作（待执行，见 `docs/plans/burn-zone-convention/`）：PR-A（S-A1 已完成）→
-> PR-B → PR-C；PR-A 合入后在 issue #391 回帖（方案摘要 + `be-burning → burn` rename
-> 说明 + 证据括注删去说明 + 指向本页与执行计划）。
+- 签字后动作（已完成）：PR-A → PR-B → PR-C 全部合入（`9338fae` / `f4d368b` / `5c7f11e`）；
+  PR-A 合入后已在 issue #391 回帖（方案摘要 + `be-burning → burn` rename 说明 + 证据括注
+  删去说明）；三段执行计划页已按本 ADR 自身约定燃烧（plans 区，载具 closeout 同日完成）。
 - 同日审计修订（2026-12-30）：签字后审核发现 Decision 9 中「metrics 对齐 preset + canary」
   与 `skills/codebase-docs/zj-docs-metrics/references/metrics-contract.md:37-46` 的
   portability boundary 声明冲突——该契约明文禁止 align 两个 scope，metrics 缺 `specs`

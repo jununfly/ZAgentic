@@ -145,6 +145,10 @@ for the execution route, not user-facing CLI actions.
   OPD views once in `opm-finished-products/graph.opm.yaml`; OPL/Mermaid are derived
   renderings, never hand-edited (a conflicting hand edit is an audit ERROR).
 - **No `nodes[]`** in the graph file — the node set is scanned from entries.
+- **过程材料走燃烧区，不落 plans。** 本 skill 自身产生的草稿、执行夹具与一次性报告落
+  `docs/burn/zj-knowledge-bundle/<topic>/`：预设为空、收摊即烧——有价值部分按判据 fork 进
+  决策承载层后 safe-delete；不落 `docs/plans/`（该区只存一型进行中计划，ADR 0018；
+  设计页 `docs/designs/zj-knowledge-bundle/design.md` §落点段同一句话的 skill 侧镜像）。
 - **Existence ≠ state.** `consumption`/`result` carry no state fields; only
   `effect` edges carry `from_state`/`to_state`, taken from the source object's
   `states` (ISO 19450:2024). `state_spec` is a condition qualifier, not a state
