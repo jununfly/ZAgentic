@@ -92,6 +92,17 @@ jobs:
         # the evidence layer mechanically checkable on every push / pull_request.
         # NOT a required check (see PR #211): WARN findings never block a merge.
         run: python3 scripts/check-adrs.py --repo-root .
+      - name: Verify dangling-refs coupling canary
+        # Review finding: the coupling derivation (ADR 0018 D-018-9a) was proven
+        # red-before-green at merge time but no job re-ran the test afterwards.
+        # This pins the four-prefix derivation and the Windows as_posix()
+        # regression. NOT a required check (see PR #211 posture).
+        run: python3 -m unittest discover -s tests -p 'test_dangling_refs_coupling.py' -v
+      - name: Verify process-prefix lockstep canary
+        # ADR 0018 D-018-9(b): zj-domain-modeling's PROCESS_PREFIXES constant is
+        # held in lockstep with the canonical preset by this canary — without a
+        # job it decays silently, which is exactly how the original drift hid.
+        run: python3 -m unittest discover -s skills/codebase-docs/zj-domain-modeling/tests -p 'test_process_prefixes_canary.py' -v
 
   docs-ontology:
     # Unified documentation ontology (Module G governance + Module P product
