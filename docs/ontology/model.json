@@ -263,7 +263,7 @@
     },
     {
       "id": "rule.burn-material-burnable",
-      "statement": "docs/burn/ 下页面为燃烧区过程材料：先抽取持久价值再整区销毁，持久文档不引用（ADR 0018，coupling 前缀集运行时派生自 canonical-preset）",
+      "statement": "docs/burn/ 下页面为燃烧区过程材料：先抽取持久价值再整区销毁，持久文档不引用 process 区具体文件（ADR 0018）",
       "traces": [
         "docs/README.md"
       ]

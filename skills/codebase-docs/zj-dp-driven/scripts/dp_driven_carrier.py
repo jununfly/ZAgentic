@@ -128,6 +128,13 @@ CREATE TABLE IF NOT EXISTS claim (
 
 
 def _connect(db_path: str) -> sqlite3.Connection:
+    # ADR 0018 D-018-8: carrier directories are created lazily — a missing
+    # parent dir is auto-created instead of failing with sqlite's opaque
+    # "unable to open database file". Writes stay inside the Human-specified
+    # carrier dir (§5.4); nothing outside it is touched.
+    parent = os.path.dirname(db_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     conn = sqlite3.connect(db_path)
     # Single-writer carrier (§4.4 "carrier 单写者"): serialized writes are the
     # atomicity guarantee for finding disposition / hot-plug. WAL is fine but not

@@ -17,7 +17,7 @@ So the fixed order is:
 ```
 所有 task 到终态 (§5.1)
   → 步 1: 导出 process-summary.md（结构性关系快照，sqlite 仍可读）
-  → 步 1.5（可选，#352）: 若有 open finding/ticket → closeout fork 搬进后继库
+  → 步 1.5（可选）: 若有 open finding/ticket → closeout fork 搬进后继库
   → 步 2: Human 加载独立安装的 zj-docs-ontology，跑正式 pass 治理该目录那组 md（含快照）
           → 写 .governed.json marker（owner 见下）
   → 步 3: 删 sqlite（+ sidecar + 已消费的 receipt）
@@ -56,10 +56,10 @@ $DP closeout check   docs/burn/dp-driven/<topic>/dp_driven.sqlite      # verifie
 $DP closeout delete  docs/burn/dp-driven/<topic>/dp_driven.sqlite --force
 ```
 
-## Open-item carry (#352 — fork-on-closeout)
+## Open-item carry (fork-on-closeout)
 
 `is_complete()` only checks plan terminality: an open finding or open ticket does NOT stop the
-closeout sequence, so before #352 the carrier could be legally deleted while live state was still
+closeout sequence, so before this gate existed the carrier could be legally deleted while live state was still
 on it — open items then survived only as prose rows in the summary/delivery pages (no status,
 no derivation, no code path reading them). The fix makes the carrier hand its open layer to a
 **successor carrier** instead of copying it into prose:
@@ -106,7 +106,7 @@ different consumers, and a guardrail is live state whose exit is promote-to-deci
 ### Version skew
 
 Existing carriers without a receipt are fully compatible: the gate only engages when open items
-exist. Runs closed before #352 are not retroactively repaired — their open items live only in the
+exist. Runs closed before this gate are not retroactively repaired — their open items live only in the
 governed md, accepted as known legacy.
 
 ## The governed marker (step-2 handoff, mechanical gate)
@@ -127,7 +127,7 @@ in code instead of a prose hope (§5.2's order must be enforceable, not advisory
 - Invalid JSON / missing `governed_at` → `E_CLOSEOUT_MARKER_MALFORMED`.
 - Not all tasks terminal → `E_NOT_COMPLETE` (checked first, independent of the marker).
 - `audit_ref` is **optional and never gated**: its absence adds no error code and does not change
-  exit codes. It is an *after-the-fact* provenance handle (§5.2 #348 ②) so a later reviewer does not
+  exit codes. It is an *after-the-fact* provenance handle (§5.2 决议②) so a later reviewer does not
   have to trust the marker's mere existence — they can trace it back to the ontology report that
   produced it. The value is opaque to this skill (a report path, URL, or content hash — whatever the
   producing ontology pass chose to record); dp-driven only echoes it as an advisory signal and never
@@ -161,14 +161,14 @@ a stderr `WARN:` by both `check` and `delete`.
 `{declared, audit_ref, handle_present}` — it touches no file and never raises (locked by
 `test_dp_driven_closeout.py::GovernedProvenanceAudit`). Surfaced by `closeout check` (field
 `provenance`; stderr `NOTE:` when absent). **Non-gating**: `closeout delete --force` still deletes
-without it. This is the mechanical answer to #348 ② — the existence gate stays
+without it. This is the mechanical answer to that §5.2 决议② — the existence gate stays
 `is_complete + marker + governed_at`; `audit_ref` is a post-hoc audit handle, not a precondition.
 `UNGOVERNED_CORPUS` (map coverage) and this handle (marker provenance) are distinct — the former is
 owned by ontology, the latter is dp-driven reading only its own marker.
 
 ## Corpus terminal states (contract)
 
-The md corpus handed off at step 2 has exactly three legitimate endings (#348 ①). Each maps to the
+The md corpus handed off at step 2 has exactly three legitimate endings (§5.2 决议①). Each maps to the
 mechanical signal that confirms it was taken; none is a dp-driven gate (dp-driven never reads
 `docs/`, §5.4), so enforcement lives on the ontology side + the local cross-check above:
 
@@ -241,7 +241,7 @@ regenerates independently.
 After `closeout delete --force`:
 
 - carrier, both sqlite sidecars, the lock sidecar and the event log are gone;
-- the consumed marker and the `<stem>.successor.json` receipt are gone too (#352: the receipt
+- the consumed marker and the `<stem>.successor.json` receipt are gone too (the receipt
   points at a deleted db — keeping it would leave dangling provenance and process residue in the
   old directory, violating ADR 0018; the successor's `meta.carry_from` / `carry_id_map` carry the
   provenance instead);

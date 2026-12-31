@@ -47,6 +47,10 @@ def write_case_fixture() -> None:
     (CASE / "docs" / "ontology" / "ONTOLOGY.md").write_text("# Ontology\n", encoding="utf-8")
     (CASE / "docs" / "plans").mkdir(parents=True)
     (CASE / "docs" / "plans" / "active.md").write_text("# Plan\n", encoding="utf-8")
+    # ADR 0018 D-018-4: the burn zone is a first-class process category — the
+    # inventory must report it non-empty as a signal, exactly like plans.
+    (CASE / "docs" / "burn").mkdir(parents=True)
+    (CASE / "docs" / "burn" / "draft.md").write_text("# Draft\n", encoding="utf-8")
     (CASE / "docs" / "adversarial").mkdir(parents=True)
 
 
@@ -77,12 +81,15 @@ class PresetLoadingTest(unittest.TestCase):
         self.assertIn("ontology", cats["long_lived"])
         self.assertIn("plans", cats["process"])
         self.assertIn("debriefs", cats["process"])
+        self.assertIn("specs", cats["process"])
+        self.assertIn("burn", cats["process"])
 
     def test_categories_are_derived_from_preset_not_hardcoded(self) -> None:
         long_lived, process = TOOL.preset_categories(TOOL.load_preset())
         self.assertIn("ontology", long_lived)
         self.assertNotIn("ontology", process)
         self.assertIn("plans", process)
+        self.assertIn("burn", process)
 
     def test_missing_preset_returns_none_with_signal(self) -> None:
         self.assertIsNone(TOOL.load_preset(CASE / "no-such-preset.json"))
@@ -106,6 +113,8 @@ class PresetConsumptionTest(unittest.TestCase):
         self.assertIn("docs/ontology/ONTOLOGY.md", inv["long_lived"]["ontology"])
         self.assertIn("plans", inv["process_material"])
         self.assertIn("docs/plans/active.md", inv["process_material"]["plans"])
+        self.assertIn("burn", inv["process_material"])
+        self.assertIn("docs/burn/draft.md", inv["process_material"]["burn"])
         self.assertNotIn("ontology", inv["process_material"])
         # A directory outside the preset is reported as target-defined, never
         # silently adopted as a preset category.
