@@ -1055,6 +1055,28 @@ the assertion tests real behaviour, not a tautology. Only then is the fix landed
 to turn it green.
 _Avoid_: post-hoc test, self-passing canary
 
+**Terminal-close ownership / 终票关闭权**:
+When one tracked issue spans several PRs, intermediate PRs reference it with
+`Refs` only — the close verb (`Closes` keyword or manual close) is reserved for
+the final closeout change, because GitHub's closing keyword fires at the first
+merge rather than at the intended closeout, silently retiring the tracking
+surface mid-task.
+_Avoid_: Closes in intermediate PRs, close-then-reopen
+
+**Branch-from-synced-base / 同步基线开枝**:
+Before cutting each branch of a multi-PR chain, refetch the base branch ref —
+a stale local base silently forks from an older merge, and file-level
+non-overlap plus three-dot diffs make the drift look harmless until the
+history lies about what was based on what.
+_Avoid_: branching from remembered main, assume-then-branch
+
+**Tool-env ephemerality / 工具环境即抛**:
+CLI wrappers (e.g. `gh`) may rewrite inherited `GIT_CONFIG_*` and other
+environment variables mid-call, corrupting later git invocations in a
+persistent shell; required env is set fresh inside each invocation (or the
+wrapper's own API path is used), never exported once as ambient state.
+_Avoid_: one-time ambient export, cross-tool shared shell state
+
 **One-directional coupling / 单向耦合**:
 Process material (`docs/plans/`, `docs/specs/`, `docs/debriefs/`, `docs/burn/`)
 is transient; decisions (ADRs) are the durable anchor. Dependency direction is
