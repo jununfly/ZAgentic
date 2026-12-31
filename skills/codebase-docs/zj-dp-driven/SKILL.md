@@ -33,7 +33,7 @@ consults it (`claim/renew/claims list`, both `status` writers, `orchestrate --ex
 sidecar event log + `report` / `reflow-check` double-entry audit) and the **§9.1 calibration
 rollup channel** (`metrics export --anonymous` → standing intake → `metrics rollup`: pooled
 counts, distinct-fingerprint sample sizes, per-tier readiness — never writes thresholds).
-**#352 open-item carry**: `closeout fork --to` copies the OPEN layer-2 state into a same-directory
+**Open-item carry**: `closeout fork --to` copies the OPEN layer-2 state into a same-directory
 sealed successor (the only copy point; `init --from` opens it without copying), a shared
 `closeout_verify_carry` gate in both `closeout check` and `delete` refuses to delete with
 uncarried open items (`E_OPEN_ITEMS_UNCARRIED` / `E_OPEN_ITEMS_ADDED_AFTER_FORK`, baseline =
@@ -42,7 +42,7 @@ fork-time snapshot), a centralized seal guard makes every mutating command fail 
 `open_items` advisory. The suite in `tests/` locks every invariant.
 
 Deferred: **ratified values only** — the calibration *mechanism* is landed end-to-end
-(design §9.1, #341). What stays open is the Human act: ratifying Target values into
+(design §9.1). What stays open is the Human act: ratifying Target values into
 `references/dp_driven-calibration.md` (evidence page, ships with the install: tier
 conditions, pooled statistics, decision log) **and** the `CALIBRATION_KEY` /
 `CALIBRATION_RATIFIED` build-time copy in `dp_driven_metrics.py` — the two move in the same
@@ -119,7 +119,7 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
     The corpus has three legitimate terminal states (durable-promote / extract-then-delete /
     delete-outright), a contract detail in `references/dp_driven-closeout.md`; the marker's optional
     `audit_ref` is surfaced as a non-gating provenance handle (`closeout_audit_provenance`) so a
-    later reviewer has a trail beyond mere marker existence (#348). **Open-item carry (#352):**
+    later reviewer has a trail beyond mere marker existence. **Open-item carry:**
     open findings/tickets never vanish with the carrier — `closeout fork` hands them to a sealed
     same-directory successor (guardrails excluded, they exit via promote), the shared
     `closeout_verify_carry` gate runs in BOTH `check` and `delete` (baseline = fork-time snapshot;
@@ -197,7 +197,7 @@ clears it with no stored field touched (see [data model](references/dp_driven-da
 ```bash
 $DP closeout summary "$DB" --out docs/burn/dp-driven/login/process-summary.md  # 步 1
 $DP metrics report    "$DB" --out docs/burn/dp-driven/login/metrics.md         # 步 1b (§9 numbers into the corpus)
-# 步 1.5 (#352, optional): open finding/ticket still on the carrier → hand them to a successor
+# 步 1.5 (optional): open finding/ticket still on the carrier → hand them to a successor
 $DP closeout fork "$DB" --to docs/burn/dp-driven/login/next.sqlite             # 唯一复制点; receipt + sealed successor
 # 步 2: zj-docs-ontology 是独立安装的 skill — 加载它时解析其 SKILL.md 所在目录为
 # $ONTOLOGY_SKILL_ROOT；校验脚本是 <ontology_skill_root>/scripts/docs_governance.py，

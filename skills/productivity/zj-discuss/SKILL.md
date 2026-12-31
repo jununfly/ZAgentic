@@ -17,8 +17,8 @@ problem is solved.
 > ⚠️ **Landing-guard 锁定纪律（不可下沉）**：本文件是被仓库根
 > `tests/test_zj_discuss_*.py` landing guard 锁定的技能交付物。`研讨会议程（固定 F1–F5 + 动态）`
 > 与 `Hard rules`（尤其硬规则 6「非降级阶梯」）**必须活在本 SKILL.md**，不得下沉到
-> `REFERENCE.md` 或 `references/`。历史已两次回归（#153 → `12b0260`、`#167` `5e37d28`
-> → #201/#202）：下沉后脚本层全绿、landing guard 红灯却无人触发。任何外移改动须先确认
+> `REFERENCE.md` 或 `references/`。历史已两次回归（取证见 git 历史：`12b0260`、`5e37d28`
+> 及后续修复）：下沉后脚本层全绿、landing guard 红灯却无人触发。任何外移改动须先确认
 > 目标块不在 landing guard 锁定清单内。行数指标（顶文件 ≤100 行）对此类方法论 skill
 > 不可达——**纪律正确性优先于行数**。
 
@@ -160,7 +160,7 @@ set and, after Human confirmation, delete the folder.
 
 > ⚠️ 以下两块（研讨会议程 / Hard rules）是被仓库根 `tests/test_zj_discuss_*.py`
 > landing guard 锁定的核心纪律，**必须**留在本文件，不得下沉到 `REFERENCE.md`
-> 或 `references/`。历史已两次回归（#153 → `12b0260`、`#167` `5e37d28` → #201/#202）：
+> 或 `references/`。历史已两次回归（取证见 git 历史：`12b0260`、`5e37d28` → 后续修复）：
 > 下沉后脚本层测试全绿、landing guard 红灯却无人触发。任何把它们外移的改动，必须先
 > 确认目标块不在 landing guard 锁定清单内。`zj-write-a-skill` 的「顶文件 ≤100 行」
 > 对此类方法论 skill 不可达——**纪律正确性优先于行数指标**。
