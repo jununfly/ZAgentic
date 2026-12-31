@@ -1048,6 +1048,13 @@ Plan 的第二义（已决动作的执行夹具，防动作变形）由 Human �
 `zj-to-plan` 默认落 `docs/plans/` 的是第一义（需存续的进行中计划）。
 _Avoid_: be-burning（issue 原文的概念表述，非定名）, scratch dir
 
+**Red-state evidence / 红态实证**:
+A canary assertion is first committed while it still fails, and the failure output
+is recorded verbatim in the commit message — the red run is the living proof that
+the assertion tests real behaviour, not a tautology. Only then is the fix landed
+to turn it green.
+_Avoid_: post-hoc test, self-passing canary
+
 **One-directional coupling / 单向耦合**:
 Process material (`docs/plans/`, `docs/specs/`, `docs/debriefs/`, `docs/burn/`)
 is transient; decisions (ADRs) are the durable anchor. Dependency direction is
