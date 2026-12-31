@@ -35,7 +35,7 @@ Any add/remove/rename must re-run generated artifacts before review and grep-ver
 - `skills/engineering/zj-repo-init/domain.md` (if domain terms changed)
 - `ZJ-CONTEXT.md` (if domain terms changed)
 - `docs/zj-adr/*.md` (if ADR refs old name)
-- `docs/plans/dp-driven/<wave>/` (the wave's dp-driven carrier, when execution closes tickets after)
+- `docs/burn/dp-driven/<wave>/` (the wave's dp-driven carrier, when execution closes tickets after)
 - `.github/workflows/*.yml` (remove steps referencing deleted/renamed skills)
 - `.codex-plugin/plugin.json` (skill list and description text)
 

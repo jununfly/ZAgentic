@@ -63,7 +63,7 @@ Present the draft. The Human confirms the work unit and may edit or reorder step
 
 ### 4. Place the Plan and initialize two logs
 
-Default location: a topic directory under the process-plans zone (`docs/plans/zj-to-plan/<topic>/`). The Human may specify a different target path at invocation — honor it and keep all three files together.
+Default location: a topic directory under the process-plans zone (`docs/plans/zj-to-plan/<topic>/`). The Human may specify a different target path at invocation — honor it and keep all three files together. Bifurcation note (ADR 0018 D-018-3): this default serves a type-1 plan (steps arranged ahead of a goal, meant to persist). A type-2 plan — the execution fixture of an already-decided action — may instead be placed under `docs/burn/<topic>/` when the Human names that destination; the skill never infers the bifurcation from context.
 
 Create three files with the same stem:
 
