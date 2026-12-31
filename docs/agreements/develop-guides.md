@@ -25,16 +25,16 @@ model-elements: [entity.agreement]
 
 > 只写工具用法、坑、部署约束等**代码里看不出来**的事实。代码可推断的目录结构/架构不要写在这里。
 
-- **Git 必须走 `./scripts/zj-git` 或 `env -u NODE_OPTIONS git`**：WorkBuddy 沙箱 safe-delete shim 会执行 `rm -rf`，可损坏 `.git/`。
-- **`gh` 不在默认 PATH**：一律用 `/opt/homebrew/bin/gh`；issue/PR 长正文写 `/tmp/*.md` 后 `--body-file` 引用，不走 shell 内联（zsh 会吃引号/反引号）。
-- **跑 skill 测试用 anaconda3 python3**（`/Users/bilibili/anaconda3/bin/python3`）：系统/托管 Python 被 sitecustomize 劫持 `tempfile`/`os.mkdir`，且缺 PyYAML 会让部分测试静默 skip。
+- **(Windows) Git 必须走 `./scripts/zj-git` 或 `env -u NODE_OPTIONS git`**：WorkBuddy 沙箱 safe-delete shim 会执行 `rm -rf`，可损坏 `.git/`。
+- **(macOS) `gh` 不在默认 PATH**：一律用 `/opt/homebrew/bin/gh`；issue/PR 长正文写 `/tmp/*.md` 后 `--body-file` 引用，不走 shell 内联（zsh 会吃引号/反引号）。
+- **(macOS) 跑 skill 测试用 anaconda3 python3**（`/Users/bilibili/anaconda3/bin/python3`）：系统/托管 Python 被 sitecustomize 劫持 `tempfile`/`os.mkdir`，且缺 PyYAML 会让部分测试静默 skip。
 - **Bash 默认超时 120s**（退出码 137=超时，不是失败）；`python -m unittest discover -s .` 不递归进 `tests/`，全量要根目录与 `tests/` 各跑一次。
 - **任何改动先切分支、结束走 PR，禁直推 `main`**：required checks（`closure-lint` / `ui-contract`）只拦 PR 合并、不拦直推——直推 main 必然 `Bypassed rule violations`，门禁形同虚设（2026-12-15 已发生一次）。见 `entry-agent-conventions.md` §1.1/§1.4。
 - **Grep 工具静默跳过隐藏目录**：`.github/`、`.workbuddy/` 等搜不到且无提示——任何「零命中/不存在」的否定性结论必须换 `git ls-files` / Read 交叉验证后才能下。
 - **合入/推送判据只认远端实测**：以 `git ls-remote` 读到的 main sha 为准；不信工具退出码，也不信 PR API 的 `merged` 标记（读副本滞后，出现过 merged=True 而 main 未动）。远端分支删除必须排在合并实证之后（2026-12-31 曾因先删未合的分支被迫 re-push 补救）。
-- **gh 与 git 在持久 shell 里互相串扰**：gh 子进程会抹掉先前为 git 设的 `GIT_CONFIG_*` 三件套，令后续 git/`gh pr merge` 静默失败。规矩：每次调用内联自需 env（现设现用）；PR 合并走 REST `PUT /pulls/<n>/merge`，绕开 gh 自带的 git 包装。
+- **(Windows/QXC) gh 与 git 在持久 shell 里互相串扰**：gh 子进程会抹掉先前为 git 设的 `GIT_CONFIG_*` 三件套，令后续 git/`gh pr merge` 静默失败。规矩：每次调用内联自需 env（现设现用）；PR 合并走 REST `PUT /pulls/<n>/merge`，绕开 gh 自带的 git 包装。
 - **燃烧区收摊前做「去 stub 复验」**（原生绿/脚手架绿，ZJ-CONTEXT 词条）：本机绿可能由燃烧区内 stub/shim 垫成——fcntl stub 曾让 POSIX-only 锁在 Windows 上「412 全绿」数月，随区烧毁才现形，Linux CI 永久看不见。烧区前至少一次无脚手架重跑验收套件，绿按原生/支撑归类入库。
-- **skill 安装根脚本在 QXC 沙箱写面被阻**：只读 `--validate` 也会因解释器向安装根写 `__pycache__` 而被拦——改用目标仓内 source-tree 等价拷贝执行（skill 自带此条款）；管道里显式走 `/usr/bin/sort` 等，避开 System32 `sort.exe` 劫持。
+- **(Windows/QXC) skill 安装根脚本在 QXC 沙箱写面被阻**：只读 `--validate` 也会因解释器向安装根写 `__pycache__` 而被拦——改用目标仓内 source-tree 等价拷贝执行（skill 自带此条款）；管道里显式走 `/usr/bin/sort` 等，避开 System32 `sort.exe` 劫持。
 - **多 PR 链两条纪律**（ZJ-CONTEXT：同步基线开枝 / 终票关闭权）：开枝前定向 `git fetch origin +refs/heads/main:refs/heads/main`，勿从记忆中的 main 分叉；中间 PR 引用 issue 只用 `Refs`，`Closes` 动词留终态票——GitHub 关闭关键字在**首次 merge** 即触发。
 - **canary 一律红态实证**（ZJ-CONTEXT 词条）：新断言先以失败态入库、失败输出逐字写进 commit body，再落修复转绿——没红过的活体断言证明不了自己不是永真式。
 
