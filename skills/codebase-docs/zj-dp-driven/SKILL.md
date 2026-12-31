@@ -147,13 +147,13 @@ These are enforced by code and by failing tests; do not weaken them to make a ca
 
 ```bash
 # $SKILL_ROOT = absolute path to this SKILL.md's directory (resolved by the loading agent).
-# Carrier + scoped md land in a Human-specified dir, default docs/plans/dp-driven/<topic>/
-# (ADR 0010 process zone). NEVER default to ~ / repo root / cwd (§5.4).
+# Carrier + scoped md land in a Human-specified dir, default docs/burn/dp-driven/<topic>/
+# (ADR 0018 burn zone). NEVER default to ~ / repo root / cwd (§5.4).
 DP="python3 $SKILL_ROOT/scripts/dp_driven_cli.py"
-DB=docs/plans/dp-driven/login/dp_driven.sqlite
+DB=docs/burn/dp-driven/login/dp_driven.sqlite
 
 $DP init  "$DB" --destination "上线登录 v2"
-$DP task  add "$DB" --name "后端登录流水线" --context-md docs/plans/dp-driven/login/context.md
+$DP task  add "$DB" --name "后端登录流水线" --context-md docs/burn/dp-driven/login/context.md
 $DP ticket add "$DB" --task 0 --ref gh#10
 $DP ticket add "$DB" --task 0
 $DP blocks add "$DB" --from ticket:0 --to ticket:1     # b 被阻塞 until a 已完成
@@ -171,8 +171,8 @@ $DP orchestrate "$DB" --agent alice         # same preview
 $DP orchestrate "$DB" --agent alice --execute   # apply it; the new plan's claim carries a real lease (§4.4)
 
 $DP viz "$DB"                                # §6 read-only Mermaid to stdout
-$DP viz "$DB" --out docs/plans/dp-driven/login/dp_driven.mmd   # process-zone .mmd (not durable, not git)
-$DP viz "$DB" --format html --out docs/plans/dp-driven/login/dp_driven.html   # §6 R7 click→card viewer
+$DP viz "$DB" --out docs/burn/dp-driven/login/dp_driven.mmd   # process-zone .mmd (not durable, not git)
+$DP viz "$DB" --format html --out docs/burn/dp-driven/login/dp_driven.html   # §6 R7 click→card viewer
 
 $DP metrics record "$DB" --type token --value 1234 --agent alice   # §9-1 external fact input
 $DP metrics annotate "$DB" plan 1 --verdict kept                    # §9-3 Human verdict on an optimizer plan
@@ -195,10 +195,10 @@ clears it with no stored field touched (see [data model](references/dp_driven-da
 > The marker is written by the Human after the zj-docs-ontology formal pass; dp-driven only consumes it; ontology only reads it as the UNGOVERNED_CORPUS precondition and never produces it.
 
 ```bash
-$DP closeout summary "$DB" --out docs/plans/dp-driven/login/process-summary.md  # 步 1
-$DP metrics report    "$DB" --out docs/plans/dp-driven/login/metrics.md         # 步 1b (§9 numbers into the corpus)
+$DP closeout summary "$DB" --out docs/burn/dp-driven/login/process-summary.md  # 步 1
+$DP metrics report    "$DB" --out docs/burn/dp-driven/login/metrics.md         # 步 1b (§9 numbers into the corpus)
 # 步 1.5 (#352, optional): open finding/ticket still on the carrier → hand them to a successor
-$DP closeout fork "$DB" --to docs/plans/dp-driven/login/next.sqlite             # 唯一复制点; receipt + sealed successor
+$DP closeout fork "$DB" --to docs/burn/dp-driven/login/next.sqlite             # 唯一复制点; receipt + sealed successor
 # 步 2: zj-docs-ontology 是独立安装的 skill — 加载它时解析其 SKILL.md 所在目录为
 # $ONTOLOGY_SKILL_ROOT；校验脚本是 <ontology_skill_root>/scripts/docs_governance.py，
 # 相对该 skill 安装根，不在被治理目标仓里。禁止在目标仓 find 该脚本。
@@ -210,7 +210,7 @@ python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" <target_repo> --valida
 $DP closeout check  "$DB"                                                       # marker + carry gate
 $DP closeout delete "$DB" --force                                               # 步 3 (also removes the event log, the consumed marker and the receipt; unseals the successor)
 # 下一 run 接续 open 项（不复制、不解封）:
-$DP init "$NEXT" --destination "接续" --from docs/plans/dp-driven/login/next.sqlite
+$DP init "$NEXT" --destination "接续" --from docs/burn/dp-driven/login/next.sqlite
 ```
 
 See [closeout contract](references/dp_driven-closeout.md) for the marker schema and ordering gates.
@@ -253,7 +253,11 @@ a load→mutate→save cycle. See `tests/test_dp_driven_model.py` for each invar
   zj-docs-ontology). §3.5 guardrail findings are standing durable content, so `closeout summary`
   lists them as **promote-to-decision-record** candidates rather than letting them vanish with the carrier.
 - **§5.4**: the carrier directory is Human-specified; the skill writes only inside it, at current
-  user privilege — no network, no credentials, never outside the directory.
+  user privilege — no network, no credentials, never outside the directory. Target-repo behaviour
+  (ADR 0018 D-018-8): the default directory under `docs/burn/dp-driven/<topic>/` is created
+  automatically when missing (its closeout disposition is what removes it); if the target repo
+  has no `docs/` tree at
+  all, fall back to `tmp/skills-outputs/` and say so in the output (ADR 0018 D-018-8).
 - **Runtime closure**: this skill reads no file outside its own directory; `scripts/` touches only
   the carrier path it is given.
 - **Investigation scope (agent-side, §5.4 companion)**: the *task scope* is the directory the

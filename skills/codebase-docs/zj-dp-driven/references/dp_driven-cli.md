@@ -8,7 +8,7 @@ Source of truth: `scripts/dp_driven_cli.py`; every mutating subcommand runs insi
 
 ```bash
 # $SKILL_ROOT = absolute path to this SKILL.md's directory (resolved by the loading agent).
-# Carrier lives in a Human-specified dir, default `docs/plans/dp-driven/<topic>/` (ADR 0010, §5.4).
+# Carrier lives in a Human-specified dir, default `docs/burn/dp-driven/<topic>/` (ADR 0018, §5.4).
 PYTHONPATH="$SKILL_ROOT/scripts" python3 "$SKILL_ROOT/scripts/dp_driven_cli.py" \
     <subcommand> <db-path> [flags]
 ```

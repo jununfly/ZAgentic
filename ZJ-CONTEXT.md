@@ -842,7 +842,7 @@ The SQLite file holding only process state (tasks / plans / tickets / findings /
 memberships / claims). Deleted at closeout together with its process-zone siblings — the writer
 lock sidecar, the event log, and the regenerable view artifacts — none of which may be referenced
 by a long-lived doc; only the `.md` corpus persists. Lives in a Human-specified directory
-(default `docs/plans/dp-driven/<topic>/`), never `~/`/repo-root/cwd.
+(default `docs/burn/dp-driven/<topic>/`), never `~/`/repo-root/cwd.
 _Avoid_: database of record, archive, roadmap.json
 
 **Claim / 占用声明 (§4.4)**:
