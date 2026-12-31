@@ -1077,6 +1077,16 @@ persistent shell; required env is set fresh inside each invocation (or the
 wrapper's own API path is used), never exported once as ambient state.
 _Avoid_: one-time ambient export, cross-tool shared shell state
 
+**Native-green vs Scaffold-green / 原生绿与脚手架绿**:
+Green test results must be attributed to their execution basis: native-green runs with no
+disposable scaffolding (stubs, shims, injected env) and is durable evidence; scaffold-green
+leans on burn-zone helper files and is retroactively void when the scaffolding burns with
+its carrier (observed: an fcntl stub made a POSIX-only lock suite pass for months on a
+Windows machine, invisible to Linux CI). A zone burn must therefore include one
+scaffold-free re-run of the acceptance suites, and each green is recorded as one or the
+other.
+_Avoid_: stub-passed, scaffold-inherited green
+
 **One-directional coupling / 单向耦合**:
 Process material (`docs/plans/`, `docs/specs/`, `docs/debriefs/`, `docs/burn/`)
 is transient; decisions (ADRs) are the durable anchor. Dependency direction is
