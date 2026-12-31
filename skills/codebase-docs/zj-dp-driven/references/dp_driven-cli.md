@@ -146,5 +146,6 @@ double-entry audit live in `references/dp_driven-metrics.md`.
   aggregation + tier readiness, never writes thresholds). Still open: **ratified values** —
   `calibrated` stays false until the Human ratifies targets via `dp_driven-calibration.md`
   (see that page for tier conditions and the decision log).
-- **Windows file lock** — `fcntl.flock` is POSIX. §5.4 assumes a POSIX Human-specified
-  directory; porting to Windows `msvcrt.locking` is out of Phase 2 scope.
+- **Windows file lock** — supported: POSIX `fcntl.flock`, Windows `kernel32.LockFileEx`
+  (exclusive, fail-immediate, poll-until-timeout) behind one `os.name` branch; the same
+  `<carrier>.lock` file and the same `LockTimeout` → exit 4 semantics on both platforms.
