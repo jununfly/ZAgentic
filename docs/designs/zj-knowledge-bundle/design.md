@@ -271,7 +271,7 @@ ingest 的重复全扫（model gate + audit 3×entries + rebuild）。**10k 下 
 
 - bundle 根是**非项目产物**：必须由 Human 经 `--repo-root` 传入，禁止默认到 ZAgentic 仓内。
 - ZAgentic 仓内 `tmp/` 只作 scratch，永不作为资料库 SoT；不把外部绝对路径写进任何 tracked 文件。
-- 若本 skill 自身产生 plan/过程材料，落 `docs/plans/` 下 skill 目录（tracked，收摊时清理）。
+- 若本 skill 自身产生过程材料（草稿、执行夹具、一次性报告），落燃烧区 `docs/burn/zj-knowledge-bundle/<topic>/`：预设为空，收摊即烧——有价值部分按判据 fork 进决策承载层后 safe-delete；不落 `docs/plans/`（该区只存一型进行中计划，ADR 0018）。
 - 外部仓库内只写**相对路径**；配置随外部仓库迁移。
 
 ### 3.6 信任分级的取舍
