@@ -7,8 +7,8 @@ in `scripts/dp_driven_model.py`.
 
 > **Carrier is process state.** The `.sqlite` file is deleted at closeout (§5.2) and must
 > never be referenced by a long-lived doc (§5.3). Only the scoped `.md` files it points at
-> are durable. Placement: Human-specified directory, default `docs/plans/dp-driven/<topic>/`
-> (ADR 0010); never `~/` / repo root / cwd (§5.4).
+> are durable. Placement: Human-specified directory, default `docs/burn/dp-driven/<topic>/`
+> (ADR 0018); never `~/` / repo root / cwd (§5.4).
 
 ## Entities and stored columns
 

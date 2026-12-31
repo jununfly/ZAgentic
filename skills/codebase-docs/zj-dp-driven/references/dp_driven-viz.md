@@ -23,7 +23,7 @@ Mermaid also keeps the output **greppable/diffable text**, so every visual requi
 # mermaid text to stdout (live view)
 $DP viz DB
 # mermaid text to a sibling file (process zone, default <db-without-ext>.mmd; §5.4 — not durable, not git-tracked)
-$DP viz DB --out docs/plans/dp-driven/<topic>/dp_driven.mmd
+$DP viz DB --out docs/burn/dp-driven/<topic>/dp_driven.mmd
 # R7 interactive HTML viewer (Phase-4b)
 $DP viz DB --format html                        # html to stdout
 $DP viz DB --format html --out <db>.html        # process zone, sibling of the carrier

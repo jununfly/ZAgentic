@@ -78,7 +78,7 @@ Use the forms and strategy enum in the [pair-planning reference](references/pair
 
 ### 6. Lay out as dp-driven tasks
 
-Initialize the wave's dp-driven carrier (`dp_driven_cli.py init docs/plans/dp-driven/<wave>/...`) and for each skill-pair create one task **plus one execute ticket** on that task:
+Initialize the wave's dp-driven carrier (`dp_driven_cli.py init docs/burn/dp-driven/<wave>/...`) and for each skill-pair create one task **plus one execute ticket** on that task:
 
 Set up the CLI variable once (adjust the path to the installed skill location):
 
@@ -89,9 +89,9 @@ DP="python3 <zj-dp-driven-skill-dir>/scripts/dp_driven_cli.py"
 Then per pair:
 
 ```
-$DP init docs/plans/dp-driven/<wave>/carrier.db --destination docs/plans/dp-driven/<wave>
-$DP task add docs/plans/dp-driven/<wave>/carrier.db --name "<strategy> <dst> ← <src>" --context-md docs/plans/dp-driven/<wave>/pairs/<pair>.md
-$DP ticket add docs/plans/dp-driven/<wave>/carrier.db --task <task-id>
+$DP init docs/burn/dp-driven/<wave>/carrier.db --destination docs/burn/dp-driven/<wave>
+$DP task add docs/burn/dp-driven/<wave>/carrier.db --name "<strategy> <dst> ← <src>" --context-md docs/burn/dp-driven/<wave>/pairs/<pair>.md
+$DP ticket add docs/burn/dp-driven/<wave>/carrier.db --task <task-id>
 ```
 
 Task ids are 0-based and printed by `task add`; capture the printed `task_id` and the printed `ticket_id` — both are consumed downstream.
@@ -120,7 +120,7 @@ Do NOT conflate with:
 
 - `source-skills-list` (transient report — no commit)
 - `base-skills-list` (transient report — no commit)
-- `docs/plans/dp-driven/<wave>/` (the per-wave dp-driven carrier + pair context-md corpus, per zj-dp-driven; e.g. `dp-driven/khazix-wave/` — past waves live in git history after close-out)
+- `docs/burn/dp-driven/<wave>/` (the per-wave dp-driven carrier + pair context-md corpus, per zj-dp-driven; e.g. `dp-driven/khazix-wave/` — past waves live in git history after close-out)
 
 ## Output
 

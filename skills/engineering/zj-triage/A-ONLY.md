@@ -64,5 +64,5 @@ All three rules are hard requirements, not preferences. PRs that pass B's flow b
 ## What is *not* covered here
 
 - **WorkBuddy mcp tools** (70+ connectors like agent-mail / mcp__weixinpay / mcp__sheetagent) — triage should be aware they exist but doesn't need to refuse PRs that ignore them. Note in the brief; let the maintainer decide.
-- **Process-material carriers** — dp-driven task state and other process material under `docs/plans/` are throwaway; PRs touching them don't need governance tooling (mention, don't reject).
+- **Process-material carriers** — dp-driven task state and other process material under the process zones (`docs/plans/`, `docs/burn/`, `docs/specs/`, `docs/debriefs/`) are throwaway; PRs touching them don't need governance tooling (mention, don't reject).
 - **Root-level personal skills** — skills under `personal/` don't appear in `plugin.json` per `AGENTS.md`; Rule 1 doesn't apply to them. But Rule 2 and Rule 3 still do.

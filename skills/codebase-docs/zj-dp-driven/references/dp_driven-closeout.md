@@ -29,18 +29,18 @@ process graph into the doc-map (§5.3: 依赖方向 `sqlite → 结构化 md →
 ## Command sequence
 
 ```bash
-# assume carrier at docs/plans/dp-driven/<topic>/dp_driven.sqlite, all tasks terminal
+# assume carrier at docs/burn/dp-driven/<topic>/dp_driven.sqlite, all tasks terminal
 DP="python3 $SKILL_ROOT/scripts/dp_driven_cli.py"
 
-$DP complete-check docs/plans/dp-driven/<topic>/dp_driven.sqlite
+$DP complete-check docs/burn/dp-driven/<topic>/dp_driven.sqlite
 #  → {"is_complete": true, ...}  ; false → E_NOT_COMPLETE on the next steps
 
 # 步 1 — snapshot (sqlite still there)
-$DP closeout summary docs/plans/dp-driven/<topic>/dp_driven.sqlite \
-     --out docs/plans/dp-driven/<topic>/process-summary.md
+$DP closeout summary docs/burn/dp-driven/<topic>/dp_driven.sqlite \
+     --out docs/burn/dp-driven/<topic>/process-summary.md
 # 步 1b — metrics snapshot (§9 numbers join the same corpus; Phase-4c decision 5: separate file)
-$DP metrics report docs/plans/dp-driven/<topic>/dp_driven.sqlite \
-     --out docs/plans/dp-driven/<topic>/metrics.md
+$DP metrics report docs/burn/dp-driven/<topic>/dp_driven.sqlite \
+     --out docs/burn/dp-driven/<topic>/metrics.md
 
 # 步 2 — external: zj-docs-ontology is a separately installed skill. Load it and resolve
 #         $ONTOLOGY_SKILL_ROOT = directory of its SKILL.md; the validator is
@@ -52,8 +52,8 @@ python3 "$ONTOLOGY_SKILL_ROOT/scripts/docs_governance.py" . --validate          
 # Human writes the marker after the formal pass (see marker contract below).
 
 # 步 3 — teardown (guarded)
-$DP closeout check   docs/plans/dp-driven/<topic>/dp_driven.sqlite      # verifies marker + carry gate
-$DP closeout delete  docs/plans/dp-driven/<topic>/dp_driven.sqlite --force
+$DP closeout check   docs/burn/dp-driven/<topic>/dp_driven.sqlite      # verifies marker + carry gate
+$DP closeout delete  docs/burn/dp-driven/<topic>/dp_driven.sqlite --force
 ```
 
 ## Open-item carry (#352 — fork-on-closeout)
@@ -243,7 +243,7 @@ After `closeout delete --force`:
 - carrier, both sqlite sidecars, the lock sidecar and the event log are gone;
 - the consumed marker and the `<stem>.successor.json` receipt are gone too (#352: the receipt
   points at a deleted db — keeping it would leave dangling provenance and process residue in the
-  old directory, violating ADR 0010; the successor's `meta.carry_from` / `carry_id_map` carry the
+  old directory, violating ADR 0018; the successor's `meta.carry_from` / `carry_id_map` carry the
   provenance instead);
 - `process-summary.md`, `metrics.md` and the governed md corpus remain;
 - a follow-up `open(db)` raises `FileNotFoundError` (the run is closed);

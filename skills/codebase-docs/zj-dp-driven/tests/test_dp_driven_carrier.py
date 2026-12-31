@@ -32,11 +32,11 @@ class CarrierRoundTrip(unittest.TestCase):
 
     def build(self) -> DpDriven:
         model = DpDriven.init(self.db, destination="上线 v2", now="t0")
-        t1 = model.add_task("后端登录", context_md="docs/plans/dp-driven/login/context.md", now="t1")
+        t1 = model.add_task("后端登录", context_md="docs/burn/dp-driven/login/context.md", now="t1")
         t2 = model.add_task("前端登录", now="t2")
         a = model.add_ticket(task_id=t1, ref="gh#10", kv={"owner": "me"}, now="t3")
         b = model.add_ticket(task_id=t2, derived_from_finding=None, parent_id=a, now="t4")
-        f = model.add_finding(md_path="docs/plans/dp-driven/login/f.md", now="t5")
+        f = model.add_finding(md_path="docs/burn/dp-driven/login/f.md", now="t5")
         model.add_finding_membership(f, t1)
         model.add_finding_membership(f, t2)          # 多归属
         model.add_blocks(m.KIND_TICKET, a, m.KIND_TICKET, b)

@@ -366,8 +366,11 @@ model-elements: [entity.design]
 
 ### 5.4 过程态落点纪律
 > **[定稿]** 目录**由 Human 指定**，skill 绝不默认 `~/` / 仓库根 / cwd。sqlite 进程以**当前用户权限**运行，
-> **绝不写指定目录之外**——这是唯一的隔离边界（无网络、无凭证）。**[未决]** 与既有过程区约定
-> （`docs/plans/`、`tmp/skills-outputs/`）如何并存——留 §8 统一谈，不预设、不写死路径。
+> **绝不写指定目录之外**——这是唯一的隔离边界（无网络、无凭证）。**[定稿]** 与过程区的并存关系
+> 由 ADR 0018 裁决：过程区即 canonical-preset `categories.process` 四前缀（plans / specs /
+> debriefs / burn），本 skill 默认落点定为 `docs/burn/dp-driven/<topic>/`（燃烧区，预设空）；
+> 目标仓缺该目录时自动创建，其收摊即 closeout 删除机制；目标仓无 `docs/` 树时回落
+> `tmp/skills-outputs/` 并说明（D-018-8，不沿用 ADR 0010「非项目输出必须问 Human」）。
 
 ## 6. 可视化呈现（概要）
 
@@ -436,7 +439,7 @@ model-elements: [entity.design]
 > **[未决]** 以下不影响基准定位，故**不预设、不自作主张**：
 > - **sqlite 损坏 / 进程崩溃的恢复路径**：WAL 是否足够？是否需要 backup-before-mutate？实现期验证。
 > - **首次上线的渐进策略**：先自用（单人单 agent）→ 再推广（多 agent 并发场景）；渐进期间哪些功能可裁剪。
-> - **过程态落点与既有 `docs/plans/` / `tmp/skills-outputs/` 约定的并存关系**（§5.4）。
+> - ~~**过程态落点与既有过程区约定的并存关系**（§5.4）~~——已由 ADR 0018 裁决定稿，移出未决面。
 > - **命名之外的对外契约**：`SKILL.md` frontmatter、CLI 命令面、opt-in 配置名（按"共享命名根 + self-explain +
 >   单复数一致"偏好统一）。
 > - **`zj-composer` 与 dp-driven 的关系**：暂不评估、留待独立讨论（旧 pair 的构建期角色与处置已在
