@@ -1031,16 +1031,30 @@ artifacts, never committed.
 _Avoid_: output dir
 
 **Process zone / 过程暂存区 (`docs/plans/`)**:
-The repo's tracked staging area for transient plans and DP-driven process material (defined
-in `docs/prds/codebase-docs-capability.md` as "Process"). Lives while a plan is
-active; considered for deletion after close-out. NOT a citation target for durable
-docs/code (ADR `0010` one-directional coupling).
+The repo's tracked staging area for in-progress plans — steps pre-arranged for a
+goal, living while the plan is active and considered for deletion after
+close-out (defined in `docs/prds/codebase-docs-capability.md` as "Process"). The
+full process family is `plans / specs / debriefs / burn` (canonical-preset
+`categories.process`); disposable execution scaffolding belongs to the burn zone.
+NOT a citation target for durable docs/code (ADR `0010` one-directional coupling,
+as amended by `0018`).
 _Avoid_: plans dir, drafts
 
+**Burn zone / 燃烧区 (`docs/burn/`)**:
+Process sub-zone for material meant to be consumed and then destroyed — execution
+carriers, drafts, one-shot fixtures. Durable value is extracted first (fork /
+promote), then the zone burns. Lazy category: not existing is compliant.
+Plan 的第二义（已决动作的执行夹具，防动作变形）由 Human 指名时落这里；
+`zj-to-plan` 默认落 `docs/plans/` 的是第一义（需存续的进行中计划）。
+_Avoid_: be-burning（issue 原文的概念表述，非定名）, scratch dir
+
 **One-directional coupling / 单向耦合**:
-Plans (`docs/plans/`) are transient; decisions (ADRs) are the durable
-anchor. Dependency direction is only `plan → decision → code`; durable docs/code
-must never cite a plan as evidence.
+Process material (`docs/plans/`, `docs/specs/`, `docs/debriefs/`, `docs/burn/`)
+is transient; decisions (ADRs) are the durable anchor. Dependency direction is
+only `plan → decision → code`; durable docs/code must never cite a concrete file
+inside a process zone as evidence — the gate derives the prefix set from
+canonical-preset `categories.process` at runtime (ADR `0010`, as amended by
+`0018`).
 _Avoid_: bidirectional reference
 
 **Relative-path baseline / 相对路径基准**:

@@ -88,7 +88,8 @@ The skill never creates a second map merely because a compatible map uses a diff
 | `docs/benchmarks/` | Long-lived | What stable benchmark definition, measurement method or confirmed interpretation applies? |
 | `docs/references/` | Long-lived / external reference | What enduring external reference, runbook or integration knowledge is relevant? |
 | `docs/zj-adr/` | Long-lived decision history | What accepted hard-to-reverse decision explains an intentional boundary or trade-off? |
-| `docs/plans/` | Process | What is the current plan, DP-driven carrier context, focus or execution decision context? |
+| `docs/plans/` | Process | What is the current in-progress plan, its focus or execution decision context? Execution scaffolding meant to be consumed and destroyed belongs to the burn zone, not here (ADR 0018). |
+| `docs/burn/` | Process | What disposable execution material awaits durable-value extraction before the zone is burned? |
 | `docs/debriefs/` | Process | What did one completed work session reveal before its durable value is extracted? |
 | Target-defined fixture documentation | Long-lived supporting documentation | What behavior, purpose and maintenance boundary does a fixture establish? It may live beside its fixture; the map records its path rather than prescribing a directory. |
 

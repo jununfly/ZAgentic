@@ -15,6 +15,9 @@ Severity model (deliberately asymmetric)
 ----------------------------------------
 * **ERROR — markdown navigation links** (`\[text\](target)`) that do not
   resolve. A link is a navigation promise; a dead one is always a defect.
+* **ERROR — process-coupling** (ADR 0018): a durable page citing a concrete
+  file inside any process zone (`categories.process` of canonical-preset.json,
+  derived at runtime — no hardcoded copy). Process material is transient.
 * **WARN — bare paths in prose** (`docs/ontology/graph.json` written as plain
   text). Prose paths are often historical narrative, exemplar placeholders
   (`/SKILL.md`) or descriptions of another tree (`skills/...`), so they are
@@ -51,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import os
 import re
 import subprocess
@@ -64,6 +68,39 @@ SKIP_DIR_PARTS = {".git", "__pycache__", ".workbuddy", "node_modules"}
 RETIRED_NAMESPACES = ("skills-outputs/", "docs/plans/")
 # A line narrating a deletion is not a navigation promise.
 HISTORICAL_MARKERS = ("已删除", "已移除", "deleted", "removed", "# docs-ref-allow")
+
+# ADR 0018 D-018-6: the coupling prefix set is DERIVED from the ontology
+# canonical-preset at runtime — the script keeps no hand-copied list, so the
+# process categories can never drift apart from the machine-readable source.
+PRESET_REL = Path(
+    "skills/codebase-docs/zj-docs-ontology/references/canonical-preset.json"
+)
+
+
+class PresetError(RuntimeError):
+    """Canonical-preset unreadable — coupling must fail loudly, never degrade."""
+
+
+def load_process_prefixes(repo_root: Path) -> tuple[str, ...]:
+    """`docs/<category>/` for every process category in the canonical preset."""
+    preset = repo_root / PRESET_REL
+    if not preset.is_file():
+        raise PresetError(
+            f"E_PRESET_MISSING: {PRESET_REL} not found under {repo_root} — "
+            f"process-coupling prefixes derive from the preset; refusing to "
+            f"degrade to a hardcoded set"
+        )
+    try:
+        data = json.loads(preset.read_text(encoding="utf-8"))
+        process = data["categories"]["process"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise PresetError(f"E_PRESET_UNREADABLE: {preset}: {exc}") from exc
+    if not isinstance(process, list) or not process or not all(
+        isinstance(c, str) and c for c in process
+    ):
+        raise PresetError(f"E_PRESET_UNREADABLE: categories.process malformed: {process!r}")
+    return tuple(f"docs/{c}/" for c in process)
+
 
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 BARE_PATH_RE = re.compile(r"[A-Za-z0-9_./\-]+\.(?:md|json|py|sh|yaml|yml)")
@@ -140,10 +177,19 @@ def _resolves(target: str, bases: list[Path]) -> list[Path]:
 def scan(repo_root: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warns: list[str] = []
+    prefixes = load_process_prefixes(repo_root)
     for md in sorted((repo_root / "docs").rglob("*.md")):
         rel_md = md.relative_to(repo_root)
+        # str(Path) yields backslashes on Windows: every prefix comparison here
+        # must go through as_posix() (regression pinned by
+        # tests/test_dangling_refs_coupling.py).
+        rel_posix = rel_md.as_posix()
         if any(part in SKIP_DIR_PARTS for part in rel_md.parts):
             continue
+        # Coupling is one-directional from durable pages; a page that itself
+        # lives in a process zone is not durable, so any process-zone source is
+        # exempt (ADR 0018: "durable 文档/代码不得引用…").
+        source_is_process = any(rel_posix.startswith(p) for p in prefixes)
         bases = _bases(md, repo_root)
         for lineno, line in enumerate(
             md.read_text(encoding="utf-8", errors="replace").splitlines(), start=1
@@ -153,17 +199,19 @@ def scan(repo_root: Path) -> tuple[list[str], list[str]]:
             for kind, regex in (("link", LINK_RE), ("path", BARE_PATH_RE)):
                 for raw in regex.findall(line):
                     target = _clean(raw)
-                    # ADR 0010 one-directional coupling: durable docs/code must
-                    # not cite transient plans in docs/plans/ as evidence. A
-                    # citation from outside docs/plans/ into it is a coupling
-                    # violation. Escalated to ERROR after the historical
-                    # designs/* references were cleared (ADR 0010 step 2);
-                    # lines with deletion markers are skipped above.
-                    if "docs/plans/" in target and not str(rel_md).startswith("docs/plans/"):
+                    # ADR 0010 / ADR 0018 one-directional coupling: durable
+                    # docs/code must not cite concrete files inside any process
+                    # zone (docs/plans/, docs/specs/, docs/debriefs/,
+                    # docs/burn/) as evidence; prefix set derived at runtime
+                    # from canonical-preset. Escalated to ERROR after the
+                    # historical designs/* references were cleared (ADR 0010
+                    # step 2); lines with deletion markers are skipped above.
+                    cited = next((p for p in prefixes if p in target), None)
+                    if cited is not None and not source_is_process:
                         errors.append(
-                            f"{rel_md}:{lineno}: [plan-coupling] {target} — "
-                            f"plans are transient; cite the ADR/decision, not "
-                            f"docs/plans/ (ADR 0010)"
+                            f"{rel_md}:{lineno}: [process-coupling] {target} — "
+                            f"process material is transient; cite the "
+                            f"ADR/decision, not {cited} (ADR 0018)"
                         )
                         continue
                     if _is_external(target) or _is_retired(target):
@@ -192,9 +240,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: no docs/ directory under {repo_root}")
         return 1
 
-    errors, warns = scan(repo_root)
-    for line in errors:
-        print(f"ERROR: {line}")
+    try:
+        errors, warns = scan(repo_root)
+    except PresetError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+    for line in errors:        print(f"ERROR: {line}")
     for line in warns:
         print(f"WARN: {line}")
     print(

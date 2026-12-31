@@ -6,6 +6,7 @@ issue: "221"
 model-elements: [entity.adr]
 ---
 > 时点说明：本页为历史决策记录，所述数量、路径与状态陈述截至 2026-10-28；现行规则以 `AGENTS.md` 与 `docs/architecture/` 为准。
+> Amended-by: ADR 0018（2026-12-30，zj 签字）——Decision 2 的「过程/计划落 `docs/plans/`」二分句与 Decision 4 中耦合对象仅指 `docs/plans/` 的表述已 supersede：落盘扩为三区（新增燃烧区 `docs/burn/`，单向耦合覆盖全部 process 类目）。本页其余条款（gitignored 隔离区、非项目输出必须问 Human）继续有效。现行裁决见 0018。
 
 # 会本地落盘的 skills 统一用相对路径 + 隔离目录（升华 #169）
 
