@@ -17,17 +17,39 @@ Notes
   cleaned at closeout, and never leaves the Human-specified directory (§5.4).
 * Blocking is bounded by `timeout` seconds. Callers (CLI) translate `LockTimeout` into a
   stable exit code (`4`).
-* macOS + Linux both support `fcntl.flock`. Windows would need `msvcrt.locking`; §5.4
-  assumes a POSIX Human-specified directory and does not claim Windows support in Phase 2.
+* POSIX uses `fcntl.flock`. Windows uses `kernel32.LockFileEx` (exclusive + fail-fast,
+  released on handle close as well) — byte-range semantics over the same lockfile give
+  the identical mutual exclusion, so a `python3` CLI on Windows is fully supported.
+  (Phase 2 originally declared no Windows support; that gap was exposed when the
+  local test shim burned with its carrier — Linux CI could never see it.)
 """
 
 from __future__ import annotations
 
 import contextlib
 import errno
-import fcntl
 import os
 import time
+
+if os.name == "nt":
+    import ctypes
+    import ctypes.wintypes
+    import msvcrt
+
+    _LOCKFILE_FAIL_IMMEDIATELY = 0x00000001
+    _LOCKFILE_EXCLUSIVE_LOCK = 0x00000002
+    _ERROR_LOCK_VIOLATION = 33
+
+    class _OVERLAPPED(ctypes.Structure):
+        _fields_ = [
+            ("Internal", ctypes.c_size_t),
+            ("InternalHigh", ctypes.c_size_t),
+            ("Offset", ctypes.wintypes.DWORD),
+            ("OffsetHigh", ctypes.wintypes.DWORD),
+            ("hEvent", ctypes.wintypes.HANDLE),
+        ]
+else:
+    import fcntl
 
 LOCK_SUFFIX = ".lock"
 ACQUIRE_TIMEOUT_DEFAULT = 10.0  # seconds
@@ -42,10 +64,44 @@ def lock_path(carrier_path: str) -> str:
     return carrier_path + LOCK_SUFFIX
 
 
+def _try_exclusive_nb(fd: int) -> bool:
+    """Non-blocking exclusive lock attempt: True = held, False = someone else holds."""
+    if os.name == "nt":
+        handle = msvcrt.get_osfhandle(fd)
+        ol = _OVERLAPPED()
+        if ctypes.windll.kernel32.LockFileEx(
+            handle, _LOCKFILE_EXCLUSIVE_LOCK | _LOCKFILE_FAIL_IMMEDIATELY,
+            0, 1, 0, ctypes.byref(ol),
+        ):
+            return True
+        err = ctypes.GetLastError()
+        if err == _ERROR_LOCK_VIOLATION:
+            return False
+        raise OSError(f"LockFileEx failed on carrier lock (winerror {err})")
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError as exc:
+        if exc.errno in (errno.EACCES, errno.EAGAIN):
+            return False
+        raise
+
+
+def _unlock(fd: int) -> None:
+    if os.name == "nt":
+        # The region lock also releases on handle close; explicit unlock keeps
+        # the release point as visible as the acquire point.
+        handle = msvcrt.get_osfhandle(fd)
+        ol = _OVERLAPPED()
+        ctypes.windll.kernel32.UnlockFileEx(handle, 0, 1, 0, ctypes.byref(ol))
+    else:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 @contextlib.contextmanager
 def acquire(carrier_path: str, timeout: float = ACQUIRE_TIMEOUT_DEFAULT,
             poll: float = 0.05):
-    """Exclusive flock around the carrier write window.
+    """Exclusive file lock around the carrier write window.
 
     Usage:
         with dp_driven_lock.acquire(db):
@@ -57,23 +113,16 @@ def acquire(carrier_path: str, timeout: float = ACQUIRE_TIMEOUT_DEFAULT,
     """
     lp = lock_path(carrier_path)
     fd = os.open(lp, os.O_CREAT | os.O_RDWR, 0o600)
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            break
-        except OSError as exc:
-            if exc.errno not in (errno.EACCES, errno.EAGAIN):
-                os.close(fd)
-                raise
-            if time.monotonic() >= deadline:
-                os.close(fd)
-                raise LockTimeout(f"carrier lock timeout on {lp}") from exc
-            time.sleep(poll)
+    acquired = False
     try:
+        deadline = time.monotonic() + timeout
+        while not _try_exclusive_nb(fd):
+            if time.monotonic() >= deadline:
+                raise LockTimeout(f"carrier lock timeout on {lp}")
+            time.sleep(poll)
+        acquired = True
         yield lp
     finally:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_UN)
-        finally:
-            os.close(fd)
+        if acquired:
+            _unlock(fd)
+        os.close(fd)
